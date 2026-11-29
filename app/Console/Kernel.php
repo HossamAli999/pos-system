@@ -27,6 +27,10 @@ class Kernel extends ConsoleKernel
             $schedule->command('pos:updateRewardPoints')->dailyAt('23:45');
 
             $schedule->command('pos:autoSendPaymentReminder')->dailyAt('8:00');
+
+            //Only actually posts anything for businesses that have both fixed
+            //assets configured and Phase 3's GL enabled — a no-op otherwise.
+            $schedule->command('pos:runFixedAssetDepreciation')->monthlyOn(1, '01:00');
         }
 
         if ($env === 'demo') {

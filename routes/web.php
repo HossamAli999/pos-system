@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountReportsController;
 use App\Http\Controllers\AccountTypeController;
+use App\Http\Controllers\Accounting\BudgetController;
 use App\Http\Controllers\Accounting\ChartOfAccountController;
 use App\Http\Controllers\Accounting\ChartOfAccountMappingController;
 use App\Http\Controllers\Accounting\GlReportController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\ApprovalWorkflowController;
 // use App\Http\Controllers\Auth;
 use App\Http\Controllers\BackUpController;
+use App\Http\Controllers\BankReconciliationController;
 use App\Http\Controllers\BarcodeController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\BusinessController;
@@ -30,6 +32,8 @@ use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\DocumentAndNoteController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\FixedAssets\FixedAssetCategoryController;
+use App\Http\Controllers\FixedAssets\FixedAssetController;
 use App\Http\Controllers\GroupTaxController;
 use App\Http\Controllers\Hr\AttendanceController;
 use App\Http\Controllers\Hr\DepartmentController as HrDepartmentController;
@@ -216,6 +220,16 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('reports/general-ledger', [GlReportController::class, 'generalLedger'])->name('accounting.reports.general-ledger');
     });
 
+    Route::resource('budgets', BudgetController::class)->except(['destroy']);
+    Route::delete('budgets/{id}', [BudgetController::class, 'destroy'])->name('budgets.destroy');
+
+    Route::group(['prefix' => 'bank-reconciliation'], function () {
+        Route::resource('imports', BankReconciliationController::class)->only(['index', 'create', 'store', 'show']);
+        Route::post('imports/{id}/auto-match', [BankReconciliationController::class, 'autoMatch'])->name('bank-reconciliation.imports.auto-match');
+        Route::post('lines/{line_id}/manual-match', [BankReconciliationController::class, 'manualMatch'])->name('bank-reconciliation.lines.manual-match');
+        Route::post('lines/{line_id}/ignore', [BankReconciliationController::class, 'ignoreLine'])->name('bank-reconciliation.lines.ignore');
+    });
+
     Route::group(['prefix' => 'manufacturing'], function () {
         Route::resource('boms', ManufacturingController::class)->except(['show']);
 
@@ -231,6 +245,12 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('project-tasks/{id}/comments', [ProjectTaskController::class, 'addComment'])->name('project-tasks.comments');
     Route::post('project-tasks/{id}/log-time', [ProjectTaskController::class, 'logTime'])->name('project-tasks.log-time');
     Route::delete('project-tasks/{id}', [ProjectTaskController::class, 'destroy'])->name('project-tasks.destroy');
+
+    Route::group(['prefix' => 'fixed-assets'], function () {
+        Route::resource('categories', FixedAssetCategoryController::class)->except(['show']);
+        Route::resource('assets', FixedAssetController::class)->except(['destroy']);
+        Route::post('assets/{id}/dispose', [FixedAssetController::class, 'dispose'])->name('fixed-assets.assets.dispose');
+    });
 
     Route::get('/sign-in-as-user/{id}', [ManageUserController::class, 'signInAsUser'])->name('sign-in-as-user');
 

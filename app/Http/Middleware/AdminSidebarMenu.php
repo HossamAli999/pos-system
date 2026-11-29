@@ -616,6 +616,33 @@ class AdminSidebarMenu
                 )->order(41);
             }
 
+            //Fixed Assets dropdown
+            if (in_array('fixed_assets', $enabled_modules) && auth()->user()->can('fixed_asset.view')) {
+                $menu->dropdown(
+                    __('fixed_asset.fixed_assets'),
+                    function ($sub) {
+                        $sub->url(
+                            action([\App\Http\Controllers\FixedAssets\FixedAssetController::class, 'index']),
+                            __('fixed_asset.all_assets'),
+                            ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'fixed-assets' && request()->segment(2) == 'assets']
+                        );
+                        if (auth()->user()->can('fixed_asset.manage')) {
+                            $sub->url(
+                                action([\App\Http\Controllers\FixedAssets\FixedAssetController::class, 'create']),
+                                __('fixed_asset.add_asset'),
+                                ['icon' => 'fa fas fa-plus-circle', 'active' => request()->segment(1) == 'fixed-assets' && request()->segment(2) == 'assets' && request()->segment(3) == 'create']
+                            );
+                            $sub->url(
+                                action([\App\Http\Controllers\FixedAssets\FixedAssetCategoryController::class, 'index']),
+                                __('fixed_asset.categories'),
+                                ['icon' => 'fa fas fa-tags', 'active' => request()->segment(1) == 'fixed-assets' && request()->segment(2) == 'categories']
+                            );
+                        }
+                    },
+                    ['icon' => 'fa fas fa-warehouse']
+                )->order(52);
+            }
+
             //stock adjustment dropdown
             if (in_array('stock_adjustment', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create'))) {
                 $menu->dropdown(
@@ -700,6 +727,13 @@ class AdminSidebarMenu
                             __('account.payment_account_report'),
                             ['icon' => 'fa fas fa-file-alt', 'active' => request()->segment(1) == 'account' && request()->segment(2) == 'payment-account-report']
                         );
+                        if (auth()->user()->can('bank_reconciliation.view')) {
+                            $sub->url(
+                                action([\App\Http\Controllers\BankReconciliationController::class, 'index']),
+                                __('bank_reconciliation.bank_reconciliation'),
+                                ['icon' => 'fa fas fa-university', 'active' => request()->segment(1) == 'bank-reconciliation']
+                            );
+                        }
                     },
                     ['icon' => 'fa fas fa-money-check-alt']
                 )->order(50);
@@ -708,7 +742,8 @@ class AdminSidebarMenu
             //Accounting (GL) dropdown — separate, additive double-entry ledger;
             //does not replace the Payment Accounts dropdown above.
             if (auth()->user()->can('gl.manage') || auth()->user()->can('gl.view_reports') ||
-                auth()->user()->can('journal_entry.view') || auth()->user()->can('journal_entry.create')) {
+                auth()->user()->can('journal_entry.view') || auth()->user()->can('journal_entry.create') ||
+                auth()->user()->can('budget.view')) {
                 $menu->dropdown(
                     __('gl.accounting'),
                     function ($sub) {
@@ -751,6 +786,13 @@ class AdminSidebarMenu
                                 action([\App\Http\Controllers\Accounting\GlReportController::class, 'generalLedger']),
                                 __('gl.general_ledger'),
                                 ['icon' => 'fa fas fa-book-open', 'active' => request()->segment(1) == 'accounting' && request()->segment(2) == 'reports' && request()->segment(3) == 'general-ledger']
+                            );
+                        }
+                        if (auth()->user()->can('budget.view')) {
+                            $sub->url(
+                                action([\App\Http\Controllers\Accounting\BudgetController::class, 'index']),
+                                __('budget.budgets'),
+                                ['icon' => 'fa fas fa-money-bill-wave', 'active' => request()->segment(1) == 'budgets']
                             );
                         }
                     },

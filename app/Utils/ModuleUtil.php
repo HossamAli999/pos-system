@@ -499,6 +499,7 @@ class ModuleUtil extends Util
             'crm' => ['name' => __('crm.crm')],
             'manufacturing' => ['name' => __('manufacturing.manufacturing')],
             'projects' => ['name' => __('project.projects')],
+            'fixed_assets' => ['name' => __('fixed_asset.fixed_assets')],
         ];
     }
 

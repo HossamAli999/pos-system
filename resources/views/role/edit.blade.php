@@ -1746,6 +1746,60 @@
           </div>
         </div>
 
+        <div class="row check_group">
+          <div class="col-md-3">
+            <h4>@lang('fixed_asset.fixed_assets')</h4>
+          </div>
+          <div class="col-md-9">
+            @foreach(['fixed_asset.view', 'fixed_asset.manage'] as $fa_permission)
+              <div class="col-md-4">
+                <div class="checkbox">
+                  <label>
+                    {!! Form::checkbox('permissions[]', $fa_permission, in_array($fa_permission, $role_permissions),
+                    [ 'class' => 'input-icheck']); !!} {{ $fa_permission }}
+                  </label>
+                </div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+
+        <div class="row check_group">
+          <div class="col-md-3">
+            <h4>@lang('budget.budgets')</h4>
+          </div>
+          <div class="col-md-9">
+            @foreach(['budget.view', 'budget.manage'] as $budget_permission)
+              <div class="col-md-4">
+                <div class="checkbox">
+                  <label>
+                    {!! Form::checkbox('permissions[]', $budget_permission, in_array($budget_permission, $role_permissions),
+                    [ 'class' => 'input-icheck']); !!} {{ $budget_permission }}
+                  </label>
+                </div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+
+        <div class="row check_group">
+          <div class="col-md-3">
+            <h4>@lang('bank_reconciliation.bank_reconciliation')</h4>
+          </div>
+          <div class="col-md-9">
+            @foreach(['bank_reconciliation.view', 'bank_reconciliation.manage'] as $bank_reconciliation_permission)
+              <div class="col-md-4">
+                <div class="checkbox">
+                  <label>
+                    {!! Form::checkbox('permissions[]', $bank_reconciliation_permission, in_array($bank_reconciliation_permission, $role_permissions),
+                    [ 'class' => 'input-icheck']); !!} {{ $bank_reconciliation_permission }}
+                  </label>
+                </div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+
         @include('role.partials.module_permissions')
         <div class="row">
         <div class="col-md-12 text-center">

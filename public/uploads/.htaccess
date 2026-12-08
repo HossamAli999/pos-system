@@ -1,0 +1,22 @@
+# Uploaded files are data, never code: don't run scripts or serve pages from here.
+# Uses only directive classes the app's own public/.htaccess already needs
+# (FileInfo for rewrite/handlers, Options), so it can't 500 on a host that
+# allows Laravel's .htaccess.
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pl .py .cgi .sh
+RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phar
+Options -ExecCGI -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule \.(php\d?|phtml|phar|pl|py|cgi|sh|s?html?|svg|js)$ - [F,NC]
+</IfModule>
+
+# Backups were once written to public/uploads/POS; never serve that folder.
+<IfModule mod_rewrite.c>
+    RewriteRule ^POS(/|$) - [F,NC]
+</IfModule>

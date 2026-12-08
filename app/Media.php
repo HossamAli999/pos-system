@@ -140,7 +140,7 @@ class Media extends Model
     {
         $file_name = null;
         if ($file->getSize() <= config('constants.document_size_limit')) {
-            $new_file_name = time().'_'.mt_rand().'_'.$file->getClientOriginalName();
+            $new_file_name = time().'_'.mt_rand().'_'.\App\Utils\Util::safeUploadName($file->getClientOriginalName());
             if ($file->storeAs('/media', $new_file_name)) {
                 $file_name = $new_file_name;
             }

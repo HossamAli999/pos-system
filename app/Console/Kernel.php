@@ -18,9 +18,15 @@ class Kernel extends ConsoleKernel
         $env = config('app.env');
         $email = config('mail.username');
 
-        if ($env === 'live') {
-            //Scheduling backup, specify the time when the backup will get cleaned & time when it will run.
+        // Backups on any real install (this used to run only when APP_ENV=live,
+        // so a typical APP_ENV=production install never backed up). Old
+        // backups are pruned first per config/backup.php's cleanup rules.
+        if (! in_array($env, ['local', 'testing', 'demo'])) {
+            $schedule->command('backup:clean')->dailyAt('23:40');
             $schedule->command('backup:run')->dailyAt('23:50');
+        }
+
+        if ($env === 'live') {
 
             //Schedule to create recurring invoices
             $schedule->command('pos:generateSubscriptionInvoices')->dailyAt('23:30');

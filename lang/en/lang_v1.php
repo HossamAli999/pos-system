@@ -1649,4 +1649,5 @@ return [
     'units_sold' => ':qty sold',
     'dark_mode' => 'Dark mode',
     'invalid_reference' => "One of the selected items doesn't belong to this business.",
+    'file_type_not_allowed' => "This file type isn't allowed. Upload an image, PDF, office document, CSV, archive or audio/video file.",
 ];

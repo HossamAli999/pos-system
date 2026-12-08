@@ -101,7 +101,7 @@ class ImportSalesController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         if ($request->hasFile('sales')) {
-            $file_name = time().'_'.$request->sales->getClientOriginalName();
+            $file_name = time().'_'.\App\Utils\Util::safeUploadName($request->sales->getClientOriginalName(), ['xls', 'xlsx', 'csv', 'ods']);
             $request->sales->storeAs('temp', $file_name);
 
             $parsed_array = $this->__parseData($file_name);

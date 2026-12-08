@@ -79,12 +79,22 @@ class WebhookUtil extends Util
         ]);
 
         try {
-            if (! $this->isSafeUrl($webhook->url)) {
+            $target = $this->resolveSafeTarget($webhook->url);
+            if (empty($target)) {
                 throw new \Exception(__('webhook.unsafe_url'));
             }
 
+            // Connect to the address that was just checked, not whatever the
+            // name resolves to a moment later (DNS rebinding), and only over
+            // the IP family that was checked.
+            $curl = [];
+            if (! empty($target['pin'])) {
+                $curl[CURLOPT_RESOLVE] = [$target['pin']];
+                $curl[CURLOPT_IPRESOLVE] = CURL_IPRESOLVE_V4;
+            }
+
             $response = Http::timeout(10)
-                ->withOptions(['allow_redirects' => false])
+                ->withOptions(['allow_redirects' => false, 'curl' => $curl])
                 ->withHeaders([
                     'X-Webhook-Event' => $event,
                     'X-Webhook-Delivery' => $payload['id'] ?? (string) $delivery->id,
@@ -113,28 +123,46 @@ class WebhookUtil extends Util
      */
     public function isSafeUrl($url)
     {
+        return ! empty($this->resolveSafeTarget($url));
+    }
+
+    /**
+     * Resolve the URL's host and check every address. Returns null if the URL
+     * is not allowed, otherwise ['pin' => "host:port:ip"] (a CURLOPT_RESOLVE
+     * entry) so the request goes to the checked address; 'pin' is null when the
+     * host is already an IP literal or private targets are allowed.
+     */
+    public function resolveSafeTarget($url)
+    {
         $parts = parse_url($url);
         if (empty($parts['scheme']) || empty($parts['host']) || ! in_array(strtolower($parts['scheme']), ['http', 'https'])) {
-            return false;
+            return null;
         }
 
         if (config('constants.webhook_allow_private_targets', false)) {
-            return true;
+            return ['pin' => null];
         }
 
         $host = trim($parts['host'], '[]');
-        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+        $is_ip = (bool) filter_var($host, FILTER_VALIDATE_IP);
+        $ips = $is_ip ? [$host] : (gethostbynamel($host) ?: []);
         if (empty($ips)) {
-            return false;
+            return null;
         }
 
         foreach ($ips as $ip) {
             if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                return false;
+                return null;
             }
         }
 
-        return true;
+        if ($is_ip) {
+            return ['pin' => null];
+        }
+
+        $port = $parts['port'] ?? (strtolower($parts['scheme']) == 'https' ? 443 : 80);
+
+        return ['pin' => $host.':'.$port.':'.$ips[0]];
     }
 
     public function transactionPayload($transaction)

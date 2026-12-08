@@ -43,6 +43,14 @@ return [
             'throw' => false,
         ],
 
+        // Backups (database dump + .env + uploads): outside public/, only
+        // downloadable through BackUpController after a permission check.
+        'backups' => [
+            'driver' => 'local',
+            'root' => storage_path('app/backups'),
+            'throw' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

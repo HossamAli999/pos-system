@@ -31,6 +31,14 @@ return [
     'non_utf8_languages' => ['ar', 'hi', 'ps'],
 
     'document_size_limit' => '5000000', //in Bytes,
+    // Extensions accepted for any uploaded file. Uploads land under public/uploads,
+    // so anything a web server might execute or render as a page (php, phtml,
+    // html, svg, js, ...) must never be on this list.
+    'upload_allowed_extensions' => [
+        'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp',
+        'pdf', 'txt', 'csv', 'xls', 'xlsx', 'ods', 'doc', 'docx', 'odt', 'rtf', 'ppt', 'pptx', 'odp',
+        'zip', 'rar', '7z', 'mp3', 'mp4', 'wav',
+    ],
     'image_size_limit' => '5000000', //in Bytes
 
     'asset_version' => 540,

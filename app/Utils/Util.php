@@ -703,7 +703,7 @@ class Util
             }
 
             if ($request->$file_name->getSize() <= config('constants.document_size_limit')) {
-                $new_file_name = time().'_'.$request->$file_name->getClientOriginalName();
+                $new_file_name = time().'_'.self::safeUploadName($request->$file_name->getClientOriginalName());
                 if ($request->$file_name->storeAs($dir_name, $new_file_name)) {
                     $uploaded_file_name = $new_file_name;
                 }
@@ -1774,5 +1774,29 @@ class Util
                 throw new \App\Exceptions\CrossBusinessReferenceException();
             }
         }
+    }
+
+    /**
+     * A safe stored name for an uploaded file: the extension must be on
+     * constants.upload_allowed_extensions (or $allowed), and the rest of the
+     * client's name loses path separators and extra dots, so "shell.php.png" or
+     * "../x.php" can't produce something a web server would execute.
+     * Non-Latin names (e.g. Arabic) are kept.
+     *
+     * @throws \Exception when the extension is not allowed
+     */
+    public static function safeUploadName($original_name, array $allowed = null)
+    {
+        $allowed = $allowed ?? config('constants.upload_allowed_extensions', []);
+        $ext = strtolower(pathinfo((string) $original_name, PATHINFO_EXTENSION));
+        if ($ext === '' || ! in_array($ext, $allowed, true)) {
+            throw new \Exception(__('lang_v1.file_type_not_allowed'));
+        }
+
+        $base = pathinfo((string) $original_name, PATHINFO_FILENAME);
+        $base = preg_replace('/[\x00-\x1f\/\\\\:*?"<>|.%]+/u', '_', $base);
+        $base = trim(mb_substr($base, 0, 100), '_ ');
+
+        return ($base === '' ? 'file' : $base).'.'.$ext;
     }
 }

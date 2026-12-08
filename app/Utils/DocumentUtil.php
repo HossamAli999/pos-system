@@ -179,7 +179,7 @@ class DocumentUtil extends Util
             throw new \Exception(__('document.file_too_large'));
         }
 
-        $name = Str::uuid().'.'.strtolower($file->getClientOriginalExtension());
+        $name = Str::uuid().'.'.pathinfo(self::safeUploadName($file->getClientOriginalName()), PATHINFO_EXTENSION);
         $path = $file->storeAs((string) $business_id, $name, 'documents');
         if (empty($path)) {
             throw new \Exception(__('messages.something_went_wrong'));

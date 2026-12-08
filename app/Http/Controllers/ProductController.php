@@ -273,7 +273,7 @@ class ProductController extends Controller
 
                     // the lettered tile shows when the photo is missing or fails to load
                     return '<span class="product-thumb" data-tint="'.$tint.'"><span class="product-thumb__initial">'.$initial.'</span>'
-                        .(! empty($row->image) ? '<img src="'.e($row->image_url).'" alt="" loading="lazy" onerror="this.remove()">' : '')
+                        .(\App\Product::hasImageFile($row->image) ? '<img src="'.e($row->image_url).'" alt="" loading="lazy" onerror="this.remove()">' : '')
                         .'</span>';
                 })
                 ->editColumn('type', '@lang("lang_v1." . $type)')

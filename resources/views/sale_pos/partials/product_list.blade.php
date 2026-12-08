@@ -5,7 +5,7 @@
 		@php
 			if (count($product->media) > 0) {
 				$product_image_url = $product->media->first()->display_url;
-			} elseif (!empty($product->product_image)) {
+			} elseif (\App\Product::hasImageFile($product->product_image)) {
 				$product_image_url = asset('/uploads/img/' . rawurlencode($product->product_image));
 			} else {
 				$product_image_url = null;

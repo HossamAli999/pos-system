@@ -32,9 +32,25 @@ class Product extends Model
      *
      * @return string
      */
+    /**
+     * Whether a product image file is actually on disk. A product can name a
+     * file that is gone (deleted by hand, an install moved without its
+     * uploads, demo data shipped without its pictures); linking to it only
+     * makes a broken image and a 404 per product.
+     */
+    public static function hasImageFile($image): bool
+    {
+        if (empty($image)) {
+            return false;
+        }
+        static $checked = [];
+
+        return $checked[$image] ??= is_file(public_path('uploads/'.config('constants.product_img_path').'/'.basename($image)));
+    }
+
     public function getImageUrlAttribute()
     {
-        if (! empty($this->image)) {
+        if (self::hasImageFile($this->image)) {
             $image_url = asset('/uploads/img/'.rawurlencode($this->image));
         } else {
             $image_url = asset('/img/default.png');

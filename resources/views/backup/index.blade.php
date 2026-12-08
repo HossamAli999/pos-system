@@ -73,15 +73,14 @@
                     </tbody>
               </table>
             @else
-                <div class="well">
-                    <h4>@lang('lang_v1.no_backups')</h4>
-                </div>
+                @include('components.empty_state', ['icon' => 'fas fa-hdd', 'text' => __('lang_v1.no_backups')])
             @endif
-            <br>
-            <strong>@lang('lang_v1.auto_backup_instruction'):</strong><br>
-            <code>{{$cron_job_command}}</code> <br>
-            <strong>@lang('lang_v1.backup_clean_command_instruction'):</strong><br>
-            <code>{{$backup_clean_cron_job_command}}</code>
+            <div class="backup-cron">
+                <p class="backup-cron__label">{{ rtrim(__('lang_v1.auto_backup_instruction'), ': ') }}</p>
+                <code dir="ltr">{{$cron_job_command}}</code>
+                <p class="backup-cron__label">{{ rtrim(__('lang_v1.backup_clean_command_instruction'), ': ') }}</p>
+                <code dir="ltr">{{$backup_clean_cron_job_command}}</code>
+            </div>
       @endcomponent
     </div>
   </div>

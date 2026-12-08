@@ -60,7 +60,12 @@ class SetupDev extends Command
             'DB_PASSWORD' => $this->option('db-pass') ?? (env('DB_USERNAME') ? env('DB_PASSWORD') : $this->secret('MySQL password (empty for none)')),
         ];
         $this->db = $db;
-        $this->writeEnv(array_merge($db, ['APP_ENV' => 'local', 'APP_DEBUG' => 'true', 'APP_URL' => 'http://127.0.0.1:8000']));
+        $env = ['APP_ENV' => 'local', 'APP_DEBUG' => 'true', 'APP_URL' => 'http://127.0.0.1:8000'];
+        // the demo login also gets the installation-admin pages (backup, modules)
+        if ($this->option('demo') && ! $this->readEnv('ADMINISTRATOR_USERNAMES')) {
+            $env['ADMINISTRATOR_USERNAMES'] = 'admin';
+        }
+        $this->writeEnv(array_merge($db, $env));
 
         $this->step('Database');
         $this->createDatabase($db, $db['DB_DATABASE']);

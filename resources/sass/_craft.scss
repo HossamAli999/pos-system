@@ -592,3 +592,23 @@ table.dataTable.table-bordered, .box .table-bordered {
     padding: 18px 0;
 }
 .pl-result__item:only-child { max-width: 560px; }
+
+// backup page: the cron lines to copy onto the server
+.backup-cron {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ink-100);
+    .backup-cron__label { margin: 0 0 6px; font-weight: 600; color: var(--ink-700); }
+    code {
+        display: block;
+        margin-bottom: 14px;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        background: var(--ink-50);
+        color: var(--ink-800);
+        font-size: 12.5px;
+        white-space: pre-wrap;
+        word-break: break-all;
+        text-align: left;
+    }
+}

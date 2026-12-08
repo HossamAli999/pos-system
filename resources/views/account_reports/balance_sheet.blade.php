@@ -38,9 +38,9 @@
             <h3 class="box-title">{{session()->get('business.name')}} - @lang( 'account.balance_sheet') - <span id="hidden_date">{{@format_date('now')}}</span></h3>
         </div>
         <div class="box-body">
-            <table class="table table-border-center no-border table-pl-12">
+            <table class="table statement-split">
                 <thead>
-                    <tr class="bg-gray">
+                    <tr>
                         <th>@lang( 'account.liability')</th>
                         <th>@lang( 'account.assets')</th>
                     </tr>
@@ -48,9 +48,9 @@
                 <tbody>
                     <tr>
                         <td>
-                            <table class="table">
+                            <table class="table statement">
                                 <tr>
-                                    <th>@lang('account.supplier_due'):</th>
+                                    <th>@lang('account.supplier_due')</th>
                                 <td>
                                     <input type="hidden" id="hidden_supplier_due" class="liability">
                                     <span class="remote-data" id="supplier_due">
@@ -61,10 +61,10 @@
                             </table>
                         </td>
                         <td>
-                            <table class="table" id="assets_table">
+                            <table class="table statement" id="assets_table">
                                 <tbody>
                                     <tr>
-                                        <th>@lang('account.customer_due'):</th>
+                                        <th>@lang('account.customer_due')</th>
                                         <td>
                                             <input type="hidden" id="hidden_customer_due" class="asset">
                                             <span class="remote-data" id="customer_due">
@@ -73,7 +73,7 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <th>@lang('report.closing_stock'):</th>
+                                        <th>@lang('report.closing_stock')</th>
                                         <td>
                                             <input type="hidden" id="hidden_closing_stock" class="asset">
                                             <span class="remote-data" id="closing_stock">
@@ -82,7 +82,7 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <th colspan="2">@lang('account.account_balances'):</th>
+                                        <th colspan="2">@lang('account.account_balances')</th>
                                     </tr>
                                 </tbody>
                                 <tbody id="account_balances" class="pl-20-td">
@@ -103,12 +103,12 @@
                     </tr>
                 </tbody>
                 <tfoot>
-                    <tr class="bg-gray">
+                    <tr>
                         <td>
-                            <table class="table bg-gray mb-0 no-border">
+                            <table class="table statement statement--total">
                                 <tr>
                                     <th>
-                                        @lang('account.total_liability'): 
+                                        @lang('account.total_liability')
                                     </th>
                                     <td>
                                         <span id="total_liabilty"><i class="fas fa-sync fa-spin fa-fw"></i></span>
@@ -117,10 +117,10 @@
                             </table>
                         </td>
                         <td>
-                            <table class="table bg-gray mb-0 no-border">
+                            <table class="table statement statement--total">
                                 <tr>
                                     <th>
-                                        @lang('account.total_assets'): 
+                                        @lang('account.total_assets')
                                     </th>
                                     <td>
                                         <span id="total_assets"><i class="fas fa-sync fa-spin fa-fw"></i></span>
@@ -189,7 +189,7 @@
                 for (var key in account_balances) {
                     var accnt_bal = __currency_trans_from_en(result.account_balances[key]);
                     var accnt_bal_with_sym = __currency_trans_from_en(result.account_balances[key], true);
-                    var account_tr = '<tr><td class="pl-20-td">' + key + ':</td><td><input type="hidden" class="asset" value="' + accnt_bal + '">' + accnt_bal_with_sym + '</td></tr>';
+                    var account_tr = '<tr><td class="pl-20-td">' + key + '</td><td><input type="hidden" class="asset" value="' + accnt_bal + '">' + accnt_bal_with_sym + '</td></tr>';
                     $('table#assets_table tbody#account_balances').append(account_tr);
                 }
                 var capital_account_details = result.capital_account_details;
@@ -197,7 +197,7 @@
                 for (var key in capital_account_details) {
                     var accnt_bal = __currency_trans_from_en(result.capital_account_details[key]);
                     var accnt_bal_with_sym = __currency_trans_from_en(result.capital_account_details[key], true);
-                    var account_tr = '<tr><td class="pl-20-td">' + key + ':</td><td><input type="hidden" class="asset" value="' + accnt_bal + '">' + accnt_bal_with_sym + '</td></tr>';
+                    var account_tr = '<tr><td class="pl-20-td">' + key + '</td><td><input type="hidden" class="asset" value="' + accnt_bal + '">' + accnt_bal_with_sym + '</td></tr>';
                     $('table#assets_table tbody#capital_account_balances').append(account_tr);
                 }
 

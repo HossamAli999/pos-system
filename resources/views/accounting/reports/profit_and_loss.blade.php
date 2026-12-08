@@ -20,36 +20,40 @@
         </div>
         <div class="col-md-3">
             <label>&nbsp;</label>
-            <button type="submit" class="btn btn-primary form-control">@lang('messages.filter')</button>
+            <button type="submit" class="btn btn-primary">@lang('messages.filter')</button>
         </div>
     </div>
     {!! Form::close() !!}
 
-    @component('components.widget', ['class' => 'box-primary', 'title' => __('gl.income')])
-        <table class="table table-bordered">
+    @component('components.widget', ['class' => 'statement-card', 'title' => __('gl.income')])
+        <table class="table statement">
             @forelse($income as $row)
                 <tr><td>{{ $row->name }}</td><td class="text-right">@format_currency($row->net_amount)</td></tr>
             @empty
-                <tr><td class="text-center text-muted">--</td></tr>
+                <tr><td colspan="2" class="statement__empty">{{ __('lang_v1.no_data') }}</td></tr>
             @endforelse
-            <tr class="totals"><th>@lang('gl.total_income')</th><th class="text-right">@format_currency($total_income)</th></tr>
+            <tr class="statement__total"><th>@lang('gl.total_income')</th><th class="text-right">@format_currency($total_income)</th></tr>
         </table>
     @endcomponent
 
-    @component('components.widget', ['class' => 'box-primary', 'title' => __('gl.expenses')])
-        <table class="table table-bordered">
+    @component('components.widget', ['class' => 'statement-card', 'title' => __('gl.expenses')])
+        <table class="table statement">
             @forelse($expense as $row)
                 <tr><td>{{ $row->name }}</td><td class="text-right">@format_currency($row->net_amount)</td></tr>
             @empty
-                <tr><td class="text-center text-muted">--</td></tr>
+                <tr><td colspan="2" class="statement__empty">{{ __('lang_v1.no_data') }}</td></tr>
             @endforelse
-            <tr class="totals"><th>@lang('gl.total_expenses')</th><th class="text-right">@format_currency($total_expense)</th></tr>
+            <tr class="statement__total"><th>@lang('gl.total_expenses')</th><th class="text-right">@format_currency($total_expense)</th></tr>
         </table>
     @endcomponent
 
-    @component('components.widget', ['class' => 'box-primary'])
-        <h4 class="text-right">@lang('gl.net_profit'): @format_currency($net_profit)</h4>
-    @endcomponent
+    <div class="pl-result">
+        <div class="pl-result__item pl-result__item--net">
+            <span class="pl-result__label">@lang('gl.net_profit')</span>
+            <span class="pl-result__value @if($net_profit < 0) pl-result__value--loss @endif">@format_currency($net_profit)</span>
+            <small class="pl-result__how">@lang('gl.total_income') - @lang('gl.total_expenses')</small>
+        </div>
+    </div>
 </section>
 
 @stop

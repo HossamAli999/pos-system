@@ -140,16 +140,9 @@ $(document).ready(function () {
 
     __currency_convert_recursively($(document), $('input#p_symbol').length);
 
-    var buttons = [
-        // {
-        //     extend: 'copy',
-        //     text: '<i class="fa fa-files-o" aria-hidden="true"></i> ' + LANG.copy,
-        //     className: 'btn-sm',
-        //     exportOptions: {
-        //         columns: ':visible',
-        //     },
-        //     footer: true,
-        // },
+    // Export formats live in one "Export" menu instead of three buttons in
+    // every table toolbar; Print and Columns stay one click away.
+    var export_formats = [
         {
             extend: 'csv',
             text: '<i class="fa fa-file-csv" aria-hidden="true"></i> ' + LANG.export_to_csv,
@@ -168,34 +161,7 @@ $(document).ready(function () {
             },
             footer: true,
         },
-        {
-            extend: 'print',
-            text: '<i class="fa fa-print" aria-hidden="true"></i> ' + LANG.print,
-            className: 'btn-sm',
-            exportOptions: {
-                columns: ':visible',
-                stripHtml: true,
-            },
-            footer: true,
-            customize: function (win) {
-                if ($('.print_table_part').length > 0) {
-                    $($('.print_table_part').html()).insertBefore(
-                        $(win.document.body).find('table')
-                    );
-                }
-                if ($(win.document.body).find('table.hide-footer').length) {
-                    $(win.document.body).find('table.hide-footer tfoot').remove();
-                }
-                __currency_convert_recursively($(win.document.body).find('table'));
-            },
-        },
-        {
-            extend: 'colvis',
-            text: '<i class="fa fa-columns" aria-hidden="true"></i> ' + LANG.col_vis,
-            className: 'btn-sm',
-        },
     ];
-
     var pdf_btn = {
         extend: 'pdf',
         text: '<i class="fa fa-file-pdf" aria-hidden="true"></i> ' + LANG.export_to_pdf,
@@ -252,8 +218,44 @@ $(document).ready(function () {
     };
 
     if (non_utf8_languages.indexOf(app_locale) == -1) {
-        buttons.push(pdf_btn);
+        export_formats.push(pdf_btn);
     }
+
+    var buttons = [
+        {
+            extend: 'collection',
+            text: '<i class="fa fa-download" aria-hidden="true"></i> ' + (LANG.export || 'Export'),
+            className: 'btn-sm dt-export-menu',
+            autoClose: true,
+            buttons: export_formats,
+        },
+        {
+            extend: 'print',
+            text: '<i class="fa fa-print" aria-hidden="true"></i> ' + LANG.print,
+            className: 'btn-sm',
+            exportOptions: {
+                columns: ':visible',
+                stripHtml: true,
+            },
+            footer: true,
+            customize: function (win) {
+                if ($('.print_table_part').length > 0) {
+                    $($('.print_table_part').html()).insertBefore(
+                        $(win.document.body).find('table')
+                    );
+                }
+                if ($(win.document.body).find('table.hide-footer').length) {
+                    $(win.document.body).find('table.hide-footer tfoot').remove();
+                }
+                __currency_convert_recursively($(win.document.body).find('table'));
+            },
+        },
+        {
+            extend: 'colvis',
+            text: '<i class="fa fa-columns" aria-hidden="true"></i> ' + (LANG.columns || LANG.col_vis),
+            className: 'btn-sm',
+        },
+    ];
 
     if ($('#view_export_buttons').length < 1) {
         buttons = [];
@@ -263,7 +265,9 @@ $(document).ready(function () {
         //Uncomment below line to enable save state of datatable.
         //stateSave: true,
         fixedHeader: true,
-        dom: '<"row margin-bottom-20 text-center"<"col-sm-2"l><"col-sm-7"B><"col-sm-3"f> r>tip',
+        // search on one side, page size and tools on the other; info and
+        // paging share the footer line (styles: .dt-toolbar in _craft.scss)
+        dom: '<"dt-toolbar"<"dt-toolbar__search"f><"dt-toolbar__tools"lB>>rt<"dt-footer"ip>',
         buttons: buttons,
         aLengthMenu: [
             [25, 50, 100, 200, 500, 1000, -1],

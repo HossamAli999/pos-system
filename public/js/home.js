@@ -37,7 +37,7 @@ $(document).ready(function() {
         scrollX:        true,
         scrollCollapse: true,
         fixedHeader: false,
-        dom: 'Btirp',
+        dom: 'rt<"dt-footer"ip>', // a dashboard list, not a report: no export toolbar
         ajax: {
             "url": '/home/product-stock-alert',
             "data": function ( d ) {
@@ -64,7 +64,7 @@ $(document).ready(function() {
         scrollX:        true,
         scrollCollapse: true,
         fixedHeader: false,
-        dom: 'Btirp',
+        dom: 'rt<"dt-footer"ip>', // a dashboard list, not a report: no export toolbar
         ajax: {
             "url": '/home/purchase-payment-dues',
             "data": function ( d ) {
@@ -92,7 +92,7 @@ $(document).ready(function() {
         scrollX:        true,
         scrollCollapse: true,
         fixedHeader: false,
-        dom: 'Btirp',
+        dom: 'rt<"dt-footer"ip>', // a dashboard list, not a report: no export toolbar
         ajax: {
             "url": '/home/sales-payment-dues',
             "data": function ( d ) {
@@ -119,7 +119,7 @@ $(document).ready(function() {
         scrollX:        true,
         scrollCollapse: true,
         fixedHeader: false,
-        dom: 'Btirp',
+        dom: 'rt<"dt-footer"ip>', // a dashboard list, not a report: no export toolbar
         ajax: {
             url: '/reports/stock-expiry',
             data: function(d) {

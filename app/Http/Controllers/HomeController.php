@@ -129,24 +129,24 @@ class HomeController extends Controller
             $location_sells[$loc_id]['values'] = $values;
         }
 
-        $sells_chart_1 = new CommonChart;
+        $sells_chart_1 = (new CommonChart)->height(300);
 
         $sells_chart_1->labels($labels)
                         ->options($this->__chartOptions(__(
                             'home.total_sells',
                             ['currency' => $currency->code]
                             )))
-                        //a label every 3 days instead of 30 rotated ones
-                        ->options(['xAxis' => ['tickInterval' => 3, 'labels' => ['rotation' => 0]]]);
+                        //a label every 5 days instead of 30 rotated ones
+                        ->options(['xAxis' => ['tickInterval' => 5, 'labels' => ['rotation' => 0]]]);
 
         if (! empty($location_sells)) {
             foreach ($location_sells as $location_sell) {
-                $sells_chart_1->dataset($location_sell['loc_label'], 'line', $location_sell['values']);
+                $sells_chart_1->dataset($location_sell['loc_label'], 'areaspline', $location_sell['values']);
             }
         }
 
         if (count($all_locations) > 1) {
-            $sells_chart_1->dataset(__('report.all_locations'), 'line', $all_sell_values);
+            $sells_chart_1->dataset(__('report.all_locations'), 'areaspline', $all_sell_values);
         }
 
         //the 30 days before, all locations together, as a muted dashed line
@@ -155,7 +155,7 @@ class HomeController extends Controller
             $previous_sell_values[] = (float) $sells_this_fy->where('date', \Carbon::now()->subDays($i)->format('Y-m-d'))->sum('total_sells');
         }
         if (array_sum($previous_sell_values) > 0) {
-            $sells_chart_1->dataset(__('lang_v1.previous_30_days'), 'line', $previous_sell_values)
+            $sells_chart_1->dataset(__('lang_v1.previous_30_days'), 'spline', $previous_sell_values)
                 ->options(['dashStyle' => 'ShortDash', 'color' => '#a3aec4', 'marker' => ['enabled' => false]]);
         }
 
@@ -184,7 +184,7 @@ class HomeController extends Controller
             $fy_months[] = $month_year;
 
             $labels[] = \Carbon::createFromFormat('m-Y', $month_year)
-                            ->format('M-Y');
+                            ->translatedFormat('M');
             $date = strtotime('+1 month', $date);
 
             $total_sell_in_month_year = $sells_this_fy->where('yearmonth', $month_year)->sum('total_sells');
@@ -213,7 +213,7 @@ class HomeController extends Controller
             $fy_sells_by_location_data[$loc_id]['values'] = $values_data;
         }
 
-        $sells_chart_2 = new CommonChart;
+        $sells_chart_2 = (new CommonChart)->height(300);
         $sells_chart_2->labels($labels)
                     ->options($this->__chartOptions(__(
                         'home.total_sells',
@@ -221,11 +221,11 @@ class HomeController extends Controller
                             )));
         if (! empty($fy_sells_by_location_data)) {
             foreach ($fy_sells_by_location_data as $location_sell) {
-                $sells_chart_2->dataset($location_sell['loc_label'], 'line', $location_sell['values']);
+                $sells_chart_2->dataset($location_sell['loc_label'], 'column', $location_sell['values']);
             }
         }
         if (count($all_locations) > 1) {
-            $sells_chart_2->dataset(__('report.all_locations'), 'line', $values);
+            $sells_chart_2->dataset(__('report.all_locations'), 'column', $values);
         }
 
         //Get Dashboard widgets from module
@@ -530,20 +530,40 @@ class HomeController extends Controller
         ];
     }
 
+    /**
+     * Shared look of the two dashboard charts: compact, no axis title (the
+     * card title says what is drawn), the legend above the plot instead of
+     * floating over it, a shared tooltip and no export menu.
+     */
     private function __chartOptions($title)
     {
         return [
+            'chart' => ['spacingTop' => 4, 'spacingLeft' => 0, 'spacingRight' => 4],
             'yAxis' => [
-                'title' => [
-                    'text' => $title,
-                ],
+                'title' => ['text' => null],
+                'min' => 0,
             ],
+            'tooltip' => ['shared' => true, 'valueDecimals' => 2, 'headerFormat' => '<b>{point.key}</b><br>'],
             'legend' => [
-                'align' => 'right',
+                'align' => 'left',
                 'verticalAlign' => 'top',
-                'floating' => true,
-                'layout' => 'vertical',
-                'padding' => 20,
+                'floating' => false,
+                'layout' => 'horizontal',
+                'padding' => 0,
+                'margin' => 18,
+            ],
+            'xAxis' => ['labels' => ['autoRotation' => false]],
+            'exporting' => ['enabled' => false],
+            // a narrow card shows every other label rather than turning them sideways
+            'responsive' => ['rules' => [[
+                'condition' => ['maxWidth' => 440],
+                'chartOptions' => ['xAxis' => ['labels' => ['step' => 2]]],
+            ]]],
+            'accessibility' => ['description' => $title],
+            'plotOptions' => [
+                'areaspline' => ['fillOpacity' => 0.12, 'marker' => ['enabled' => false]],
+                'spline' => ['marker' => ['enabled' => false]],
+                'column' => ['borderRadius' => 5, 'borderWidth' => 0, 'maxPointWidth' => 26, 'groupPadding' => 0.12],
             ],
         ];
     }

@@ -31,4 +31,6 @@
 
 // Modern layer — the current visual direction; must stay last
 @import "modern";
+// Craft layer — designed page parts (headers, list toolbars, row actions, statements, dashboard)
+@import "craft";
 @import "dark";

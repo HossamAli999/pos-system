@@ -73,17 +73,13 @@
 
     <div class="row">
         <div class="col-xs-12">
-            @component('components.widget')
-                @slot('title')
-                    {{ __('lang_v1.tax_overall') }} @show_tooltip(__('tooltip.tax_overall'))
-                @endslot
-                <h3 class="text-muted">
-                    {{ __('lang_v1.output_tax_minus_input_tax') }}: 
-                    <span class="tax_diff">
-                        <i class="fas fa-sync fa-spin fa-fw"></i>
-                    </span>
-                </h3>
-            @endcomponent
+            <div class="pl-result">
+                <div class="pl-result__item pl-result__item--net">
+                    <span class="pl-result__label">{{ __('lang_v1.tax_overall') }} @show_tooltip(__('tooltip.tax_overall'))</span>
+                    <span class="pl-result__value pl-result__value--plain tax_diff"><i class="fas fa-sync fa-spin fa-fw"></i></span>
+                    <small class="pl-result__how">{{ __('lang_v1.output_tax_minus_input_tax') }}</small>
+                </div>
+            </div>
         </div>
     </div>
     <div class="row no-print">

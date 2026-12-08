@@ -1,0 +1,594 @@
+// =====================================================================
+// Craft layer — loads after _modern and before _dark.
+//
+// _modern set the tokens and shapes; this layer gives the recurring page
+// parts a designed form instead of a template one:
+//   - page header: title with its description underneath, not trailing it
+//   - list cards: one toolbar line (search | page size, Export, Print,
+//     Columns) and one footer line (count | paging)
+//   - row actions: soft tinted buttons, so a column of Edit/Delete pairs
+//     no longer shouts louder than the data
+//   - money statements (balance sheet, P&L, trial balance, reports)
+//   - the dashboard
+// Colours only come from the tokens, so dark mode follows by itself.
+// =====================================================================
+
+// ---------- page header ----------
+.content-header {
+    padding: 26px 24px 6px;
+
+    > h1 {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--ink-900);
+        line-height: 1.25;
+        margin: 0;
+
+        > small {
+            display: block;
+            margin-top: 4px;
+            padding: 0;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--ink-500);
+            letter-spacing: 0;
+        }
+    }
+}
+.content { padding: 14px 24px 28px; }
+@media (max-width: 767px) {
+    .content-header { padding: 18px 14px 4px; }
+    .content { padding: 12px 14px 24px; }
+}
+
+// ---------- card header ----------
+.box > .box-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    min-height: 60px;
+
+    // AdminLTE floats the tools; in a flex header they just sit at the end
+    > .box-title { flex: 1 1 auto; margin: 0; color: var(--ink-900); }
+    > .box-tools {
+        position: static;
+        float: none;
+        margin-inline-start: auto;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        // the original markup makes these .btn-block (full width)
+        > .btn-block, > a.btn-block { width: auto; display: inline-flex; margin: 0; }
+    }
+}
+// a header with only tools (no title) keeps them at the end
+.box > .box-header > .box-tools:only-child { margin-inline-start: auto; }
+
+// ---------- list toolbar (DataTables dom in public/js/common.js) ----------
+.dt-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+.dt-toolbar__search {
+    flex: 1 1 240px;
+    max-width: 340px;
+
+    .dataTables_filter { float: none; text-align: start; margin: 0; }
+    .dataTables_filter label { display: block; width: 100%; margin: 0; position: relative; }
+    .dataTables_filter label::before {
+        content: "\f002"; // fa-search
+        font-family: "Font Awesome 5 Free";
+        font-weight: 900;
+        position: absolute;
+        inset-inline-start: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 12.5px;
+        color: var(--ink-400);
+        pointer-events: none;
+    }
+    .dataTables_filter input {
+        width: 100% !important;
+        height: 38px;
+        margin: 0 !important;
+        padding-inline-start: 36px;
+        border-radius: var(--radius);
+        background: var(--ink-50);
+        border-color: transparent;
+        transition: background .15s, border-color .15s;
+        &:focus { background: var(--surface, #fff); border-color: var(--brand-400); }
+    }
+}
+.dt-toolbar__tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-inline-start: auto;
+
+    .dataTables_length { float: none; margin: 0; }
+    .dataTables_length label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-weight: 500;
+        font-size: 13px;
+        color: var(--ink-500);
+        white-space: nowrap;
+    }
+    .dataTables_length select {
+        height: 36px;
+        width: auto;
+        min-width: 70px;
+        margin: 0;
+        border-radius: var(--radius-sm);
+    }
+    .dt-buttons { float: none; display: inline-flex; gap: 6px; margin: 0; }
+}
+// the buttons are separate soft pills now, not a fused segmented strip
+.dt-toolbar .dt-buttons .btn,
+.dt-toolbar .dt-buttons .dt-button {
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 13px;
+    margin: 0 !important;
+    border-radius: var(--radius-sm) !important;
+    border: 1px solid var(--ink-200) !important;
+    background: var(--surface, #fff) !important;
+    color: var(--ink-700) !important;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: none !important;
+    &:hover, &:focus { border-color: var(--ink-300) !important; color: var(--ink-900) !important; background: var(--ink-50) !important; }
+    i { color: var(--ink-400); font-size: 12.5px; }
+}
+.dt-toolbar .dt-export-menu::after {
+    content: "\f107"; // fa-angle-down
+    font-family: "Font Awesome 5 Free";
+    font-weight: 900;
+    font-size: 11px;
+    color: var(--ink-400);
+}
+@media (max-width: 767px) {
+    .dt-toolbar__search { max-width: none; flex-basis: 100%; }
+    .dt-toolbar__tools { margin-inline-start: 0; }
+    .dt-toolbar .dt-buttons .btn span { font-size: 0; } // icons only on phones
+    .dt-toolbar .dt-buttons .btn span i { font-size: 13px; }
+}
+
+// Export / Columns menus
+div.dt-button-collection {
+    padding: 6px !important;
+    min-width: 200px;
+    border: 1px solid var(--ink-100) !important;
+    border-radius: var(--radius) !important;
+    background: var(--surface, #fff) !important;
+    box-shadow: var(--shadow-lg) !important;
+
+    .dt-button, .btn, a {
+        display: flex !important;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        margin: 0 0 2px !important;
+        padding: 8px 11px !important;
+        border: none !important;
+        border-radius: var(--radius-sm) !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: var(--ink-700) !important;
+        font-size: 13px;
+        font-weight: 500;
+        text-align: start;
+        &:hover { background: var(--ink-50) !important; color: var(--ink-900) !important; }
+        &.active { color: var(--brand-700) !important; background: var(--brand-50) !important; }
+        i { width: 16px; color: var(--ink-400); }
+    }
+    // column toggles: a check that shows which columns are on
+    .buttons-columnVisibility::before {
+        content: "";
+        flex: 0 0 auto;
+        width: 16px;
+        height: 16px;
+        border-radius: 5px;
+        border: 1.5px solid var(--ink-300);
+    }
+    .buttons-columnVisibility.active::before {
+        border-color: var(--brand-600);
+        background: var(--brand-600) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
+    }
+}
+div.dt-button-background { background: transparent !important; }
+
+// ---------- list footer ----------
+.dt-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+
+    .dataTables_info { padding: 0 !important; font-size: 13px; color: var(--ink-500); }
+    .dataTables_paginate { margin: 0 !important; text-align: end; }
+    .pagination { margin: 0; display: inline-flex; gap: 4px; }
+    .pagination > li > a, .pagination > li > span {
+        min-width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 10px;
+        margin: 0 !important;
+        border-radius: var(--radius-sm) !important;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--ink-600);
+        font-weight: 600;
+        font-size: 13px;
+    }
+    .pagination > li > a:hover { background: var(--ink-50); color: var(--ink-900); }
+    .pagination > .active > a, .pagination > .active > a:hover {
+        background: var(--brand-600);
+        border-color: var(--brand-600);
+        color: #fff;
+    }
+    .pagination > .disabled > a, .pagination > .disabled > a:hover { background: transparent; color: var(--ink-300); }
+}
+
+// ---------- tables ----------
+table.dataTable, .box .table {
+    > thead > tr > th {
+        background: var(--ink-50);
+        color: var(--ink-600);
+        font-size: 12.5px;
+        font-weight: 600;
+        border-bottom: 1px solid var(--ink-100) !important;
+        padding-top: 11px;
+        padding-bottom: 11px;
+        white-space: nowrap;
+    }
+    > tbody > tr > td { vertical-align: middle; color: var(--ink-800); }
+    > tfoot > tr > td, > tfoot > tr > th {
+        background: var(--ink-50);
+        font-weight: 700;
+        color: var(--ink-900);
+        border-top: 1px solid var(--ink-200) !important;
+    }
+}
+// round only the outer corners of the header band
+table.dataTable > thead > tr > th:first-child { border-start-start-radius: var(--radius-sm); }
+table.dataTable > thead > tr > th:last-child { border-start-end-radius: var(--radius-sm); }
+
+// ---------- row actions ----------
+// Solid blue Edit + solid red Delete on every row made each list a wall of
+// colour. In a table body they become soft buttons; colour signals intent
+// without competing with the data. (Page-level buttons keep their fill.)
+.table > tbody > tr > td {
+    .btn-xs {
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 0 10px;
+        margin: 2px 0;
+        border-radius: 7px;
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1;
+        box-shadow: none !important;
+        vertical-align: middle;
+        .glyphicon, .fa, .fas { font-size: 11px; top: 0; }
+    }
+    .btn-xs.btn-primary {
+        background: var(--brand-50) !important;
+        border-color: transparent !important;
+        color: var(--brand-700) !important;
+        &:hover { background: var(--brand-100) !important; }
+    }
+    .btn-xs.btn-danger {
+        background: transparent !important;
+        border: 1px solid var(--bad-bg) !important;
+        color: var(--bad) !important;
+        &:hover { background: var(--bad-bg) !important; }
+    }
+    .btn-xs.btn-success {
+        background: var(--ok-bg) !important;
+        border-color: transparent !important;
+        color: var(--ok) !important;
+    }
+    .btn-xs.btn-warning {
+        background: var(--warn-bg) !important;
+        border-color: transparent !important;
+        color: var(--warn) !important;
+    }
+    .btn-xs.btn-info, .btn-xs.btn-default {
+        background: var(--surface, #fff) !important;
+        border: 1px solid var(--ink-200) !important;
+        color: var(--ink-700) !important;
+        &:hover { border-color: var(--ink-300) !important; color: var(--ink-900) !important; }
+    }
+}
+
+// icon + label spacing: DataTables wraps button content in a <span>, and
+// the page buttons put the icon straight before the text
+.dt-buttons .btn > span, div.dt-button-collection .dt-button > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+.box-tools .btn > .fa, .box-tools .btn > .fas, .box-tools .btn > .glyphicon,
+.content-header .btn > .fa, .content-header .btn > .fas { margin-inline-end: 6px; }
+
+// a ledger reads in rows: no inner vertical rules, just row lines
+table.dataTable.table-bordered, .box .table-bordered {
+    border-color: var(--ink-100) !important;
+    > thead > tr > th, > tbody > tr > td, > tfoot > tr > td, > tfoot > tr > th {
+        border-left-color: transparent !important;
+        border-right-color: transparent !important;
+    }
+}
+.table > tbody > tr > td { padding-top: 10px; padding-bottom: 10px; }
+
+// tables that scroll sideways keep each value on one line instead of
+// stacking dates and names into tall rows
+.dataTables_scroll table.dataTable > tbody > tr > td,
+.table-responsive table.dataTable > tbody > tr > td { white-space: nowrap; }
+
+// ---------- dashboard ----------
+// Eight equal cards made every number shout at the same volume. Two ledgers
+// instead, money in and money out: each leads with its total, and the
+// figures that qualify it sit in a row beneath.
+.stat-grid.ledger-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+    gap: 20px;
+}
+.ledger {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface, #fff);
+    border: 1px solid var(--ink-100);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: 20px 22px 0;
+    min-width: 0;
+
+    .stat-card__label {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-500);
+        margin: 0 0 4px;
+    }
+    .stat-card__value { font-variant-numeric: tabular-nums; }
+    .stat-card__note { font-size: 11.5px; margin-top: 4px; color: var(--ink-400); }
+    .stat-card__delta { margin-top: 4px; }
+}
+.ledger__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.ledger__icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}
+.ledger--in .ledger__icon { background: var(--ok-bg); color: var(--ok); }
+.ledger--out .ledger__icon { background: var(--brand-50); color: var(--brand-600); }
+.ledger__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink-900);
+}
+.ledger__lead {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-bottom: 18px;
+}
+.stat-card__value.ledger__value {
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+}
+.ledger__figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    margin: 0 -22px;
+    border-top: 1px solid var(--ink-100);
+}
+.ledger__fig {
+    padding: 14px 22px 16px;
+    min-width: 0;
+    & + & { border-inline-start: 1px solid var(--ink-100); }
+    .stat-card__value { font-size: 17px; font-weight: 700; }
+}
+.ledger__fig--due .stat-card__label::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warn);
+    margin-inline-end: 6px;
+    vertical-align: 1px;
+}
+@media (max-width: 520px) {
+    .ledger { padding: 16px 16px 0; }
+    .ledger__figures { margin-inline: -16px; grid-template-columns: 1fr; }
+    .ledger__fig { padding: 12px 16px; & + & { border-inline-start: 0; border-top: 1px solid var(--ink-100); } }
+    .stat-card__value.ledger__value { font-size: 28px; }
+}
+
+// charts: the daily trend takes the wider share, the months sit beside it,
+// and the pair wraps to one column when there is no room for both
+.dash-charts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 20px;
+    > .box { margin: 0; min-width: 0; flex: 2 1 360px; }
+    > .dash-chart--wide { flex: 3 1 520px; }
+    .box-body { padding-top: 4px; }
+}
+
+// ---------- statements (P&L, balance sheet, trial balance, report totals) ----------
+// A print-only heading some reports carry: on screen the page header already says it
+@media screen { div.print_section { display: none; } }
+
+// label / amount rows that read like a financial statement: quiet labels,
+// amounts aligned at the end in tabular figures, hairline rules, no zebra
+.table.statement {
+    margin: 0;
+    > tbody > tr {
+        background: transparent !important;
+        > th, > td {
+            padding: 12px 0;
+            border-top: 1px solid var(--ink-100);
+            vertical-align: middle;
+        }
+        &:first-child > th, &:first-child > td { border-top: 0; }
+        > th {
+            font-weight: 500;
+            color: var(--ink-700);
+            small, .text-muted { display: block; font-size: 12px; color: var(--ink-400); margin-top: 2px; font-weight: 400; }
+            ul { margin: 6px 0 0; padding-inline-start: 18px; font-size: 12.5px; font-weight: 400; }
+        }
+        > td {
+            text-align: end;
+            white-space: nowrap;
+            font-weight: 650;
+            color: var(--ink-900);
+            font-variant-numeric: tabular-nums;
+            padding-inline-start: 16px;
+        }
+    }
+}
+.statement-card > .box-body { padding-top: 6px; padding-bottom: 6px; }
+
+// the result of a statement: the figures the whole page exists to produce
+.pl-result {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 20px;
+    margin-bottom: 22px;
+}
+.pl-result__item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px 22px;
+    background: var(--surface, #fff);
+    border: 1px solid var(--ink-100);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    min-width: 0;
+}
+.pl-result__item--net { border-color: var(--brand-200, var(--ink-200)); box-shadow: inset 0 3px 0 var(--brand-600), var(--shadow-sm); }
+.pl-result__label { font-size: 13.5px; font-weight: 600; color: var(--ink-500); }
+.pl-result__value {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+    color: var(--ok);
+    font-variant-numeric: tabular-nums;
+}
+.pl-result__value--loss { color: var(--bad); }
+.pl-result__how { font-size: 11.5px; line-height: 1.6; color: var(--ink-400); margin-top: 6px; }
+// rows added by script put the name in a <td>: it stays a label
+.table.statement > tbody > tr > td:first-child:not(:last-child) {
+    text-align: start;
+    font-weight: 500;
+    color: var(--ink-700);
+    padding-inline-start: 0;
+}
+.table.statement > tbody > tr > td.pl-20-td:first-child { padding-inline-start: 18px; }
+.table.statement > tbody > tr > th[colspan] {
+    padding-top: 18px;
+    font-weight: 700;
+    color: var(--ink-900);
+}
+// a statement's total: a heavier rule above, a heavier figure
+.table.statement--total > tbody > tr > th,
+.table.statement--total > tbody > tr > td {
+    border-top: 0;
+    background: transparent !important;
+    font-weight: 800;
+    color: var(--ink-900);
+    font-size: 15px;
+}
+.table.statement > tfoot > tr > th,
+.table.statement > tfoot > tr > td {
+    background: transparent !important;
+    border-top: 2px solid var(--ink-300) !important;
+    padding: 14px 0;
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--ink-900);
+}
+// several amount columns (trial balance): headings and figures end-aligned
+.table.statement--cols {
+    > thead > tr > th { padding-inline: 0; background: transparent !important; border-bottom: 2px solid var(--ink-200) !important; }
+    // only the amount columns (marked .text-right) line up at the end
+    > tbody > tr > td { text-align: start; font-weight: 500; color: var(--ink-700); padding-inline: 16px 0; }
+    > thead > tr > th + th, > tfoot > tr > th + th, > tfoot > tr > td { padding-inline-start: 16px; }
+    > tbody > tr > td:first-child { padding-inline-start: 0; }
+    > tbody > tr > td.text-right, > tfoot > tr > td, > tfoot > tr > th.text-right, > thead > tr > th.text-right {
+        text-align: end;
+    }
+    > tbody > tr > td.text-right { font-weight: 650; color: var(--ink-900); }
+    > thead > tr > th:first-child { border-start-start-radius: 0; }
+    > thead > tr > th:last-child { border-start-end-radius: 0; }
+}
+// two statements facing each other (balance sheet: liabilities | assets)
+.table.statement-split {
+    margin: 0;
+    > thead > tr > th {
+        width: 50%;
+        background: transparent !important;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink-900);
+        border-bottom: 2px solid var(--ink-200) !important;
+        padding: 12px 0;
+    }
+    > thead > tr > th + th, > tbody > tr > td + td, > tfoot > tr > td + td { padding-inline-start: 36px; }
+    > tbody > tr > td, > tfoot > tr > td { vertical-align: top; border: 0; padding: 0; background: transparent !important; }
+    > tfoot > tr > td { border-top: 2px solid var(--ink-300) !important; padding-top: 4px; }
+}
+// a figure whose colour report.js sets from its sign (__highlight)
+.pl-result__value--plain { color: var(--ink-900); }
+.pl-result__value.text-danger { color: var(--bad) !important; }
+.pl-result__value.text-success { color: var(--ok) !important; }
+
+.table.statement > tbody > tr.statement__total > th {
+    border-top: 2px solid var(--ink-300);
+    font-weight: 800;
+    color: var(--ink-900);
+}
+.table.statement > tbody > tr.statement__total > th.text-right { text-align: end; }
+.table.statement > tbody > tr > td.statement__empty {
+    text-align: center !important;
+    color: var(--ink-400) !important;
+    font-weight: 500;
+    padding: 18px 0;
+}
+.pl-result__item:only-child { max-width: 560px; }

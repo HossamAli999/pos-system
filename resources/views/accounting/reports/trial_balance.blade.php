@@ -19,7 +19,7 @@
             </div>
             <div class="col-md-3">
                 <label>&nbsp;</label>
-                <button type="submit" class="btn btn-primary form-control">@lang('messages.filter')</button>
+                <button type="submit" class="btn btn-primary">@lang('messages.filter')</button>
             </div>
         </div>
 
@@ -27,14 +27,14 @@
             <div class="alert alert-danger">@lang('gl.trial_balance_not_zero')</div>
         @endif
 
-        <table class="table table-bordered">
+        <table class="table statement statement--cols">
             <thead>
                 <tr>
                     <th>@lang('gl.code')</th>
                     <th>@lang('gl.account')</th>
                     <th>@lang('gl.account_category')</th>
-                    <th>@lang('gl.total_debit')</th>
-                    <th>@lang('gl.total_credit')</th>
+                    <th class="text-right">@lang('gl.total_debit')</th>
+                    <th class="text-right">@lang('gl.total_credit')</th>
                 </tr>
             </thead>
             <tbody>
@@ -43,18 +43,18 @@
                         <td>{{ $row->code }}</td>
                         <td>{{ $row->name }}</td>
                         <td>{{ __('gl.category_'.$row->account_category) }}</td>
-                        <td>@format_currency($row->total_debit)</td>
-                        <td>@format_currency($row->total_credit)</td>
+                        <td class="text-right">@format_currency($row->total_debit)</td>
+                        <td class="text-right">@format_currency($row->total_credit)</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center text-muted">--</td></tr>
+                    <tr><td colspan="5" class="statement__empty">{{ __('lang_v1.no_data') }}</td></tr>
                 @endforelse
             </tbody>
             <tfoot>
                 <tr>
                     <th colspan="3" class="text-right">@lang('gl.total')</th>
-                    <th>@format_currency($total_debit)</th>
-                    <th>@format_currency($total_credit)</th>
+                    <th class="text-right">@format_currency($total_debit)</th>
+                    <th class="text-right">@format_currency($total_credit)</th>
                 </tr>
             </tfoot>
         </table>

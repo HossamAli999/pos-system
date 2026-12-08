@@ -132,5 +132,7 @@ LANG = {
     'advance_payment_cannot_be_more_than_once': 'Advance payment cannot be selected more than once',
     'not_connected_to_a_network': "You're not connected to a Network",
     'skus_already_exists': 'sku :sku already exists',
+    'export': 'Export',
+    'columns': 'Columns',
     'copied_to_clipboard': 'Copied to clipboard'
 };

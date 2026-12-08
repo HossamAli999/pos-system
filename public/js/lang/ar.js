@@ -112,5 +112,7 @@ LANG = {
     "this_year": "هذه السنة", 
     "last_year": "العام الماضي", 
     "last_financial_year": "السنة المالية الماضية", 
-    "this_month_last_year": "هذا الشهر من العام الماضي", 
+    "this_month_last_year": "هذا الشهر من العام الماضي",
+    'export': 'تصدير',
+    'columns': 'الأعمدة'
 };

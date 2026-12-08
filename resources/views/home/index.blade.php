@@ -29,74 +29,60 @@
 <section class="content content-custom no-print">
     @if(auth()->user()->can('dashboard.data'))
         @if($is_admin)
-            <div class="stat-grid" data-vs-previous="{{ __('lang_v1.vs_previous_period') }}">
-                <div class="stat-card">
-                    <span class="stat-card__icon stat-card__icon--info"><i class="fas fa-shopping-cart"></i></span>
-                    <div class="stat-card__body">
+            {{-- two ledgers, money in and money out: one lead figure each, the rest beneath it --}}
+            <div class="stat-grid ledger-grid" data-vs-previous="{{ __('lang_v1.vs_previous_period') }}">
+                <section class="ledger ledger--in">
+                    <header class="ledger__head">
+                        <span class="ledger__icon"><i class="fas fa-arrow-down"></i></span>
+                        <h2 class="ledger__title">{{ __('sale.sells') }}</h2>
+                    </header>
+                    <div class="ledger__lead">
                         <span class="stat-card__label">{{ __('home.total_sell') }}</span>
-                        <span class="stat-card__value total_sell"><i class="fas fa-sync fa-spin fa-fw"></i></span>
+                        <span class="stat-card__value ledger__value total_sell"><i class="fas fa-sync fa-spin fa-fw"></i></span>
                     </div>
-                </div>
-
-                <div class="stat-card">
-                    <span class="stat-card__icon stat-card__icon--success"><i class="fas fa-file-invoice"></i></span>
-                    <div class="stat-card__body">
-                        <span class="stat-card__label">{{ __('lang_v1.net') }} @show_tooltip(__('lang_v1.net_home_tooltip'))</span>
-                        <span class="stat-card__value net"><i class="fas fa-sync fa-spin fa-fw"></i></span>
+                    <div class="ledger__figures">
+                        <div class="ledger__fig">
+                            <span class="stat-card__label">{{ __('lang_v1.net') }} @show_tooltip(__('lang_v1.net_home_tooltip'))</span>
+                            <span class="stat-card__value net"><i class="fas fa-sync fa-spin fa-fw"></i></span>
+                        </div>
+                        <div class="ledger__fig ledger__fig--due">
+                            <span class="stat-card__label">{{ __('home.invoice_due') }}</span>
+                            <span class="stat-card__value invoice_due"><i class="fas fa-sync fa-spin fa-fw"></i></span>
+                        </div>
+                        <div class="ledger__fig">
+                            <span class="stat-card__label">{{ __('lang_v1.total_sell_return') }}</span>
+                            <span class="stat-card__value total_sell_return"><i class="fas fa-sync fa-spin fa-fw"></i></span>
+                            <p class="stat-card__note">{{ __('lang_v1.total_sell_return')}}: <span class="total_sr"></span><br>
+                                {{ __('lang_v1.total_sell_return_paid')}}<span class="total_srp"></span></p>
+                        </div>
                     </div>
-                </div>
-
-                <div class="stat-card">
-                    <span class="stat-card__icon stat-card__icon--warning"><i class="fas fa-file-invoice"></i></span>
-                    <div class="stat-card__body">
-                        <span class="stat-card__label">{{ __('home.invoice_due') }}</span>
-                        <span class="stat-card__value invoice_due"><i class="fas fa-sync fa-spin fa-fw"></i></span>
-                    </div>
-                </div>
-
-                <div class="stat-card">
-                    <span class="stat-card__icon stat-card__icon--danger"><i class="fas fa-exchange-alt"></i></span>
-                    <div class="stat-card__body">
-                        <span class="stat-card__label">{{ __('lang_v1.total_sell_return') }}</span>
-                        <span class="stat-card__value total_sell_return"><i class="fas fa-sync fa-spin fa-fw"></i></span>
-                        <p class="stat-card__note">{{ __('lang_v1.total_sell_return')}}: <span class="total_sr"></span><br>
-                            {{ __('lang_v1.total_sell_return_paid')}}<span class="total_srp"></span></p>
-                    </div>
-                </div>
-
-                <div class="stat-card">
-                    <span class="stat-card__icon stat-card__icon--info"><i class="fas fa-money-bill-wave"></i></span>
-                    <div class="stat-card__body">
+                </section>
+                <section class="ledger ledger--out">
+                    <header class="ledger__head">
+                        <span class="ledger__icon"><i class="fas fa-arrow-up"></i></span>
+                        <h2 class="ledger__title">{{ __('lang_v1.purchases_and_expenses') }}</h2>
+                    </header>
+                    <div class="ledger__lead">
                         <span class="stat-card__label">{{ __('home.total_purchase') }}</span>
-                        <span class="stat-card__value total_purchase"><i class="fas fa-sync fa-spin fa-fw"></i></span>
+                        <span class="stat-card__value ledger__value total_purchase"><i class="fas fa-sync fa-spin fa-fw"></i></span>
                     </div>
-                </div>
-
-                <div class="stat-card">
-                    <span class="stat-card__icon stat-card__icon--warning"><i class="fas fa-dollar-sign"></i></span>
-                    <div class="stat-card__body">
-                        <span class="stat-card__label">{{ __('home.purchase_due') }}</span>
-                        <span class="stat-card__value purchase_due"><i class="fas fa-sync fa-spin fa-fw"></i></span>
+                    <div class="ledger__figures">
+                        <div class="ledger__fig ledger__fig--due">
+                            <span class="stat-card__label">{{ __('home.purchase_due') }}</span>
+                            <span class="stat-card__value purchase_due"><i class="fas fa-sync fa-spin fa-fw"></i></span>
+                        </div>
+                        <div class="ledger__fig">
+                            <span class="stat-card__label">{{ __('lang_v1.total_purchase_return') }}</span>
+                            <span class="stat-card__value total_purchase_return"><i class="fas fa-sync fa-spin fa-fw"></i></span>
+                            <p class="stat-card__note">{{ __('lang_v1.total_purchase_return')}}: <span class="total_pr"></span><br>
+                                {{ __('lang_v1.total_purchase_return_paid')}}<span class="total_prp"></span></p>
+                        </div>
+                        <div class="ledger__fig">
+                            <span class="stat-card__label">{{ __('lang_v1.expense') }}</span>
+                            <span class="stat-card__value total_expense"><i class="fas fa-sync fa-spin fa-fw"></i></span>
+                        </div>
                     </div>
-                </div>
-
-                <div class="stat-card">
-                    <span class="stat-card__icon stat-card__icon--danger"><i class="fas fa-undo-alt"></i></span>
-                    <div class="stat-card__body">
-                        <span class="stat-card__label">{{ __('lang_v1.total_purchase_return') }}</span>
-                        <span class="stat-card__value total_purchase_return"><i class="fas fa-sync fa-spin fa-fw"></i></span>
-                        <p class="stat-card__note">{{ __('lang_v1.total_purchase_return')}}: <span class="total_pr"></span><br>
-                            {{ __('lang_v1.total_purchase_return_paid')}}<span class="total_prp"></span></p>
-                    </div>
-                </div>
-
-                <div class="stat-card">
-                    <span class="stat-card__icon stat-card__icon--danger"><i class="fas fa-minus-circle"></i></span>
-                    <div class="stat-card__body">
-                        <span class="stat-card__label">{{ __('lang_v1.expense') }}</span>
-                        <span class="stat-card__value total_expense"><i class="fas fa-sync fa-spin fa-fw"></i></span>
-                    </div>
-                </div>
+                </section>
             </div>
             @if(!empty($widgets['after_sale_purchase_totals']))
                 @foreach($widgets['after_sale_purchase_totals'] as $widget)
@@ -158,28 +144,20 @@
         <!-- end is_admin check -->
          @if(auth()->user()->can('sell.view') || auth()->user()->can('direct_sell.view'))
             @if(!empty($all_locations))
-              	<!-- sales chart start -->
-              	<div class="row">
-              		<div class="col-sm-12">
-                        @component('components.widget', ['class' => 'box-primary', 'title' => __('home.sells_last_30_days')])
-                          {!! $sells_chart_1->container() !!}
-                        @endcomponent
-              		</div>
-              	</div>
+                {{-- the daily trend gets the room; the months sit beside it --}}
+                <div class="dash-charts">
+                    @component('components.widget', ['class' => 'box-solid dash-panel dash-chart dash-chart--wide', 'title' => __('home.sells_last_30_days')])
+                        {!! $sells_chart_1->container() !!}
+                    @endcomponent
+                    @component('components.widget', ['class' => 'box-solid dash-panel dash-chart', 'title' => __('home.sells_current_fy')])
+                        {!! $sells_chart_2->container() !!}
+                    @endcomponent
+                </div>
             @endif
             @if(!empty($widgets['after_sales_last_30_days']))
                 @foreach($widgets['after_sales_last_30_days'] as $widget)
                     {!! $widget !!}
                 @endforeach
-            @endif
-            @if(!empty($all_locations))
-              	<div class="row">
-              		<div class="col-sm-12">
-                        @component('components.widget', ['class' => 'box-primary', 'title' => __('home.sells_current_fy')])
-                          {!! $sells_chart_2->container() !!}
-                        @endcomponent
-              		</div>
-              	</div>
             @endif
         @endif
       	<!-- sales chart end -->

@@ -38,19 +38,19 @@
             <h3 class="box-title">{{session()->get('business.name')}} - @lang( 'account.trial_balance') - <span id="hidden_date">{{@format_date('now')}}</span></h3>
         </div>
         <div class="box-body">
-            <table class="table table-border-center-col no-border table-pl-12" id="trial_balance_table">
+            <table class="table statement statement--cols" id="trial_balance_table">
                 <thead>
-                    <tr class="bg-gray">
+                    <tr>
                         <th>@lang('account.trial_balance')</th>
-                        <th>@lang('account.debit')</th>
-                        <th>@lang('account.credit')</th>
+                        <th class="text-right">@lang('account.debit')</th>
+                        <th class="text-right">@lang('account.credit')</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <th>@lang('account.supplier_due'):</th>
-                        <td>&nbsp;</td>
-                        <td>
+                        <th>@lang('account.supplier_due')</th>
+                        <td class="text-right">&nbsp;</td>
+                        <td class="text-right">
                             <input type="hidden" id="hidden_supplier_due" class="debit">
                             <span class="remote-data" id="supplier_due">
                                 <i class="fas fa-sync fa-spin fa-fw"></i>
@@ -58,19 +58,19 @@
                         </td>
                     </tr>
                     <tr>
-                        <th>@lang('account.customer_due'):</th>
-                        <td>
+                        <th>@lang('account.customer_due')</th>
+                        <td class="text-right">
                             <input type="hidden" id="hidden_customer_due" class="credit">
                             <span class="remote-data" id="customer_due">
                                 <i class="fas fa-sync fa-spin fa-fw"></i>
                             </span>
                         </td>
-                        <td>&nbsp;</td>
+                        <td class="text-right">&nbsp;</td>
                     </tr>
                     <tr>
-                        <th>@lang('account.account_balances'):</th>
-                        <td>&nbsp;</td>
-                        <td>&nbsp;</td>
+                        <th>@lang('account.account_balances')</th>
+                        <td class="text-right">&nbsp;</td>
+                        <td class="text-right">&nbsp;</td>
                     </tr>
                 </tbody>
                 <tbody id="account_balances_details">
@@ -78,22 +78,22 @@
                 {{--
                 <tbody>
                     <tr>
-                        <th>@lang('account.capital_accounts'):</th>
-                        <td>&nbsp;</td>
-                        <td>&nbsp;</td>
+                        <th>@lang('account.capital_accounts')</th>
+                        <td class="text-right">&nbsp;</td>
+                        <td class="text-right">&nbsp;</td>
                     </tr>
                 </tbody>
                 <tbody id="capital_account_balances_details"></tbody>
                 --}}
                 <tfoot>
-                    <tr class="bg-gray">
+                    <tr>
                         <th>@lang('sale.total')</th>
-                        <td>
+                        <td class="text-right">
                             <span class="remote-data" id="total_credit">
                                 <i class="fas fa-sync fa-spin fa-fw"></i>
                             </span>
                         </td>
-                        <td>
+                        <td class="text-right">
                             <span class="remote-data" id="total_debit">
                                 <i class="fas fa-sync fa-spin fa-fw"></i>
                             </span>
@@ -157,7 +157,7 @@
                 for (var key in account_balances) {
                     var accnt_bal = __currency_trans_from_en(result.account_balances[key]);
                     var accnt_bal_with_sym = __currency_trans_from_en(result.account_balances[key], true);
-                    var account_tr = '<tr><td class="pl-20-td">' + key + ':</td><td><input type="hidden" class="credit" value="' + accnt_bal + '">' + accnt_bal_with_sym + '</td><td>&nbsp;</td></tr>';
+                    var account_tr = '<tr><td class="pl-20-td">' + key + '</td><td class="text-right"><input type="hidden" class="credit" value="' + accnt_bal + '">' + accnt_bal_with_sym + '</td><td class="text-right">&nbsp;</td></tr>';
                     $('table#trial_balance_table tbody#account_balances_details').append(account_tr);
                 }
 
@@ -166,7 +166,7 @@
                 for (var key in capital_account_details) {
                     var accnt_bal = __currency_trans_from_en(result.capital_account_details[key]);
                     var accnt_bal_with_sym = __currency_trans_from_en(result.capital_account_details[key], true);
-                    var account_tr = '<tr><td class="pl-20-td">' + key + ':</td><td><input type="hidden" class="credit" value="' + accnt_bal + '">' + accnt_bal_with_sym + '</td><td>&nbsp;</td></tr>';
+                    var account_tr = '<tr><td class="pl-20-td">' + key + '</td><td class="text-right"><input type="hidden" class="credit" value="' + accnt_bal + '">' + accnt_bal_with_sym + '</td><td class="text-right">&nbsp;</td></tr>';
                     $('table#trial_balance_table tbody#capital_account_balances_details').append(account_tr);
                 }
 

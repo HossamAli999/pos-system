@@ -20,29 +20,30 @@ window.Highcharts = require('highcharts');
 // Load module after Highcharts is loaded
 require('highcharts/modules/exporting')(Highcharts);
 
-// "Quiet ledger" chart theme — every report/dashboard chart goes through the
+// Chart theme (mirrors the tokens in resources/sass/_modern.scss) — every report/dashboard chart goes through the
 // ConsoleTVs\Charts Highcharts driver (resources/views/vendor/charts/highcharts/*),
 // which just calls `new Highcharts.Chart({...})` with no color options set, so
 // Highcharts.setOptions() here is the one place that reaches all of them.
 Highcharts.setOptions({
-    colors: ['#0f6e56', '#3178a6', '#b57a1e', '#8b8880', '#3fa684', '#b23b2e'],
+    colors: ['#2c59e6', '#12945f', '#c27a0e', '#8b5cf6', '#1f7fc4', '#d63c3c'],
     chart: {
-        style: { fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" },
+        style: { fontFamily: "'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
         backgroundColor: 'transparent',
     },
-    title: { style: { color: '#1f2320', fontWeight: '700' } },
+    title: { style: { color: '#121a2c', fontWeight: '700' } },
     xAxis: {
-        lineColor: '#e4e1d9',
-        tickColor: '#e4e1d9',
-        labels: { style: { color: '#8b8880', fontSize: '12px' } },
-        title: { style: { color: '#6b6f6a' } },
+        lineColor: '#dde2eb',
+        tickColor: '#dde2eb',
+        labels: { style: { color: '#6f7b92', fontSize: '12px' } },
+        title: { style: { color: '#556179' } },
     },
     yAxis: {
-        gridLineColor: '#edeae3',
-        labels: { style: { color: '#8b8880', fontSize: '12px' } },
-        title: { style: { color: '#6b6f6a' } },
+        gridLineColor: '#e9edf3',
+        labels: { style: { color: '#6f7b92', fontSize: '12px' } },
+        title: { style: { color: '#556179' } },
     },
-    legend: { itemStyle: { color: '#33362f', fontWeight: '600' }, itemHoverStyle: { color: '#0f6e56' } },
+    plotOptions: { series: { lineWidth: 2.5, marker: { radius: 3 } } },
+    legend: { itemStyle: { color: '#232c40', fontWeight: '600' }, itemHoverStyle: { color: '#2c59e6' } },
     credits: { enabled: false },
 });
 

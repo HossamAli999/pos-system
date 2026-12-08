@@ -221,7 +221,7 @@ $(document).ready(function () {
             }
 
             if (doc.styles.tableHeader) {
-                doc.styles.tableHeader.fillColor = '#0f6e56';
+                doc.styles.tableHeader.fillColor = '#2c59e6';
                 doc.styles.tableHeader.color = '#ffffff';
                 doc.styles.tableHeader.fontSize = 9;
                 doc.styles.tableHeader.alignment = 'left';
@@ -692,4 +692,33 @@ function copyToClipboard(element_id) {
     document.execCommand('copy');
     temp.remove();
     toastr.success(LANG.copied_to_clipboard);
+}
+
+// Chart theme. The same options are in resources/js/bootstrap.js, but the
+// compiled vendor.js is committed and only rebuilt occasionally, so they are
+// applied here too: this file loads after vendor.js and before any page's
+// chart script.
+if (typeof Highcharts !== 'undefined') {
+    Highcharts.setOptions({
+    colors: ['#2c59e6', '#12945f', '#c27a0e', '#8b5cf6', '#1f7fc4', '#d63c3c'],
+    chart: {
+        style: { fontFamily: "'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
+        backgroundColor: 'transparent',
+    },
+    title: { style: { color: '#121a2c', fontWeight: '700' } },
+    xAxis: {
+        lineColor: '#dde2eb',
+        tickColor: '#dde2eb',
+        labels: { style: { color: '#6f7b92', fontSize: '12px' } },
+        title: { style: { color: '#556179' } },
+    },
+    yAxis: {
+        gridLineColor: '#e9edf3',
+        labels: { style: { color: '#6f7b92', fontSize: '12px' } },
+        title: { style: { color: '#556179' } },
+    },
+    plotOptions: { series: { lineWidth: 2.5, marker: { radius: 3 } } },
+    legend: { itemStyle: { color: '#232c40', fontWeight: '600' }, itemHoverStyle: { color: '#2c59e6' } },
+    credits: { enabled: false },
+});
 }

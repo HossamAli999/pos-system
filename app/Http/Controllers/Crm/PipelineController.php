@@ -24,8 +24,8 @@ class PipelineController extends Controller
 
         if (request()->ajax()) {
             $pipelines = CrmPipeline::where('business_id', $business_id)
-                ->withCount('stages')
-                ->select(['id', 'name', 'is_default', 'stages_count']);
+                ->select(['id', 'name', 'is_default'])
+                ->withCount('stages');
 
             return DataTables::of($pipelines)
                 ->editColumn('is_default', function ($row) {

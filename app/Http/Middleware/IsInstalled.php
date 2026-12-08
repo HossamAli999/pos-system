@@ -16,11 +16,11 @@ class IsInstalled
      */
     public function handle($request, Closure $next)
     {
-        $envPath = base_path('.env');
-        if (! file_exists($envPath)) {
-            return redirect(url('/').'/install');
-        } else {
-		//bugs
+        // The web installer was removed; without a .env the app is simply not
+        // configured, so say so instead of redirecting to a route that no
+        // longer exists.
+        if (! file_exists(base_path('.env'))) {
+            abort(503, 'Application is not configured: create the .env file (see README).');
         }
 
         return $next($request);

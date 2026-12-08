@@ -184,7 +184,7 @@
         <div class="faq__list" id="faq-accordion">
             @foreach(range(1, 5) as $i)
             <div class="faq-item">
-                <a href="#faq-a{{ $i }}" class="faq-item__question" data-toggle="collapse" data-parent="#faq-accordion">
+                <a href="#faq-a{{ $i }}" class="faq-item__question collapsed" data-toggle="collapse" data-parent="#faq-accordion">
                     @lang('lang_v1.faq_q' . $i)
                     <i class="fas fa-chevron-down faq-item__caret"></i>
                 </a>
@@ -210,7 +210,7 @@
 <footer class="landing-footer landing-footer--rich">
     <div class="landing-footer__inner">
         <div class="landing-footer__brand">
-            <span class="header-brand__mark"><i class="fas fa-layer-group"></i></span>
+            <img class="landing-logo__img" src="{{ asset('images/brand/masar-mark.webp') }}" alt="" width="30" height="25">
             <strong>{{ config('app.name', 'POS') }}</strong>
         </div>
         <div class="landing-footer__col">

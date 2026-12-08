@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ config('app.locale') }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ in_array(app()->getLocale(), config('constants.langs_rtl', [])) ? 'rtl' : 'ltr' }}">
     <head>
         <meta charset="utf-8">
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -20,8 +20,8 @@
 
         <title>@yield('title')</title>
 
-        <link rel="stylesheet" href="{{ asset('css/vendor.css') }}">
-        <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/vendor.css?v=' . $asset_v) }}">
+        <link rel="stylesheet" href="{{ asset('css/app.css?v=' . $asset_v) }}">
 
         @yield('css')
     </head>

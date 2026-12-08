@@ -1747,8 +1747,23 @@ body.lockscreen { background: var(--ink-50); }
     padding: 24px 32px 56px;
 }
 
+// on narrow screens the brand panel is hidden: show the mark above the form
+.auth-shell__mobile-logo { display: none; }
 @media (max-width: 900px) {
     .auth-shell__brand { display: none; }
+    .auth-shell__content { flex-direction: column; justify-content: flex-start; padding-top: 32px; }
+    .auth-shell__mobile-logo {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -.02em;
+        color: var(--ink-900) !important;
+        text-decoration: none !important;
+        img { width: 34px; height: auto; }
+    }
 }
 
 .right-col-content {
@@ -1934,6 +1949,8 @@ html[dir="rtl"] .scrolltop { right: auto; left: 24px; }
     letter-spacing: -.02em;
 }
 .landing-logo:hover { text-decoration: none; color: var(--ink-900); }
+.landing-logo__img { width: 34px; height: auto; display: block; }
+.landing-footer__brand .landing-logo__img { width: 30px; }
 .landing-logo__mark {
     width: 34px;
     height: 34px;
@@ -2016,8 +2033,8 @@ html[dir="rtl"] .scrolltop { right: auto; left: 24px; }
     padding: 110px 24px 100px;
     text-align: center;
     background:
-        radial-gradient(circle at 20% 10%, var(--brand-100), transparent 45%),
-        radial-gradient(circle at 85% 30%, #ddd6fe, transparent 40%),
+        radial-gradient(circle at 18% 8%, var(--brand-100), transparent 45%),
+        radial-gradient(circle at 86% 34%, rgba(var(--brand-rgb), .10), transparent 42%),
         #fff;
 }
 .hero__inner { max-width: 780px; margin: 0 auto; position: relative; z-index: 1; }
@@ -2100,7 +2117,7 @@ html[dir="rtl"] .scrolltop { right: auto; left: 24px; }
 .features__head p { color: var(--ink-500); font-size: 16px; }
 .features__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 20px;
 }
 

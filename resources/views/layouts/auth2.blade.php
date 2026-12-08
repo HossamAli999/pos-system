@@ -83,6 +83,10 @@
             </div>
 
             <div class="auth-shell__content">
+                <a href="/" class="auth-shell__mobile-logo">
+                    <img src="{{ asset('images/brand/masar-mark.webp') }}" alt="" width="34" height="28">
+                    <span>{{ config('app.name', 'POS') }}</span>
+                </a>
                 @yield('content')
             </div>
         </div>

@@ -8,6 +8,7 @@ $(document).ready(function() {
             headerTag: 'h3',
             bodyTag: 'fieldset',
             transitionEffect: 'slideLeft',
+            titleTemplate: '<span class="number">#index#</span> #title#',
             labels: {
                 finish: LANG.register,
                 next: LANG.next,

@@ -1,7 +1,7 @@
 <header class="landing-header">
   <div class="landing-header__inner">
     <a class="landing-logo" href="/">
-      <span class="landing-logo__mark"><i class="fas fa-layer-group"></i></span>
+      <img class="landing-logo__img" src="{{ asset('images/brand/masar-mark.webp') }}" alt="" width="34" height="28">
       {{ config('app.name', 'POS') }}
     </a>
 

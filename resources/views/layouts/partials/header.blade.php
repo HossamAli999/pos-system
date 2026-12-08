@@ -14,7 +14,7 @@
         <div class="header-toolbar">
 
             <a href="{{route('home')}}" class="header-brand">
-                <span class="header-brand__mark"><i class="fas fa-layer-group"></i></span>
+                <img class="header-brand__logo" src="{{ asset('images/brand/masar-mark.webp') }}" alt="{{ config('app.name', 'Masar') }}" width="40" height="33">
                 <span class="header-brand__name">{{ Session::get('business.name') }}</span>
                 <i class="fa fa-circle text-success header-online-indicator" id="online_indicator" title="@lang('lang_v1.connection_status')"></i>
             </a>

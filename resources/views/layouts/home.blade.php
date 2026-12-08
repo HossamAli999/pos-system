@@ -8,6 +8,16 @@
         <!-- CSRF Token -->
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/brand/favicon-32.png') }}">
+
+        <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/brand/icon-192.png') }}">
+
+        <link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}">
+
+        <meta name="theme-color" content="#E56828">
+
         <title>@yield('title')</title>
 
         <link rel="stylesheet" href="{{ asset('css/vendor.css') }}">

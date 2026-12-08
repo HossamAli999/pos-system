@@ -12,7 +12,7 @@
     $ink = '#121a2c';
     $muted = '#6f7b92';
     $line = '#dde2eb';
-    $accent = '#2c59e6';
+    $accent = '#c84b16';
 @endphp
 <html dir="{{ $is_rtl ? 'rtl' : 'ltr' }}">
 <head>

@@ -156,7 +156,7 @@ class HomeController extends Controller
         }
         if (array_sum($previous_sell_values) > 0) {
             $sells_chart_1->dataset(__('lang_v1.previous_30_days'), 'spline', $previous_sell_values)
-                ->options(['dashStyle' => 'ShortDash', 'color' => '#a3aec4', 'marker' => ['enabled' => false]]);
+                ->options(['dashStyle' => 'ShortDash', 'color' => '#b5b6bc', 'marker' => ['enabled' => false]]);
         }
 
         //dashboard insights: best sellers of the last 30 days and the stock alert summary

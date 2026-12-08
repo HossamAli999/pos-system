@@ -3,6 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/brand/favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/brand/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}">
+    <meta name="theme-color" content="#E56828">
     <title>@yield('code') @yield('title') &middot; {{ config('app.name', 'POS') }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,22 +16,22 @@
 
     <style>
         :root {
-            --brand-50:  #eef3ff;
-            --brand-100: #dde7ff;
-            --brand-500: #3c6dfb;
-            --brand-600: #2c59e6;
-            --brand-700: #2146bd;
-            --ink-900: #121a2c;
-            --ink-800: #1e293b;
-            --ink-700: #334155;
-            --ink-500: #64748b;
-            --ink-400: #94a3b8;
-            --ink-200: #e2e8f0;
-            --ink-100: #f1f5f9;
-            --ink-50:  #f8fafc;
+            --brand-50:  #fef3eb;
+            --brand-100: #fde5d3;
+            --brand-500: #e56828;
+            --brand-600: #c84b16;
+            --brand-700: #a3401a;
+            --ink-900: #1d1e22;
+            --ink-800: #2b2c31;
+            --ink-700: #3f4148;
+            --ink-500: #6f717a;
+            --ink-400: #9c9ea6;
+            --ink-200: #e2e2e4;
+            --ink-100: #ebebec;
+            --ink-50:  #f6f5f2;
             --radius-sm: 6px;
             --radius-lg: 16px;
-            --shadow-lg: 0 20px 40px rgba(15, 23, 42, .12);
+            --shadow-lg: 0 20px 40px rgba(29, 30, 34, .12);
             --font: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
         * { box-sizing: border-box; }
@@ -58,12 +63,12 @@
         body::before {
             top: -180px;
             inset-inline-start: -180px;
-            background: radial-gradient(circle, rgba(60, 109, 251, .16), transparent 70%);
+            background: radial-gradient(circle, rgba(229, 104, 40, .16), transparent 70%);
         }
         body::after {
             bottom: -200px;
             inset-inline-end: -180px;
-            background: radial-gradient(circle, rgba(44, 89, 230, .12), transparent 70%);
+            background: radial-gradient(circle, rgba(239, 148, 52, .12), transparent 70%);
         }
 
         .error-card {
@@ -87,7 +92,7 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 10px 25px rgba(44, 89, 230, .3);
+            box-shadow: 0 10px 25px rgba(200, 75, 22, .3);
         }
         .error-mark svg {
             width: 30px;
@@ -140,7 +145,7 @@
         .btn-error-primary {
             background: var(--brand-600);
             color: #fff;
-            box-shadow: 0 8px 18px rgba(44, 89, 230, .28);
+            box-shadow: 0 8px 18px rgba(200, 75, 22, .28);
         }
         .btn-error-primary:hover { filter: brightness(.95); color: #fff; }
         .btn-error-ghost {

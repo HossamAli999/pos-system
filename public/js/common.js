@@ -187,7 +187,7 @@ $(document).ready(function () {
             }
 
             if (doc.styles.tableHeader) {
-                doc.styles.tableHeader.fillColor = '#2c59e6';
+                doc.styles.tableHeader.fillColor = '#c84b16';
                 doc.styles.tableHeader.color = '#ffffff';
                 doc.styles.tableHeader.fontSize = 9;
                 doc.styles.tableHeader.alignment = 'left';
@@ -704,25 +704,25 @@ function copyToClipboard(element_id) {
 // chart script.
 if (typeof Highcharts !== 'undefined') {
     Highcharts.setOptions({
-    colors: ['#2c59e6', '#12945f', '#c27a0e', '#8b5cf6', '#1f7fc4', '#d63c3c'],
+    colors: ['#e56828', '#1f7fc4', '#12895a', '#a16207', '#8b5cf6', '#ca5333'],
     chart: {
         style: { fontFamily: "'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
         backgroundColor: 'transparent',
     },
-    title: { style: { color: '#121a2c', fontWeight: '700' } },
+    title: { style: { color: '#1d1e22', fontWeight: '700' } },
     xAxis: {
-        lineColor: '#dde2eb',
-        tickColor: '#dde2eb',
-        labels: { style: { color: '#6f7b92', fontSize: '12px' } },
-        title: { style: { color: '#556179' } },
+        lineColor: '#e2e2e4',
+        tickColor: '#e2e2e4',
+        labels: { style: { color: '#6f717a', fontSize: '12px' } },
+        title: { style: { color: '#565861' } },
     },
     yAxis: {
-        gridLineColor: '#e9edf3',
-        labels: { style: { color: '#6f7b92', fontSize: '12px' } },
-        title: { style: { color: '#556179' } },
+        gridLineColor: '#ebebec',
+        labels: { style: { color: '#6f717a', fontSize: '12px' } },
+        title: { style: { color: '#565861' } },
     },
     plotOptions: { series: { lineWidth: 2.5, marker: { radius: 3 } } },
-    legend: { itemStyle: { color: '#232c40', fontWeight: '600' }, itemHoverStyle: { color: '#2c59e6' } },
+    legend: { itemStyle: { color: '#2b2c31', fontWeight: '600' }, itemHoverStyle: { color: '#c84b16' } },
     credits: { enabled: false },
 });
 }

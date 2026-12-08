@@ -32,8 +32,8 @@
                     @if(file_exists(public_path('uploads/logo.png')))
                         <img src="/uploads/logo.png" alt="Logo">
                     @else
-                        <span class="auth-shell__logo-mark"><i class="fas fa-layer-group"></i></span>
-                        {{ config('app.name', 'POS') }}
+                        <img class="auth-shell__logo-img auth-shell__logo-img--light" src="{{ asset('images/brand/masar-logo.webp') }}" alt="{{ config('app.name', 'Masar') }}" width="223" height="220">
+                        <img class="auth-shell__logo-img auth-shell__logo-img--dark" src="{{ asset('images/brand/masar-logo-on-dark.webp') }}" alt="" aria-hidden="true" width="223" height="220">
                     @endif
                 </a>
                 @if(!empty(config('constants.app_title')))

@@ -1,8 +1,10 @@
 // ============================================================
 // Modern layer — loaded after _redesign and _polish.
 //
-// Direction: a deep-navy sidebar frames a cool, airy workspace; one
-// cobalt accent for actions and selection; soft-tinted status colours;
+// Direction (Masar brand): a light, paper-toned workspace framed by a white
+// sidebar; the logo's orange is the one accent for actions and selection
+// (#C84B16 on buttons for contrast, the logo's #E56828 for marks and
+// charts); charcoal type from the wordmark; soft-tinted status colours;
 // generous radii that step with hierarchy (pills > cards > controls).
 // Every component in _redesign reads the custom properties below, so
 // re-tokening here repaints the whole app; the rules after the tokens
@@ -12,51 +14,56 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
-    // cobalt accent
-    --brand-50:  #eef3ff;
-    --brand-100: #dde7ff;
-    --brand-200: #bccfff;
-    --brand-400: #5f8cff;
-    --brand-500: #3c6dfb;
-    --brand-600: #2c59e6;
-    --brand-700: #2146bd;
+    // Masar orange (from the logo: #CA5333 / #E56828 / #EF9434)
+    --brand-50:  #fef3eb;
+    --brand-100: #fde5d3;
+    --brand-200: #f9c9a6;
+    --brand-400: #f08a4b;
+    --brand-500: #e56828;
+    --brand-600: #c84b16;   // buttons: 4.7:1 with white text
+    --brand-700: #a3401a;   // links, hover
+    --brand-rgb: 229, 104, 40;
 
-    // cool neutrals
-    --ink-900: #121a2c;
-    --ink-800: #232c40;
-    --ink-700: #3a455c;
-    --ink-600: #556179;
-    --ink-500: #6f7b92;
-    --ink-400: #9aa4b8;
-    --ink-300: #c6cdda;
-    --ink-200: #dde2eb;
-    --ink-100: #e9edf3;
-    --ink-50:  #f4f6fa;
+    // charcoal neutrals, from the wordmark; the page is the logo's paper tone
+    --ink-900: #1d1e22;
+    --ink-800: #2b2c31;
+    --ink-700: #3f4148;
+    --ink-600: #565861;
+    --ink-500: #6f717a;
+    --ink-400: #9c9ea6;
+    --ink-300: #cfd0d4;
+    --ink-200: #e2e2e4;
+    --ink-100: #ebebec;
+    --ink-50:  #f6f5f2;
 
-    --ok: #12945f;
-    --ok-bg: #e5f6ee;
-    --warn: #c27a0e;
-    --warn-bg: #fdf3e1;
-    --bad: #d63c3c;
-    --bad-bg: #fdecec;
+    --ok: #12895a;
+    --ok-bg: #e4f5ec;
+    --warn: #a16207;        // kept yellow-brown so it never reads as the brand
+    --warn-bg: #fdf6df;
+    --bad: #d0263f;         // crimson, clearly apart from the orange
+    --bad-bg: #fdebee;
     --info: #1f7fc4;
     --info-bg: #e6f2fb;
 
-    // navy frame (sidebar)
-    --frame: #111a2e;
-    --frame-raised: #1b2640;
-    --frame-line: #232f4b;
-    --frame-text: #a3aec4;
-    --frame-text-dim: #6d7a96;
+    // sidebar frame: white in the light theme (dark mode repaints these)
+    --frame: #ffffff;
+    --frame-raised: #f6f5f2;
+    --frame-line: #ebebec;
+    --frame-text: #3f4148;
+    --frame-text-dim: #9c9ea6;
+    --frame-text-strong: #1d1e22;
+    --frame-active-bg: #fef3eb;
+    --frame-active-text: #a3401a;
+    --frame-active-icon: #e56828;
 
     --radius-sm: 8px;
     --radius: 10px;
     --radius-lg: 14px;
     --radius-xl: 18px;
-    --shadow-sm: 0 1px 2px rgba(18, 26, 44, .04);
-    --shadow: 0 1px 2px rgba(18, 26, 44, .04), 0 6px 16px rgba(18, 26, 44, .06);
-    --shadow-lg: 0 18px 40px rgba(18, 26, 44, .14);
-    --focus-ring: 0 0 0 3px rgba(60, 109, 251, .22);
+    --shadow-sm: 0 1px 2px rgba(29, 30, 34, .04);
+    --shadow: 0 1px 2px rgba(29, 30, 34, .04), 0 6px 16px rgba(29, 30, 34, .06);
+    --shadow-lg: 0 18px 40px rgba(29, 30, 34, .14);
+    --focus-ring: 0 0 0 3px rgba(var(--brand-rgb), .25);
     --font: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
 }
 
@@ -91,6 +98,7 @@ body[class*="skin-"] .main-header .navbar {
 body[class*="skin-"] .main-header { border-bottom: 1px solid var(--ink-100); }
 
 .header-brand { border-color: var(--ink-100); }
+.header-brand__logo { width: 34px; height: auto; flex-shrink: 0; display: block; }
 .header-brand__mark,
 .header-user-toggle__avatar {
     background: var(--brand-600);
@@ -102,7 +110,7 @@ body[class*="skin-"] .main-header { border-bottom: 1px solid var(--ink-100); }
 .header-pos-btn {
     background: var(--brand-600);
     border-radius: var(--radius);
-    box-shadow: 0 6px 14px rgba(44, 89, 230, .28);
+    box-shadow: 0 6px 14px rgba(var(--brand-rgb), .30);
     &:hover { background: var(--brand-700); filter: none; }
 }
 .header-toolbar__date {
@@ -114,26 +122,29 @@ body[class*="skin-"] .main-header { border-bottom: 1px solid var(--ink-100); }
     color: var(--ink-600);
 }
 
-// ---------- sidebar: navy frame ----------
+// ---------- sidebar ----------
+// Light in the light theme: a white column with a hairline edge; the active
+// item is a soft orange tint with an orange marker, not a solid block.
+// Every colour is a --frame-* token, so dark mode repaints it by tokens.
 body[class*="skin-"] .main-sidebar,
 body[class*="skin-"] .left-side {
     background: var(--frame) !important;
-    border-right: none;
-    border-left: none;
+    border: 0;
+    border-inline-end: 1px solid var(--frame-line);
 }
 body[class*="skin-"] .sidebar { color: var(--frame-text); }
-.main-sidebar::-webkit-scrollbar-thumb { background: var(--frame-line); }
+.main-sidebar::-webkit-scrollbar-thumb { background: var(--ink-200); }
 
 .sidebar-search {
-    padding: 18px 14px 10px;
+    padding: 16px 14px 10px;
     .fa-search { color: var(--frame-text-dim); }
     input {
         background: var(--frame-raised);
         border-color: var(--frame-line);
-        color: #fff;
+        color: var(--frame-text-strong);
         border-radius: var(--radius);
         &::placeholder { color: var(--frame-text-dim); }
-        &:focus { background: var(--frame-raised); border-color: var(--brand-400); box-shadow: 0 0 0 3px rgba(95, 140, 255, .2); }
+        &:focus { background: var(--frame); border-color: var(--brand-400); box-shadow: var(--focus-ring); }
     }
 }
 .sidebar-search__empty { color: var(--frame-text-dim); }
@@ -141,10 +152,11 @@ body[class*="skin-"] .sidebar { color: var(--frame-text); }
 .sidebar-collapse-toggle {
     color: var(--frame-text-dim);
     border-top-color: var(--frame-line);
-    &:hover { background: var(--frame-raised); color: #fff; }
+    &:hover { background: var(--frame-raised); color: var(--frame-text-strong); }
 }
 
 body[class*="skin-"] .sidebar-menu > li > a {
+    position: relative;
     color: var(--frame-text) !important;
     margin: 1px 10px;
     padding: 9px 12px;
@@ -163,19 +175,39 @@ body[class*="skin-"] .treeview-menu > li > a > svg {
 body[class*="skin-"] .sidebar-menu > li:hover > a,
 body[class*="skin-"] .sidebar-menu > li.menu-open > a {
     background: var(--frame-raised) !important;
-    color: #fff !important;
+    color: var(--frame-text-strong) !important;
 }
 body[class*="skin-"] .sidebar-menu > li:hover > a > i,
-body[class*="skin-"] .sidebar-menu > li.menu-open > a > i { color: #fff !important; }
+body[class*="skin-"] .sidebar-menu > li.menu-open > a > i { color: var(--frame-text-strong) !important; }
 
 body[class*="skin-"] .sidebar-menu > li.active > a {
-    background: var(--brand-600) !important;
-    color: #fff !important;
-    box-shadow: 0 6px 16px rgba(44, 89, 230, .35);
+    background: var(--frame-active-bg) !important;
+    color: var(--frame-active-text) !important;
+    font-weight: 600;
+    box-shadow: none;
 }
+// the marker: a short orange bar on the inline-start edge of the active item
+body[class*="skin-"] .sidebar-menu > li.active > a::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: -10px;
+    top: 9px;
+    bottom: 9px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--brand-500);
+}
+html[dir="rtl"] body[class*="skin-"] .sidebar-menu > li.active > a::before { border-radius: 3px 0 0 3px; }
 body[class*="skin-"] .sidebar-menu > li.active > a > i,
 body[class*="skin-"] .sidebar-menu > li.active > a > .fa,
-body[class*="skin-"] .sidebar-menu > li.active > a > svg { color: #fff !important; }
+body[class*="skin-"] .sidebar-menu > li.active > a > svg { color: var(--frame-active-icon) !important; }
+
+// a parent whose child is the current page: only the child carries the tint
+body[class*="skin-"] .sidebar-menu > li.treeview.active > a {
+    background: transparent !important;
+}
+body[class*="skin-"] .sidebar-menu > li.treeview.active > a:hover { background: var(--frame-raised) !important; }
+body[class*="skin-"] .sidebar-menu > li.treeview.active.menu-open > a::before { display: none; }
 
 body[class*="skin-"] .sidebar-menu > li > .treeview-menu {
     background: transparent !important;
@@ -193,23 +225,25 @@ body[class*="skin-"] .sidebar-menu .treeview-menu > li > a {
 }
 html[dir="rtl"] body[class*="skin-"] .sidebar-menu .treeview-menu > li > a { padding: 7px 14px 7px 12px; }
 body[class*="skin-"] .sidebar-menu .treeview-menu > li > a:hover {
-    color: #fff !important;
+    color: var(--frame-text-strong) !important;
     background: var(--frame-raised) !important;
 }
 body[class*="skin-"] .sidebar-menu .treeview-menu > li.active > a {
-    color: #fff !important;
-    background: rgba(95, 140, 255, .16) !important;
+    color: var(--frame-active-text) !important;
+    background: var(--frame-active-bg) !important;
     font-weight: 600;
 }
-body[class*="skin-"] .sidebar-menu .treeview-menu > li.active > a > i { color: var(--brand-400) !important; }
+body[class*="skin-"] .sidebar-menu .treeview-menu > li.active > a > i { color: var(--frame-active-icon) !important; }
 
-// collapsed (icon-only) sidebar: flyout panels stay on the navy frame
+// collapsed (icon-only) sidebar: flyout panels are cards on the frame colour
 .sidebar-mini.sidebar-collapse .sidebar-menu > li:hover > a > span,
 .sidebar-mini.sidebar-collapse .sidebar-menu > li:hover > .treeview-menu {
     background: var(--frame) !important;
-    color: #fff !important;
+    color: var(--frame-text-strong) !important;
+    box-shadow: var(--shadow-lg);
 }
 .sidebar-mini.sidebar-collapse .sidebar-menu > li:hover > .treeview-menu { border-inline-start: none; margin-inline-start: 0; }
+body[class*="skin-"].sidebar-collapse .sidebar-menu > li.active > a::before { display: none; }
 
 // ---------- page header ----------
 .content-header > h1,
@@ -431,13 +465,17 @@ div.dataTables_wrapper div.dataTables_length select {
 // ---------- login / register shell ----------
 .auth-shell__brand {
     background:
-        radial-gradient(circle at 12% 18%, rgba(60, 109, 251, .38), transparent 46%),
-        radial-gradient(circle at 88% 85%, rgba(139, 92, 246, .22), transparent 44%),
-        var(--frame);
+        radial-gradient(circle at 14% 16%, rgba(var(--brand-rgb), .16), transparent 46%),
+        radial-gradient(circle at 86% 88%, rgba(239, 148, 52, .14), transparent 44%),
+        var(--ink-50);
 }
 .auth-shell__logo-mark { background: var(--brand-600); }
-.auth-shell__points i { background: rgba(95, 140, 255, .18); color: var(--brand-400); }
-.auth-shell__points li, .auth-shell__tagline { color: var(--frame-text); }
+.auth-shell__points i { background: var(--brand-100); color: var(--brand-600); }
+.auth-shell__points li, .auth-shell__tagline { color: var(--ink-600); }
+.auth-shell__brand-inner { color: var(--ink-900); }
+.auth-shell__logo { color: var(--ink-900) !important; }
+.auth-shell__logo-img { display: block; width: 220px; max-width: 100%; height: auto; max-height: none !important; border-radius: 0 !important; }
+.auth-shell__logo-img--dark { display: none; }
 .auth-lang-select { border-radius: var(--radius); border-color: var(--ink-200); height: 36px; }
 
 // ---------- POS product cards (sale_pos/partials/product_list) ----------
@@ -544,7 +582,7 @@ kbd.pos-kbd {
         border: 1px solid var(--ink-200) !important;
         color: var(--ink-700) !important;
     }
-    .pos-express-finalize[data-pay_method="cash"] { box-shadow: 0 6px 16px rgba(44, 89, 230, .3) !important; }
+    .pos-express-finalize[data-pay_method="cash"] { box-shadow: 0 6px 16px rgba(var(--brand-rgb), .3) !important; }
     .pos-express-finalize[data-pay_method="card"], #pos-finalize, .pos-total { background: var(--frame) !important; border-color: var(--frame) !important; }
 }
 @media (min-width: 1200px) and (max-width: 1439px) {

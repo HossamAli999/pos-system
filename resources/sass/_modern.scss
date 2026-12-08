@@ -771,3 +771,82 @@ kbd.pos-kbd {
     #receipt_section { font-size: 10.5px; }
     #receipt_section .col-xs-6, #receipt_section .col-xs-12, #receipt_section [class*="col-"] { width: 100% !important; float: none !important; padding: 0 !important; }
 }
+
+// ---------- empty tables: an icon above DataTables' "No data" text ----------
+// (the same look as components/empty_state.blade.php)
+table.dataTable td.dataTables_empty {
+    padding: 40px 16px !important;
+    color: var(--ink-500);
+    background: transparent !important;
+    &::before {
+        content: "\f01c"; // fa-inbox
+        font-family: "Font Awesome 5 Free";
+        font-weight: 900;
+        display: block;
+        width: 52px;
+        height: 52px;
+        line-height: 52px;
+        margin: 0 auto 12px;
+        border-radius: 14px;
+        background: var(--ink-50);
+        color: var(--ink-400);
+        font-size: 20px;
+    }
+}
+.empty-state__icon {
+    width: 52px;
+    height: 52px;
+    line-height: 52px;
+    border-radius: 14px;
+    background: var(--ink-50);
+    color: var(--ink-400);
+    font-size: 20px;
+    margin-bottom: 12px;
+}
+
+// ---------- CRM lead board ----------
+.crm-board {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    align-items: flex-start;
+}
+.crm-board-column {
+    flex: 0 0 280px;
+    background: var(--ink-50);
+    border: 1px solid var(--ink-100);
+    border-radius: var(--radius-lg);
+    padding: 12px;
+}
+.crm-board-column__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    color: var(--ink-800);
+    margin-bottom: 10px;
+}
+.crm-board-column__count {
+    min-width: 24px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--ink-200);
+    color: var(--ink-500);
+    font-size: 12px;
+    text-align: center;
+}
+.crm-board-cards { min-height: 320px; }
+.crm-board-card {
+    background: #fff;
+    border: 1px solid var(--ink-200);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    cursor: grab;
+    box-shadow: 0 1px 2px rgba(18, 26, 44, .04);
+    a { font-weight: 600; }
+    .text-muted { font-size: 12px; margin-top: 2px; }
+}
+.crm-board-card__value { font-size: 12px; font-weight: 600; color: var(--ok); margin-top: 4px; }

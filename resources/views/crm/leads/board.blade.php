@@ -19,23 +19,38 @@
     </div>
 
     @if(empty($pipeline))
-        <div class="alert alert-warning">@lang('crm.no_pipeline_configured')</div>
+        <div class="box box-solid">
+            @include('components.empty_state', ['icon' => 'fas fa-stream', 'text' => __('crm.no_pipeline_configured')])
+            <p class="text-center" style="padding-bottom: 24px;">
+                <a href="{{ action([\App\Http\Controllers\Crm\PipelineController::class, 'index']) }}" class="btn btn-primary">@lang('crm.pipelines')</a>
+            </p>
+        </div>
+    @elseif($pipeline->stages->isEmpty())
+        <div class="box box-solid">
+            @include('components.empty_state', ['icon' => 'fas fa-columns', 'text' => __('crm.no_stages_in_pipeline')])
+            <p class="text-center" style="padding-bottom: 24px;">
+                <a href="{{ action([\App\Http\Controllers\Crm\PipelineController::class, 'edit'], [$pipeline->id]) }}" class="btn btn-primary">@lang('crm.add_stages')</a>
+            </p>
+        </div>
     @else
-        <div class="row crm-board" style="overflow-x:auto; white-space:nowrap;">
+        <div class="crm-board">
             @foreach($pipeline->stages as $stage)
-                <div class="crm-board-column" data-stage-id="{{ $stage->id }}" style="display:inline-block; vertical-align:top; width:280px; white-space:normal; margin-right:10px; background:#f4f4f4; border-radius:4px; padding:10px; min-height:400px;">
-                    <h4>{{ $stage->name }} <span class="badge">{{ isset($leads[$stage->id]) ? $leads[$stage->id]->count() : 0 }}</span></h4>
-                    <div class="crm-board-cards" data-stage-id="{{ $stage->id }}" style="min-height:350px;">
-                        @forelse(($leads[$stage->id] ?? []) as $lead)
-                            <div class="crm-board-card" draggable="true" data-lead-id="{{ $lead->id }}" style="background:#fff; border:1px solid #ddd; border-radius:4px; padding:8px; margin-bottom:8px; cursor:move;">
+                @php($stage_leads = $leads[$stage->id] ?? collect())
+                <div class="crm-board-column" data-stage-id="{{ $stage->id }}">
+                    <div class="crm-board-column__head">
+                        <span>{{ $stage->name }}</span>
+                        <span class="crm-board-column__count">{{ $stage_leads->count() }}</span>
+                    </div>
+                    <div class="crm-board-cards" data-stage-id="{{ $stage->id }}">
+                        @foreach($stage_leads as $lead)
+                            <div class="crm-board-card" draggable="true" data-lead-id="{{ $lead->id }}">
                                 <a href="{{action([\App\Http\Controllers\Crm\LeadController::class, 'show'], [$lead->id])}}">{{ $lead->name }}</a>
-                                <br><small class="text-muted">{{ $lead->company_name }}</small>
+                                @if($lead->company_name)<div class="text-muted">{{ $lead->company_name }}</div>@endif
                                 @if($lead->expected_value)
-                                    <br><small>@format_currency($lead->expected_value)</small>
+                                    <div class="crm-board-card__value">@format_currency($lead->expected_value)</div>
                                 @endif
                             </div>
-                        @empty
-                        @endforelse
+                        @endforeach
                     </div>
                 </div>
             @endforeach
@@ -70,6 +85,9 @@
             var $card = $('.crm-board-card[data-lead-id="' + dragged_lead_id + '"]');
 
             $target.append($card);
+            $('.crm-board-column').each(function() {
+                $(this).find('.crm-board-column__count').text($(this).find('.crm-board-card').length);
+            });
 
             $.ajax({
                 method: 'POST',

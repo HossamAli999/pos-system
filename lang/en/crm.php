@@ -113,4 +113,6 @@ return [
     'stage_history' => 'Stage history',
     'moved_to' => 'Moved to',
     'on' => 'on',
+    'no_stages_in_pipeline' => 'No stages in this pipeline yet. Add stages to start moving leads across the board.',
+    'add_stages' => 'Add stages',
 ];

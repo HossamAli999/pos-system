@@ -7,16 +7,16 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
         :root {
-            --brand-50:  #eef2ff;
-            --brand-100: #e0e7ff;
-            --brand-500: #6366f1;
-            --brand-600: #4f46e5;
-            --brand-700: #4338ca;
-            --ink-900: #0f172a;
+            --brand-50:  #eef3ff;
+            --brand-100: #dde7ff;
+            --brand-500: #3c6dfb;
+            --brand-600: #2c59e6;
+            --brand-700: #2146bd;
+            --ink-900: #121a2c;
             --ink-800: #1e293b;
             --ink-700: #334155;
             --ink-500: #64748b;
@@ -27,7 +27,7 @@
             --radius-sm: 6px;
             --radius-lg: 16px;
             --shadow-lg: 0 20px 40px rgba(15, 23, 42, .12);
-            --font: 'Inter', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
         * { box-sizing: border-box; }
         html, body {
@@ -58,12 +58,12 @@
         body::before {
             top: -180px;
             inset-inline-start: -180px;
-            background: radial-gradient(circle, rgba(99, 102, 241, .16), transparent 70%);
+            background: radial-gradient(circle, rgba(60, 109, 251, .16), transparent 70%);
         }
         body::after {
             bottom: -200px;
             inset-inline-end: -180px;
-            background: radial-gradient(circle, rgba(79, 70, 229, .12), transparent 70%);
+            background: radial-gradient(circle, rgba(44, 89, 230, .12), transparent 70%);
         }
 
         .error-card {
@@ -87,7 +87,7 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 10px 25px rgba(79, 70, 229, .3);
+            box-shadow: 0 10px 25px rgba(44, 89, 230, .3);
         }
         .error-mark svg {
             width: 30px;
@@ -140,7 +140,7 @@
         .btn-error-primary {
             background: var(--brand-600);
             color: #fff;
-            box-shadow: 0 8px 18px rgba(79, 70, 229, .28);
+            box-shadow: 0 8px 18px rgba(44, 89, 230, .28);
         }
         .btn-error-primary:hover { filter: brightness(.95); color: #fff; }
         .btn-error-ghost {

@@ -364,7 +364,6 @@
 @endsection
 
 @section('javascript')
-@php $asset_v = env('APP_VERSION'); @endphp
 <script src="{{ asset('js/product.js?v=' . $asset_v) }}"></script>
 
 <script type="text/javascript">

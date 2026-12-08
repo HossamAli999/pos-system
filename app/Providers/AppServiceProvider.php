@@ -71,7 +71,14 @@ class AppServiceProvider extends ServiceProvider
         });
 
 
-        $asset_v = config('constants.asset_version', 1);
+        // The configured version plus the newest mtime of the built and
+        // hand-maintained CSS/JS, so a deploy that changes any of them busts
+        // browser caches without anyone bumping constants.asset_version.
+        $asset_mtime = 0;
+        foreach (array_merge(glob(public_path('css/*.css')) ?: [], glob(public_path('js/*.js')) ?: []) as $asset_file) {
+            $asset_mtime = max($asset_mtime, (int) @filemtime($asset_file));
+        }
+        $asset_v = config('constants.asset_version', 1).($asset_mtime ? '.'.base_convert($asset_mtime, 10, 36) : '');
         View::share('asset_v', $asset_v);
 
         // Share the list of modules enabled in sidebar
@@ -94,6 +101,15 @@ class AppServiceProvider extends ServiceProvider
         View::composer(
             ['layouts.*'],
             function ($view) {
+                // This composer matches every layouts.* view and partial, so a
+                // single page used to repeat the work below dozens of times:
+                // compute it once per request.
+                $shared = request()->attributes->get('__layout_shared');
+                if ($shared !== null) {
+                    $view->with($shared);
+
+                    return;
+                }
                 if (isAppInstalled()) {
                     $keys = ['additional_js', 'additional_css'];
                     $__system_settings = System::getProperties($keys, true);
@@ -126,9 +142,13 @@ class AppServiceProvider extends ServiceProvider
                         }
                     }
 
-                    $view->with('__additional_views', $additional_views);
-                    $view->with('__additional_html', $additional_html);
-                    $view->with('__system_settings', $__system_settings);
+                    $shared = [
+                        '__additional_views' => $additional_views,
+                        '__additional_html' => $additional_html,
+                        '__system_settings' => $__system_settings,
+                    ];
+                    request()->attributes->set('__layout_shared', $shared);
+                    $view->with($shared);
                 }
             }
         );

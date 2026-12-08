@@ -56,7 +56,7 @@ class AttendanceUtil extends Util
 
         $clock_in = \Carbon::parse($log->clock_in);
         $log->clock_out = \Carbon::now();
-        $log->total_hours = round($clock_in->diffInMinutes($log->clock_out) / 60, 2);
+        $log->total_hours = round((int) $clock_in->diffInMinutes($log->clock_out, true) / 60, 2);
         $log->save();
 
         return $log;
@@ -112,7 +112,7 @@ class AttendanceUtil extends Util
                     return 0;
                 }
 
-                return $overlap_start->diffInDays($overlap_end) + 1;
+                return (int) $overlap_start->diffInDays($overlap_end, true) + 1;
             });
 
         return $absent_days + $unpaid_leave_days;
@@ -161,7 +161,7 @@ class AttendanceUtil extends Util
 
             $clock_in = ! empty($row[2]) ? \Carbon::parse($date.' '.$row[2]) : null;
             $clock_out = ! empty($row[3]) ? \Carbon::parse($date.' '.$row[3]) : null;
-            $total_hours = (! empty($clock_in) && ! empty($clock_out)) ? round($clock_in->diffInMinutes($clock_out) / 60, 2) : null;
+            $total_hours = (! empty($clock_in) && ! empty($clock_out)) ? round((int) $clock_in->diffInMinutes($clock_out, true) / 60, 2) : null;
 
             AttendanceLog::updateOrCreate(
                 ['employee_id' => $employee->id, 'attendance_date' => $date],

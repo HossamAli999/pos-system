@@ -18,7 +18,7 @@ return new class extends Migration
             $table->integer('business_id')->unsigned();
             $table->foreign('business_id')->references('id')->on('business')->onDelete('cascade');
             $table->string('name');
-            $table->float('amount', 5, 2);
+            $table->double('amount');
             $table->integer('created_by')->unsigned();
             $table->timestamps();
         });

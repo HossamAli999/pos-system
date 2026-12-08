@@ -66,7 +66,7 @@
 						}
 						$amount_due += $data['total_due'];
 
-						$days_diff = $data['due_date']->diffInDays();
+						$days_diff = (int) $data['due_date']->diffInDays(null, true);
 						if($days_diff == 0){
 							$current_due += $data['total_due'];
 						} elseif ($days_diff > 0 && $days_diff <= 30) {

@@ -19,7 +19,7 @@ return new class extends Migration
             $table->foreign('business_id')->references('id')->on('business')->onDelete('cascade');
             $table->string('name');
             //$table->enum('calculation_type', ['fixed', 'percentage']);
-            $table->float('amount', 22, 4);
+            $table->double('amount');
             $table->boolean('is_tax_group')->default('0');
             //$table->enum('rounding_type', ['up', 'down', 'normal']);
             $table->integer('created_by')->unsigned();

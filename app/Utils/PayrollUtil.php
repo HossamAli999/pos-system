@@ -58,7 +58,7 @@ class PayrollUtil extends Util
 
             $employees = $query->get();
 
-            $period_days = \Carbon::parse($pay_period_start)->diffInDays(\Carbon::parse($pay_period_end)) + 1;
+            $period_days = (int) \Carbon::parse($pay_period_start)->diffInDays(\Carbon::parse($pay_period_end), true) + 1;
 
             $total_earnings = 0;
             $total_deductions = 0;

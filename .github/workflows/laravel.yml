@@ -13,8 +13,8 @@ jobs:
 
     strategy:
       matrix:
-        # lowest and highest PHP the composer.lock supports
-        php: [ '8.1', '8.3' ]
+        # Laravel 13 needs PHP 8.3+; test the lowest supported and the newest
+        php: [ '8.3', '8.4' ]
 
     # MySQL, not sqlite: ~40 migrations use MySQL-only DB::statement() SQL,
     # and the app reads its settings from the database on every request.
@@ -55,8 +55,11 @@ jobs:
       run: |
         mkdir -p storage/framework/{cache,sessions,views} storage/logs storage/app/public bootstrap/cache
         chmod -R 777 storage bootstrap/cache
-    - name: Generate key
-      run: php artisan key:generate
+    - name: Generate keys
+      # app key, plus the Passport keys the API tests need
+      run: |
+        php artisan key:generate
+        php artisan passport:keys
     - name: Migrate and seed
       run: |
         php artisan migrate --force

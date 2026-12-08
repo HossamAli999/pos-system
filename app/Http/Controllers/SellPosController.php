@@ -3078,7 +3078,7 @@ class SellPosController extends Controller
             $service_staff->paused_at = \Carbon::now();
         } else {
             //add diff to available_at
-            $mins = \Carbon::now()->diffInMinutes(\Carbon::parse($service_staff->paused_at));
+            $mins = (int) \Carbon::now()->diffInMinutes(\Carbon::parse($service_staff->paused_at), true);
             $service_staff->available_at = \Carbon::parse($service_staff->available_at)->addMinutes($mins);
             $service_staff->paused_at = null;
         }

@@ -88,7 +88,7 @@ class RecurringInvoice extends Command
                         $today = \Carbon::parse(\Carbon::now()->format('Y-m-d'));
                         $diff_from_today = 0;
                         if ($transaction->recur_interval_type == 'days') {
-                            $diff_from_today = $last_generated->diffInDays($today);
+                            $diff_from_today = (int) $last_generated->diffInDays($today, true);
                         } elseif ($transaction->recur_interval_type == 'months') {
 
                             //check repeat on date and set last generated date part to reapeat on date
@@ -96,9 +96,9 @@ class RecurringInvoice extends Command
                                 $last_generated_string = $last_generated->format('Y-m');
                                 $last_generated = \Carbon::parse($last_generated_string.'-'.$transaction->subscription_repeat_on);
                             }
-                            $diff_from_today = $last_generated->diffInMonths($today);
+                            $diff_from_today = (int) $last_generated->diffInMonths($today, true);
                         } elseif ($transaction->recur_interval_type == 'years') {
-                            $diff_from_today = $last_generated->diffInYears($today);
+                            $diff_from_today = (int) $last_generated->diffInYears($today, true);
                         }
 
                         //if last generated is today or less than today then continue

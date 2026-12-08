@@ -24,3 +24,5 @@ npm-debug.log
 # Playwright output
 /test-results/
 /playwright-report/
+/.phpunit.cache
+.phpunit.result.cache

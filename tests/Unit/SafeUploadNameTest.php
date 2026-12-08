@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Utils\Util;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -11,12 +12,12 @@ use Tests\TestCase;
  */
 class SafeUploadNameTest extends TestCase
 {
-    public function rejected(): array
+    public static function rejected(): array
     {
         return [['shell.php'], ['x.PHP'], ['a.phtml'], ['a.phar'], ['page.html'], ['x.svg'], ['x.js'], ['.htaccess'], ['noext'], ['a.php5']];
     }
 
-    /** @dataProvider rejected */
+    #[DataProvider('rejected')]
     public function test_executable_or_page_types_are_rejected($name)
     {
         $this->expectException(\Exception::class);

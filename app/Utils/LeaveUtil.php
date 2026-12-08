@@ -53,7 +53,7 @@ class LeaveUtil extends Util
 
         $start = \Carbon::parse($start_date);
         $end = \Carbon::parse($end_date);
-        $days_requested = $start->diffInDays($end) + 1;
+        $days_requested = (int) $start->diffInDays($end, true) + 1;
 
         $leave_request = LeaveRequest::create([
             'business_id' => $business_id,

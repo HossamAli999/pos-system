@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-This is a Laravel 9 multi-tenant POS / inventory / accounting system (an POS-derived codebase). One installation serves many independent `business` tenants (shops), each with its own locations, users, products, and transactions. The core app ships without the paid add-ons — code that depends on them (Superadmin/SaaS billing, WooCommerce, Repair, Essentials/HRM, Manufacturing, etc.) lives under an optional `Modules/` directory (via `nwidart/laravel-modules`) that is **not present** in this checkout; such code paths are guarded at runtime with `Module::has('Superadmin')` etc., so don't assume a module's classes/routes exist.
+This is a Laravel 13 (PHP 8.3+) multi-tenant POS / inventory / accounting system (an POS-derived codebase). One installation serves many independent `business` tenants (shops), each with its own locations, users, products, and transactions. The core app ships without the paid add-ons — code that depends on them (Superadmin/SaaS billing, WooCommerce, Repair, Essentials/HRM, Manufacturing, etc.) lives under an optional `Modules/` directory (via `nwidart/laravel-modules`) that is **not present** in this checkout; such code paths are guarded at runtime with `Module::has('Superadmin')` etc., so don't assume a module's classes/routes exist.
 
 ## Commands
 
@@ -39,6 +39,15 @@ Asset cache-busting is automatic: `$asset_v` (set in `AppServiceProvider`) is `c
 ## Architecture
 
 **Multi-tenancy is manual, not a global Eloquent scope.** Every query that touches tenant data filters by `business_id` explicitly (typically `session('business.id')` or `auth()->user()->business_id`) inside controllers/Util classes — there is no automatic tenant-scoping trait. When adding a new query, you must add the `business_id` filter yourself. The same goes for ids that arrive in a form (contact_id, account ids, department_id, …): check them with `$util->assertBelongsToBusiness($business_id, ['contacts' => $id, ...])` from the base `Util` before saving. `tests/tools/tenancy_probe.php` (see its header) checks every `{id}` route of the listed modules against another business's records; add new modules to its `$map`.
+
+**Framework upgrade notes (Laravel 9 → 13, December 2026)** — things that look odd but are deliberate:
+- The app keeps the pre-Laravel-11 structure (`app/Http/Kernel.php`, `app/Console/Kernel.php`, `RouteServiceProvider`, full `config/` files); Laravel 13 still supports it, so don't half-migrate to `bootstrap/app.php`.
+- `Form::`/`Html::` (~4,500 calls in Blade) come from `rdx/laravelcollective-html`, a maintained drop-in fork of the abandoned `laravelcollective/html` (same `Collective\Html` namespace).
+- `nwidart/laravel-menus` lives in `packages/laravel-menus` (path repository in composer.json): upstream stopped at Laravel 9. Patch it there, not in `vendor/`.
+- Carbon 3: `diffInDays()`/`diffInMinutes()` etc. return a **signed float**. Pass `true` for the old absolute value and cast with `(int)` where a whole number is meant.
+- Laravel 11+ ignores `float('col', total, places)`/`double` precision arguments; use `double('col')` or `decimal('col', total, places)` in new migrations.
+- Passport 13 on the old `oauth_clients` schema: integer client ids (`Passport::$clientUuids = false` and `enablePasswordGrant()` in `AuthServiceProvider`), a `grant_types` column and hashed secrets (migration `2026_12_08_000003_upgrade_oauth_clients_for_passport_13`), and the private key must not be readable by others (`chmod 600 storage/oauth-private.key`). `tests/Feature/ApiAuthTest.php` covers both token paths.
+- Removed with the upgrade (no Laravel 13 release, unused by the core app): `arcanedev/log-viewer`, `knox/pesapal`, `unicodeveloper/laravel-paystack`, `laravel/legacy-factories`. A Superadmin module that needs Pesapal/Paystack must bring a compatible package itself.
 
 **Business logic lives in `app/Utils/*` service classes** (`BusinessUtil`, `ProductUtil`, `TransactionUtil`, `ContactUtil`, `CashRegisterUtil`, `TaxUtil`, `ModuleUtil`, `NotificationUtil`, `AccountTransactionUtil`, `RestaurantUtil`, `InstallUtil`), all extending a base `Util`. Controllers pull these in via constructor injection rather than calling Eloquent directly for anything non-trivial — follow that pattern for new business logic instead of putting it inline in a controller.
 

@@ -9,55 +9,53 @@
     "type": "project",
     "repositories": [
         {
-            "url": "https://github.com/dineshsailor/nWidart-laravel-menus",
-            "type": "git"
+            "type": "path",
+            "url": "packages/laravel-menus",
+            "options": {
+                "symlink": true
+            }
         }
     ],
     "require": {
-        "php": "^8.1",
-        "aloha/twilio": "^4.0",
-        "arcanedev/log-viewer": "9.x",
+        "php": "^8.3",
+        "aloha/twilio": "^4.0|^5.0",
         "automattic/woocommerce": "^3.0",
-        "barryvdh/laravel-dompdf": "^2.0",
+        "barryvdh/laravel-dompdf": "^3.1",
         "composer/semver": "^3.0",
-        "consoletvs/charts": "^6.5",
+        "consoletvs/charts": "^6.11",
         "giggsey/libphonenumber-for-php": "^8.12",
         "guzzlehttp/guzzle": "^7.2",
-        "knox/pesapal": "1.0.0",
-        "laravel/framework": "^9.51",
-        "laravel/legacy-factories": "^1.3",
-        "laravel/passport": "11.6.1",
-        "laravel/tinker": "^2.7",
-        "laravel/ui": "4.x",
-        "laravelcollective/html": "^6.3",
+        "laravel/framework": "^13.0",
+        "laravel/passport": "^13.0",
+        "laravel/tinker": "^2.10|^3.0",
+        "laravel/ui": "^4.6",
         "league/flysystem-aws-s3-v3": "^3.0",
-        "maatwebsite/excel": "^3.1.8",
-        "milon/barcode": "^9.0",
+        "maatwebsite/excel": "^3.1",
+        "milon/barcode": "^13.0",
         "mpdf/mpdf": "^8.1",
-        "nwidart/laravel-menus": "6.0.x-dev",
-        "nwidart/laravel-modules": "^9.0",
-        "openai-php/laravel": "^0.4.1",
-        "pusher/pusher-php-server": "^5.0",
+        "nwidart/laravel-menus": "@dev",
+        "nwidart/laravel-modules": "^13.0",
+        "openai-php/laravel": "^0.22",
+        "pusher/pusher-php-server": "^5.0|^7.0",
         "razorpay/razorpay": "2.*",
-        "spatie/flysystem-dropbox": "^2.0",
-        "spatie/laravel-activitylog": "^4.4",
-        "spatie/laravel-backup": "^8.0",
-        "spatie/laravel-permission": "^5.5",
+        "rdx/laravelcollective-html": "^6.10",
+        "spatie/flysystem-dropbox": "^3.0",
+        "spatie/laravel-activitylog": "^4.10",
+        "spatie/laravel-backup": "^9.0|^10.0",
+        "spatie/laravel-permission": "^6.0",
         "srmklive/paypal": "^3.0",
         "stripe/stripe-php": "^7.122",
-        "unicodeveloper/laravel-paystack": "^1.0",
-        "yajra/laravel-datatables-oracle": "^9.19"
+        "yajra/laravel-datatables-oracle": "^13.0"
     },
     "require-dev": {
-        "barryvdh/laravel-debugbar": "^3.6",
-        "fakerphp/faker": "^1.9.1",
-        "knuckleswtf/scribe": "^4.14",
-        "mockery/mockery": "^1.4.4",
-        "nunomaduro/collision": "^6.3",
-        "phpunit/phpunit": "^9.5.10",
-        "spatie/laravel-ignition": "^1.4"
+        "barryvdh/laravel-debugbar": "^4.0",
+        "fakerphp/faker": "^1.23",
+        "knuckleswtf/scribe": "^5.0",
+        "mockery/mockery": "^1.6",
+        "nunomaduro/collision": "^8.6",
+        "phpunit/phpunit": "^12.0",
+        "spatie/laravel-ignition": "^2.9"
     },
-    
     "autoload": {
         "files": [
             "app/Http/helpers.php"
@@ -102,9 +100,17 @@
         "optimize-autoloader": true,
         "allow-plugins": {
             "ocramius/package-versions": true,
-            "php-http/discovery": true
+            "php-http/discovery": true,
+            "wikimedia/composer-merge-plugin": true
         }
     },
-    "minimum-stability": "dev",
-    "prefer-stable": true
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "extra": {
+        "merge-plugin": {
+            "include": [
+                "Modules/*/composer.json"
+            ]
+        }
+    }
 }

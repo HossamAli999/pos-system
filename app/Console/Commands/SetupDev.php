@@ -75,6 +75,9 @@ class SetupDev extends Command
         $this->step('API (Passport) keys');
         if (! file_exists(storage_path('oauth-private.key'))) {
             $this->artisan(['passport:keys']);
+        } elseif (DIRECTORY_SEPARATOR === '/') {
+            // Passport 13 refuses a private key other users can read
+            chmod(storage_path('oauth-private.key'), 0600);
         }
 
         if ($this->option('test-db')) {

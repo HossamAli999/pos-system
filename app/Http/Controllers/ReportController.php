@@ -1386,7 +1386,7 @@ class ReportController extends Controller
                 //     if (!empty($row->exp_date)) {
                 //         $carbon_exp = \Carbon::createFromFormat('Y-m-d', $row->exp_date);
                 //         $carbon_now = \Carbon::now();
-                //         if ($carbon_now->diffInDays($carbon_exp, false) >= 0) {
+                //         if ((int) $carbon_now->diffInDays($carbon_exp, false) >= 0) {
                 //             return $this->productUtil->format_date($row->exp_date) . '<br><small>( <span class="time-to-now">' . $row->exp_date . '</span> )</small>';
                 //         } else {
                 //             return $this->productUtil->format_date($row->exp_date) . ' &nbsp; <span class="label label-danger no-print">' . __('report.expired') . '</span><span class="print_section">' . __('report.expired') . '</span><br><small>( <span class="time-from-now">' . $row->exp_date . '</span> )</small>';
@@ -1409,7 +1409,7 @@ class ReportController extends Controller
                     if (! empty($row->exp_date)) {
                         $carbon_exp = \Carbon::createFromFormat('Y-m-d', $row->exp_date);
                         $carbon_now = \Carbon::now();
-                        if ($carbon_now->diffInDays($carbon_exp, false) < 0) {
+                        if ((int) $carbon_now->diffInDays($carbon_exp, false) < 0) {
                             $html .= ' <button type="button" class="btn btn-warning btn-xs remove_from_stock_btn" data-href="'.action([\App\Http\Controllers\StockAdjustmentController::class, 'removeExpiredStock'], [$row->purchase_line_id]).'"> <i class="fa fa-trash"></i> '.__('lang_v1.remove_from_stock').
                             '</button>';
                         }
@@ -2177,7 +2177,7 @@ class ReportController extends Controller
                     if (! empty($row->exp_date)) {
                         $carbon_exp = \Carbon::createFromFormat('Y-m-d', $row->exp_date);
                         $carbon_now = \Carbon::now();
-                        if ($carbon_now->diffInDays($carbon_exp, false) >= 0) {
+                        if ((int) $carbon_now->diffInDays($carbon_exp, false) >= 0) {
                             return $this->productUtil->format_date($row->exp_date).'<br><small>( <span class="time-to-now">'.$row->exp_date.'</span> )</small>';
                         } else {
                             return $this->productUtil->format_date($row->exp_date).' &nbsp; <span class="label label-danger no-print">'.__('report.expired').'</span><span class="print_section">'.__('report.expired').'</span><br><small>( <span class="time-from-now">'.$row->exp_date.'</span> )</small>';

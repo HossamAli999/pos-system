@@ -144,7 +144,7 @@ class AttendanceController extends Controller
             $date = $request->input('attendance_date');
             $clock_in = ! empty($request->input('clock_in')) ? $date.' '.$request->input('clock_in') : null;
             $clock_out = ! empty($request->input('clock_out')) ? $date.' '.$request->input('clock_out') : null;
-            $total_hours = (! empty($clock_in) && ! empty($clock_out)) ? round(\Carbon::parse($clock_in)->diffInMinutes(\Carbon::parse($clock_out)) / 60, 2) : null;
+            $total_hours = (! empty($clock_in) && ! empty($clock_out)) ? round((int) \Carbon::parse($clock_in)->diffInMinutes(\Carbon::parse($clock_out), true) / 60, 2) : null;
 
             AttendanceLog::updateOrCreate(
                 ['employee_id' => $employee->id, 'attendance_date' => $date],
@@ -199,7 +199,7 @@ class AttendanceController extends Controller
 
             $log->clock_in = $clock_in;
             $log->clock_out = $clock_out;
-            $log->total_hours = (! empty($clock_in) && ! empty($clock_out)) ? round(\Carbon::parse($clock_in)->diffInMinutes(\Carbon::parse($clock_out)) / 60, 2) : null;
+            $log->total_hours = (! empty($clock_in) && ! empty($clock_out)) ? round((int) \Carbon::parse($clock_in)->diffInMinutes(\Carbon::parse($clock_out), true) / 60, 2) : null;
             $log->status = $request->input('status', $log->status);
             $log->approved_by = auth()->user()->id;
             $log->save();

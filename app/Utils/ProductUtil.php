@@ -1822,10 +1822,6 @@ class ProductUtil extends Util
             $query->where('p.type', $filters['type']);
         }
 
-        if (isset($filters['only_mfg_products']) && $filters['only_mfg_products'] == 1) {
-            $query->join('mfg_recipes as mr', 'mr.variation_id', '=', 'variations.id');
-        }
-
         if (isset($filters['active_state']) && $filters['active_state'] == 'active') {
             $query->where('p.is_inactive', 0);
         }
@@ -1834,10 +1830,6 @@ class ProductUtil extends Util
         }
         if (isset($filters['not_for_selling']) && $filters['not_for_selling'] == 1) {
             $query->where('p.not_for_selling', 1);
-        }
-
-        if (! empty($filters['repair_model_id'])) {
-            $query->where('p.repair_model_id', request()->get('repair_model_id'));
         }
 
         //TODO::Check if result is correct after changing LEFT JOIN to INNER JOIN
@@ -1886,16 +1878,6 @@ class ProductUtil extends Util
             'p.product_custom_field3',
             'p.product_custom_field4'
         )->groupBy('variations.id', 'vld.location_id');
-
-        if (isset($filters['show_manufacturing_data']) && $filters['show_manufacturing_data']) {
-            $pl_query_string = $this->get_pl_quantity_sum_string('PL');
-            $products->addSelect(
-                DB::raw("(SELECT COALESCE(SUM(PL.quantity - ($pl_query_string)), 0) FROM transactions 
-                    JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.status='received' AND transactions.type='production_purchase' AND transactions.location_id=vld.location_id  
-                    AND (PL.variation_id=variations.id)) as total_mfg_stock")
-            );
-        }
 
         if (! empty($filters['product_id'])) {
             $products->where('p.id', $filters['product_id'])
@@ -2167,7 +2149,7 @@ class ProductUtil extends Util
                     'quantity_change' => $quantity_change,
                     'stock' => $this->roundQuantity($stock),
                     'type' => 'sell',
-                    'type_label' => __('manufacturing::lang.ingredient'),
+                    'type_label' => __('manufacturing.raw_material'),
                     'ref_no' => '',
                     'stock_in_second_unit' => $this->roundQuantity($stock_in_second_unit),
                 ]);
@@ -2178,7 +2160,7 @@ class ProductUtil extends Util
                     'quantity_change' => $quantity_change,
                     'stock' => $this->roundQuantity($stock),
                     'type' => 'production_purchase',
-                    'type_label' => __('manufacturing::lang.manufactured'),
+                    'type_label' => __('manufacturing.manufactured'),
                     'ref_no' => $stock_line->ref_no,
                     'stock_in_second_unit' => $this->roundQuantity($stock_in_second_unit),
                 ]);

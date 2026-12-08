@@ -110,13 +110,6 @@ class ImportProductsController extends Controller
 
                 $total_rows = count($imported_data);
 
-                //Check if subscribed or not, then check for products quota
-                if (! $this->moduleUtil->isSubscribed($business_id)) {
-                    return $this->moduleUtil->expiredResponse();
-                } elseif (! $this->moduleUtil->isQuotaAvailable('products', $business_id, $total_rows)) {
-                    return $this->moduleUtil->quotaExpiredResponse('products', $business_id, action([\App\Http\Controllers\ImportProductsController::class, 'index']));
-                }
-
                 $business_locations = BusinessLocation::where('business_id', $business_id)->get();
                 DB::beginTransaction();
                 foreach ($imported_data as $key => $value) {

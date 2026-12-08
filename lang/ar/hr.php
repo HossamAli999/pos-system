@@ -202,4 +202,6 @@ return [
     'unpaid' => 'غير مدفوع',
     'paid' => 'مدفوع',
     'unpaid_absence_deduction' => 'خصم غياب بدون أجر',
+    'payroll_for' => 'مسير رواتب لـ',
+    'month_year' => 'الشهر / السنة',
 ];

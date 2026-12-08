@@ -123,9 +123,6 @@
 @endif
 @yield('javascript')
 
-@if(Module::has('Essentials'))
-  @includeIf('essentials::layouts.partials.footer_part')
-@endif
 
 <script type="text/javascript">
     $(document).ready( function(){

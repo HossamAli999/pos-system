@@ -312,14 +312,6 @@ class User extends Authenticatable
     }
 
     /**
-     * Get the contact for the user.
-     */
-    public function contact()
-    {
-        return $this->belongsTo(\Modules\Crm\Entities\CrmContact::class, 'crm_contact_id');
-    }
-
-    /**
      * Get the products image.
      *
      * @return string

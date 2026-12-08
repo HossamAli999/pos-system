@@ -88,14 +88,6 @@ class Business extends Model
     }
 
     /**
-     * Get the Business subscriptions.
-     */
-    public function subscriptions()
-    {
-        return $this->hasMany('\Modules\Superadmin\Entities\Subscription');
-    }
-
-    /**
      * Creates a new business based on the input provided.
      *
      * @return object

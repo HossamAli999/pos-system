@@ -1116,25 +1116,11 @@ $(document).ready(function() {
         }
     });
 
-    //REPAIR MODULE:check if repair module field is present send data to filter product
-    var is_enabled_stock = null;
-    if ($("#is_enabled_stock").length) {
-        is_enabled_stock = $("#is_enabled_stock").val();
-    }
-
-    var device_model_id = null;
-    if ($("#repair_model_id").length) {
-        device_model_id = $("#repair_model_id").val();
-    }
-
     //Show product list.
     get_product_suggestion_list(
         $('select#product_category').val(),
         $('select#product_brand').val(),
-        $('input#location_id').val(),
-        null,
-        is_enabled_stock,
-        device_model_id
+        $('input#location_id').val()
     );
     $('select#product_category, select#product_brand, select#select_location_id').on('change', function(e) {
         $('input#suggestion_page').val(1);
@@ -1436,7 +1422,7 @@ function get_featured_products() {
     }
 }
 
-function get_product_suggestion_list(category_id, brand_id, location_id, url = null, is_enabled_stock = null, repair_model_id = null) {
+function get_product_suggestion_list(category_id, brand_id, location_id, url = null) {
     if($('div#product_list_body').length == 0) {
         return false;
     }
@@ -1460,9 +1446,7 @@ function get_product_suggestion_list(category_id, brand_id, location_id, url = n
             category_id: category_id,
             brand_id: brand_id,
             location_id: location_id,
-            page: page,
-            is_enabled_stock: is_enabled_stock,
-            repair_model_id: repair_model_id
+            page: page
         },
         dataType: 'html',
         success: function(result) {
@@ -1904,11 +1888,6 @@ function reset_pos_form(){
 		return true;
 	}
 	
-    //reset all repair defects tags
-    if ($("#repair_defects").length > 0) {
-        tagify_repair_defects.removeAllTags();
-    }
-
 	if(pos_form_obj[0]){
 		pos_form_obj[0].reset();
 	}
@@ -1952,11 +1931,6 @@ function reset_pos_form(){
         $('#invoice_layout_id').trigger('change');
     };
     $('span#round_off_text').text(0);
-
-    //repair module extra  fields reset
-    if ($('#repair_device_id').length > 0) {
-        $('#repair_device_id').val('').trigger('change');
-    }
 
     //Status is hidden in sales order
     if ($('#status').length > 0 && $('#status').is(":visible")) {
@@ -2003,25 +1977,6 @@ function set_default_customer() {
     if ($('#default_selling_price_group').length) {
         $('#price_group').val($('#default_selling_price_group').val());
         $('#price_group').change();
-    }
-
-    //initialize tags input (tagify)
-    if ($("textarea#repair_defects").length > 0 && !customer_set) {
-        let suggestions = [];
-        if ($("input#pos_repair_defects_suggestion").length > 0 && $("input#pos_repair_defects_suggestion").val().length > 2) {
-            suggestions = JSON.parse($("input#pos_repair_defects_suggestion").val());    
-        }
-        let repair_defects = document.querySelector('textarea#repair_defects');
-        tagify_repair_defects = new Tagify(repair_defects, {
-                  whitelist: suggestions,
-                  maxTags: 100,
-                  dropdown: {
-                    maxItems: 100,           // <- mixumum allowed rendered suggestions
-                    classname: "tags-look", // <- custom classname for this dropdown, so it could be targeted
-                    enabled: 0,             // <- show suggestions on focus
-                    closeOnSelect: false    // <- do not hide the suggestions dropdown once an item has been selected
-                  }
-                });
     }
 
     customer_set = true;
@@ -2191,17 +2146,7 @@ $('div#product_list_body').on('scroll', function() {
         var category_id = $('select#product_category').val();
         var brand_id = $('select#product_brand').val();
 
-        var is_enabled_stock = null;
-        if ($("#is_enabled_stock").length) {
-            is_enabled_stock = $("#is_enabled_stock").val();
-        }
-
-        var device_model_id = null;
-        if ($("#repair_model_id").length) {
-            device_model_id = $("#repair_model_id").val();
-        }
-
-        get_product_suggestion_list(category_id, brand_id, location_id, null, is_enabled_stock, device_model_id);
+        get_product_suggestion_list(category_id, brand_id, location_id);
     }
 });
 

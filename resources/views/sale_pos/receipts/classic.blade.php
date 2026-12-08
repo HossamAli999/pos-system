@@ -155,52 +155,6 @@
 				<br><b>{{$receipt_details->due_date_label}}</b> {{$receipt_details->due_date ?? ''}}
 				@endif
 
-				@if(!empty($receipt_details->brand_label) || !empty($receipt_details->repair_brand))
-					<br>
-					@if(!empty($receipt_details->brand_label))
-						<b>{!! $receipt_details->brand_label !!}</b>
-					@endif
-					{{$receipt_details->repair_brand}}
-		        @endif
-
-
-		        @if(!empty($receipt_details->device_label) || !empty($receipt_details->repair_device))
-					<br>
-					@if(!empty($receipt_details->device_label))
-						<b>{!! $receipt_details->device_label !!}</b>
-					@endif
-					{{$receipt_details->repair_device}}
-		        @endif
-
-				@if(!empty($receipt_details->model_no_label) || !empty($receipt_details->repair_model_no))
-					<br>
-					@if(!empty($receipt_details->model_no_label))
-						<b>{!! $receipt_details->model_no_label !!}</b>
-					@endif
-					{{$receipt_details->repair_model_no}}
-		        @endif
-
-				@if(!empty($receipt_details->serial_no_label) || !empty($receipt_details->repair_serial_no))
-					<br>
-					@if(!empty($receipt_details->serial_no_label))
-						<b>{!! $receipt_details->serial_no_label !!}</b>
-					@endif
-					{{$receipt_details->repair_serial_no}}<br>
-		        @endif
-				@if(!empty($receipt_details->repair_status_label) || !empty($receipt_details->repair_status))
-					@if(!empty($receipt_details->repair_status_label))
-						<b>{!! $receipt_details->repair_status_label !!}</b>
-					@endif
-					{{$receipt_details->repair_status}}<br>
-		        @endif
-		        
-		        @if(!empty($receipt_details->repair_warranty_label) || !empty($receipt_details->repair_warranty))
-					@if(!empty($receipt_details->repair_warranty_label))
-						<b>{!! $receipt_details->repair_warranty_label !!}</b>
-					@endif
-					{{$receipt_details->repair_warranty}}
-					<br>
-		        @endif
 		        
 				<!-- Waiter info -->
 				@if(!empty($receipt_details->service_staff_label) || !empty($receipt_details->service_staff))
@@ -266,7 +220,6 @@
 </div>
 
 <div class="row" style="color: #000000 !important;">
-	@includeIf('sale_pos.receipts.partial.common_repair_invoice')
 </div>
 
 <div class="row" style="color: #000000 !important;">

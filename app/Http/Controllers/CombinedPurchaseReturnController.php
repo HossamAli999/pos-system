@@ -49,11 +49,6 @@ class CombinedPurchaseReturnController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        //Check if subscribed or not
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse();
-        }
-
         $business_locations = BusinessLocation::forDropdown($business_id);
 
         $taxes = TaxRate::where('business_id', $business_id)
@@ -82,11 +77,6 @@ class CombinedPurchaseReturnController extends Controller
             $input_data = $request->only(['location_id', 'transaction_date', 'final_total', 'ref_no',
                 'tax_id', 'tax_amount', 'contact_id', ]);
             $business_id = $request->session()->get('user.business_id');
-
-            //Check if subscribed or not
-            if (! $this->moduleUtil->isSubscribed($business_id)) {
-                return $this->moduleUtil->expiredResponse();
-            }
 
             $user_id = $request->session()->get('user.id');
 
@@ -259,11 +249,6 @@ class CombinedPurchaseReturnController extends Controller
 
             if (! empty($request->input('ref_no'))) {
                 $input_data['ref_no'] = $request->input('ref_no');
-            }
-
-            //Check if subscribed or not
-            if (! $this->moduleUtil->isSubscribed($business_id)) {
-                return $this->moduleUtil->expiredResponse();
             }
 
             $input_data['transaction_date'] = $this->productUtil->uf_date($input_data['transaction_date'], true);

@@ -68,11 +68,6 @@
                 {!! Form::submit(__('lang_v1.deactivate_selected'), array('class' => 'btn btn-xs btn-warning', 'id' => 'deactivate-selected')) !!}
                 {!! Form::close() !!} @show_tooltip(__('lang_v1.deactive_product_tooltip'))
                 &nbsp;
-                @if($is_woocommerce)
-                    <button type="button" class="btn btn-xs btn-warning toggle_woocomerce_sync">
-                        @lang('lang_v1.woocommerce_sync')
-                    </button>
-                @endif
                 </div>
             </td>
         </tr>

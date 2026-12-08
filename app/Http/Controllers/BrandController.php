@@ -77,10 +77,8 @@ class BrandController extends Controller
             $quick_add = true;
         }
 
-        $is_repair_installed = $this->moduleUtil->isModuleInstalled('Repair');
-
         return view('brand.create')
-                ->with(compact('quick_add', 'is_repair_installed'));
+                ->with(compact('quick_add'));
     }
 
     /**
@@ -100,10 +98,6 @@ class BrandController extends Controller
             $business_id = $request->session()->get('user.business_id');
             $input['business_id'] = $business_id;
             $input['created_by'] = $request->session()->get('user.id');
-
-            if ($this->moduleUtil->isModuleInstalled('Repair')) {
-                $input['use_for_repair'] = ! empty($request->input('use_for_repair')) ? 1 : 0;
-            }
 
             $brand = Brands::create($input);
             $output = ['success' => true,
@@ -148,10 +142,8 @@ class BrandController extends Controller
             $business_id = request()->session()->get('user.business_id');
             $brand = Brands::where('business_id', $business_id)->find($id);
 
-            $is_repair_installed = $this->moduleUtil->isModuleInstalled('Repair');
-
             return view('brand.edit')
-                ->with(compact('brand', 'is_repair_installed'));
+                ->with(compact('brand'));
         }
     }
 
@@ -176,10 +168,6 @@ class BrandController extends Controller
                 $brand = Brands::where('business_id', $business_id)->findOrFail($id);
                 $brand->name = $input['name'];
                 $brand->description = $input['description'];
-
-                if ($this->moduleUtil->isModuleInstalled('Repair')) {
-                    $brand->use_for_repair = ! empty($request->input('use_for_repair')) ? 1 : 0;
-                }
 
                 $brand->save();
 
@@ -232,21 +220,4 @@ class BrandController extends Controller
         }
     }
 
-    public function getBrandsApi()
-    {
-        try {
-            $api_token = request()->header('API-TOKEN');
-
-            $api_settings = $this->moduleUtil->getApiSettings($api_token);
-
-            $brands = Brands::where('business_id', $api_settings->business_id)
-                                ->get();
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            return $this->respondWentWrong($e);
-        }
-
-        return $this->respond($brands);
-    }
 }

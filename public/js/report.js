@@ -122,9 +122,6 @@ $(document).ready(function() {
         stock_report_cols.push({ data: 'product_custom_field3', name: 'p.product_custom_field3'});
         stock_report_cols.push({ data: 'product_custom_field4', name: 'p.product_custom_field4'});
 
-        if ($('th.current_stock_mfg').length) {
-            stock_report_cols.push({ data: 'total_mfg_stock', name: 'total_mfg_stock', searchable: false });
-        }
     //Stock report table
     stock_report_table = $('#stock_report_table').DataTable({
         processing: true,
@@ -142,7 +139,6 @@ $(document).ready(function() {
                 d.brand_id = $('#brand').val();
                 d.unit_id = $('#unit').val();
 
-                d.only_mfg_products = $('#only_mfg_products').length && $('#only_mfg_products').is(':checked') ? 1 : 0;
             },
         },
         columns: stock_report_cols,
@@ -157,7 +153,6 @@ $(document).ready(function() {
             var total_stock_price = 0;
             var footer_stock_value_by_sale_price = 0;
             var total_potential_profit = 0;
-            var footer_total_mfg_stock = 0;
             for (var r in data){
                 footer_total_stock += $(data[r].stock).data('orig-value') ? 
                 parseFloat($(data[r].stock).data('orig-value')) : 0;
@@ -179,9 +174,6 @@ $(document).ready(function() {
 
                 total_potential_profit += $(data[r].potential_profit).data('orig-value') ? 
                 parseFloat($(data[r].potential_profit).data('orig-value')) : 0;
-
-                footer_total_mfg_stock += $(data[r].total_mfg_stock).data('orig-value') ? 
-                parseFloat($(data[r].total_mfg_stock).data('orig-value')) : 0;
             }
 
             $('.footer_total_stock').html(__currency_trans_from_en(footer_total_stock, false));
@@ -191,9 +183,6 @@ $(document).ready(function() {
             $('.footer_total_adjusted').html(__currency_trans_from_en(total_adjusted, false));
             $('.footer_stock_value_by_sale_price').html(__currency_trans_from_en(footer_stock_value_by_sale_price));
             $('.footer_potential_profit').html(__currency_trans_from_en(total_potential_profit));
-            if ($('th.current_stock_mfg').length) {
-                $('.footer_total_mfg_stock').html(__currency_trans_from_en(footer_total_mfg_stock, false));
-            }
         },
     });
 
@@ -229,12 +218,6 @@ $(document).ready(function() {
         get_stock_value();
     });
 
-    $('#only_mfg_products').on('ifChanged', function(event){
-        stock_report_table.ajax.reload();
-        lot_report.ajax.reload();
-        stock_expiry_report_table.ajax.reload();
-        items_report_table.ajax.reload();
-    });
 
     $('#purchase_sell_location_filter').change(function() {
         updatePurchaseSell();
@@ -658,7 +641,6 @@ $(document).ready(function() {
                 d.brand_id = $('#brand').val();
                 d.unit_id = $('#unit').val();
                 d.exp_date_filter = $('#view_stock_filter').val();
-                d.only_mfg_products = $('#only_mfg_products').length && $('#only_mfg_products').is(':checked') ? 1 : 0;
             },
         },
         order: [[4, 'asc']],
@@ -1102,7 +1084,6 @@ $(document).ready(function() {
                 d.sub_category_id = $('#sub_category_id').val();
                 d.brand_id = $('#brand').val();
                 d.unit_id = $('#unit').val();
-                d.only_mfg_products = $('#only_mfg_products').length && $('#only_mfg_products').is(':checked') ? 1 : 0;
             },
         },
         columns: [
@@ -1406,7 +1387,6 @@ $(document).ready(function() {
                 d.supplier_id = $('select#ir_supplier_id').val();
                 d.customer_id = $('select#ir_customer_id').val();
                 d.location_id = $('select#ir_location_id').val();
-                d.only_mfg_products = $('#only_mfg_products').length && $('#only_mfg_products').is(':checked') ? 1 : 0;
             },
         },
         columns: [

@@ -19,17 +19,11 @@
                 <i class="fa fa-circle text-success header-online-indicator" id="online_indicator" title="@lang('lang_v1.connection_status')"></i>
             </a>
 
-            @if(Module::has('Superadmin'))
-              @includeIf('superadmin::layouts.partials.active_subscription')
-            @endif
 
             @if(!empty(session('previous_user_id')) && !empty(session('previous_username')))
                 <a href="{{route('sign-in-as-user', session('previous_user_id'))}}" class="btn btn-flat btn-danger btn-sm"><i class="fas fa-undo"></i> @lang('lang_v1.back_to_username', ['username' => session('previous_username')] )</a>
             @endif
 
-            @if(Module::has('Essentials'))
-              @includeIf('essentials::layouts.partials.header_part')
-            @endif
 
             <div class="header-toolbar__group">
                 <div class="btn-group">
@@ -40,11 +34,6 @@
                     @if(config('app.env') != 'demo')
                       <li><a href="{{route('calendar')}}">
                           <i class="fas fa-calendar-alt" aria-hidden="true"></i> @lang('lang_v1.calendar')
-                      </a></li>
-                    @endif
-                    @if(Module::has('Essentials'))
-                      <li><a href="#" class="btn-modal" data-href="{{action([\Modules\Essentials\Http\Controllers\ToDoController::class, 'create'])}}" data-container="#task_modal">
-                          <i class="fas fa-clipboard-check" aria-hidden="true"></i> @lang( 'essentials::lang.add_to_do' )
                       </a></li>
                     @endif
                     <!-- Help Button -->
@@ -104,9 +93,6 @@
                   </button>
                 @endcan
 
-                @if(Module::has('Repair'))
-                  @includeIf('repair::layouts.partials.header')
-                @endif
             </div>
 
             @if(in_array('pos_sale', $enabled_modules))

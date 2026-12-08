@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Business;
 use App\BusinessLocation;
 use App\Contact;
 use App\CustomerGroup;
@@ -539,11 +538,6 @@ class ContactController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        //Check if subscribed or not
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse();
-        }
-
         $types = [];
         if (auth()->user()->can('supplier.create') || auth()->user()->can('supplier.view_own')) {
             $types['supplier'] = __('report.supplier');
@@ -581,10 +575,6 @@ class ContactController extends Controller
 
         try {
             $business_id = $request->session()->get('user.business_id');
-
-            if (! $this->moduleUtil->isSubscribed($business_id)) {
-                return $this->moduleUtil->expiredResponse();
-            }
 
             $input = $request->only(['type', 'supplier_business_name',
                 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'landline', 'alternate_number', 'city', 'state', 'country', 'address_line_1', 'address_line_2', 'customer_group_id', 'zip_code', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'shipping_address', 'position', 'dob', 'shipping_custom_field_details', 'assigned_to_users', ]);
@@ -719,10 +709,6 @@ class ContactController extends Controller
             $business_id = request()->session()->get('user.business_id');
             $contact = Contact::where('business_id', $business_id)->find($id);
 
-            if (! $this->moduleUtil->isSubscribed($business_id)) {
-                return $this->moduleUtil->expiredResponse();
-            }
-
             $types = [];
             if (auth()->user()->can('supplier.create')) {
                 $types['supplier'] = __('report.supplier');
@@ -810,10 +796,6 @@ class ContactController extends Controller
 
                 $input['opening_balance'] = $this->commonUtil->num_uf($request->input('opening_balance'));
 
-                if (! $this->moduleUtil->isSubscribed($business_id)) {
-                    return $this->moduleUtil->expiredResponse();
-                }
-
                 $output = $this->contactUtil->updateContact($input, $id, $business_id);
 
                 event(new ContactCreatedOrModified($output['data'], 'updated'));
@@ -860,10 +842,6 @@ class ContactController extends Controller
                             'supplier_business_name' => $contact->supplier_business_name,
                         ];
                         $this->contactUtil->activityLog($contact, 'contact_deleted', $log_properities);
-
-                        //Disable login for associated users
-                        User::where('crm_contact_id', $contact->id)
-                            ->update(['allow_login' => 0]);
 
                         $contact->delete();
 
@@ -1333,43 +1311,6 @@ class ContactController extends Controller
             return view('contact.ledger')
              ->with(compact('ledger_details', 'contact', 'location', 'is_admin'));
         }
-    }
-
-    public function postCustomersApi(Request $request)
-    {
-        try {
-            $api_token = $request->header('API-TOKEN');
-
-            $api_settings = $this->moduleUtil->getApiSettings($api_token);
-
-            $business = Business::find($api_settings->business_id);
-
-            $data = $request->only(['name', 'email']);
-
-            $customer = Contact::where('business_id', $api_settings->business_id)
-                                ->where('email', $data['email'])
-                                ->whereIn('type', ['customer', 'both'])
-                                ->first();
-
-            if (empty($customer)) {
-                $data['type'] = 'customer';
-                $data['business_id'] = $api_settings->business_id;
-                $data['created_by'] = $business->owner_id;
-                $data['mobile'] = 0;
-
-                $ref_count = $this->commonUtil->setAndGetReferenceCount('contacts', $business->id);
-
-                $data['contact_id'] = $this->commonUtil->generateReferenceNumber('contacts', $ref_count, $business->id);
-
-                $customer = Contact::create($data);
-            }
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            return $this->respondWentWrong($e);
-        }
-
-        return $this->respond($customer);
     }
 
     /**

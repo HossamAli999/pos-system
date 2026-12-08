@@ -353,7 +353,6 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/products/quick_add', [ProductController::class, 'quickAdd']);
     Route::post('/products/save_quick_product', [ProductController::class, 'saveQuickProduct']);
     Route::get('/products/get-combo-product-entry-row', [ProductController::class, 'getComboProductEntryRow']);
-    Route::post('/products/toggle-woocommerce-sync', [ProductController::class, 'toggleWooCommerceSync']);
 
     Route::resource('products', ProductController::class);
     Route::get('/sells/copy-quotation/{id}', [SellPosController::class, 'copyQuotation']);
@@ -634,16 +633,6 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('reports/activity-log', [ReportController::class, 'activityLog']);
     Route::get('user-location/{latlng}', [HomeController::class, 'getUserLocation']);
 });
-
-// Route::middleware(['EcomApi'])->prefix('api/ecom')->group(function () {
-//     Route::get('products/{id?}', [ProductController::class, 'getProductsApi']);
-//     Route::get('categories', [CategoryController::class, 'getCategoriesApi']);
-//     Route::get('brands', [BrandController::class, 'getBrandsApi']);
-//     Route::post('customers', [ContactController::class, 'postCustomersApi']);
-//     Route::get('settings', [BusinessController::class, 'getEcomSettings']);
-//     Route::get('variations', [ProductController::class, 'getVariationsApi']);
-//     Route::post('orders', [SellPosController::class, 'placeOrdersApi']);
-// });
 
 //common route
 Route::middleware(['auth'])->group(function () {

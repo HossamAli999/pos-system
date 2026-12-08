@@ -69,9 +69,6 @@
                             <a href="{{ route('business.getRegister') }}@if(!empty(request()->lang)){{'?lang=' . request()->lang}} @endif" class="auth-shell__link-ghost">
                                 {{ __('business.not_yet_registered')}} <strong>{{ __('business.register_now') }}</strong>
                             </a>
-                            @if(Route::has('pricing') && config('app.env') != 'demo' && $request->segment(1) != 'pricing')
-                                <a href="{{ action([\Modules\Superadmin\Http\Controllers\PricingController::class, 'index']) }}" class="auth-shell__link-plain">@lang('superadmin::lang.pricing')</a>
-                            @endif
                         @endif
                     @endif
                     @if($request->segment(1) != 'login')

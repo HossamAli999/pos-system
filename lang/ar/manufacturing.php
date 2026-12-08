@@ -47,4 +47,6 @@ return [
     'start_work_order' => 'بدء',
     'cancel_work_order' => 'إلغاء',
     'quantity_consumed' => 'الكمية المستهلكة',
+    'used_as_raw_material' => 'هذا المنتج مادة خام في قائمة مواد تصنيع. احذفه من قائمة المواد أولاً.',
+    'manufactured' => 'تصنيع',
 ];

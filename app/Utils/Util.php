@@ -1548,7 +1548,7 @@ class Util
     {
         $user_details = $request->only([
             'surname', 'first_name', 'last_name', 'email',
-            'user_type', 'crm_contact_id', 'allow_login', 'username', 'password',
+            'user_type', 'allow_login', 'username', 'password',
             'cmmsn_percent', 'max_sales_discount_percent', 'dob', 'gender', 'marital_status', 'blood_group', 'contact_number', 'alt_number', 'family_number', 'fb_link',
             'twitter_link', 'social_media_1', 'social_media_2', 'custom_field_1',
             'custom_field_2', 'custom_field_3', 'custom_field_4', 'guardian_name', 'id_proof_name', 'id_proof_number', 'permanent_address', 'current_address', 'bank_details', 'selected_contacts',
@@ -1559,16 +1559,6 @@ class Util
 
         $business_id = Auth::user()->business_id;
         $user_details['business_id'] = $business_id;
-
-        //Check if subscribed or not, then check for users quota
-        if ($user_details['user_type'] == 'user') {
-            $moduleUtil = new \App\Utils\ModuleUtil;
-            if (! $moduleUtil->isSubscribed($business_id)) {
-                return $moduleUtil->expiredResponse();
-            } elseif (! $moduleUtil->isQuotaAvailable('users', $business_id)) {
-                return $moduleUtil->quotaExpiredResponse('users', $business_id, action([\App\Http\Controllers\ManageUserController::class, 'index']));
-            }
-        }
 
         if (empty($user_details['allow_login']) || ! $user_details['allow_login']) {
             unset($user_details['username']);

@@ -152,11 +152,6 @@ class StockTransferController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        //Check if subscribed or not
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\StockTransferController::class, 'index']));
-        }
-
         $business_locations = BusinessLocation::forDropdown($business_id);
 
         $statuses = $this->stockTransferStatuses();
@@ -188,11 +183,6 @@ class StockTransferController extends Controller
 
         try {
             $business_id = $request->session()->get('user.business_id');
-
-            //Check if subscribed or not
-            if (! $this->moduleUtil->isSubscribed($business_id)) {
-                return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\StockTransferController::class, 'index']));
-            }
 
             DB::beginTransaction();
 
@@ -662,11 +652,6 @@ class StockTransferController extends Controller
 
         try {
             $business_id = $request->session()->get('user.business_id');
-
-            //Check if subscribed or not
-            if (! $this->moduleUtil->isSubscribed($business_id)) {
-                return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\StockTransferController::class, 'index']));
-            }
 
             $business_id = request()->session()->get('user.business_id');
 

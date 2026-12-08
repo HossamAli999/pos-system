@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Account;
-use App\Business;
 use App\BusinessLocation;
 use App\Contact;
 use App\CustomerGroup;
@@ -81,8 +80,6 @@ class SellController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-        $is_woocommerce = $this->moduleUtil->isModuleInstalled('Woocommerce');
-        $is_crm = $this->moduleUtil->isModuleInstalled('Crm');
         $is_tables_enabled = $this->transactionUtil->isModuleEnabled('tables');
         $is_service_staff_enabled = $this->transactionUtil->isModuleEnabled('service_staff');
         $is_types_service_enabled = $this->moduleUtil->isModuleEnabled('types_of_service');
@@ -217,20 +214,7 @@ class SellController extends Controller
             }
 
             if (! empty(request()->input('source'))) {
-                //only exception for woocommerce
-                if (request()->input('source') == 'woocommerce') {
-                    $sells->whereNotNull('transactions.woocommerce_order_id');
-                } else {
-                    $sells->where('transactions.source', request()->input('source'));
-                }
-            }
-
-            if ($is_crm) {
-                $sells->addSelect('transactions.crm_is_order_request');
-
-                if (request()->has('crm_is_order_request')) {
-                    $sells->where('transactions.crm_is_order_request', 1);
-                }
+                $sells->where('transactions.source', request()->input('source'));
             }
 
             if (request()->only_subscriptions) {
@@ -503,11 +487,8 @@ class SellController extends Controller
 
                     return $return_due_html;
                 })
-                ->editColumn('invoice_no', function ($row) use ($is_crm) {
+                ->editColumn('invoice_no', function ($row) {
                     $invoice_no = $row->invoice_no;
-                    if (! empty($row->woocommerce_order_id)) {
-                        $invoice_no .= ' <i class="fab fa-wordpress text-primary no-print" title="'.__('lang_v1.synced_from_woocommerce').'"></i>';
-                    }
                     if (! empty($row->return_exists)) {
                         $invoice_no .= ' &nbsp;<small class="label bg-red label-round no-print" title="'.__('lang_v1.some_qty_returned_from_sell').'"><i class="fas fa-undo"></i></small>';
                     }
@@ -521,10 +502,6 @@ class SellController extends Controller
 
                     if (! empty($row->is_export)) {
                         $invoice_no .= '</br><small class="label label-default no-print" title="'.__('lang_v1.export').'">'.__('lang_v1.export').'</small>';
-                    }
-
-                    if ($is_crm && ! empty($row->crm_is_order_request)) {
-                        $invoice_no .= ' &nbsp;<small class="label bg-yellow label-round no-print" title="'.__('crm::lang.order_request').'"><i class="fas fa-tasks"></i></small>';
                     }
 
                     return $invoice_no;
@@ -606,12 +583,9 @@ class SellController extends Controller
         $shipping_statuses = $this->transactionUtil->shipping_statuses();
 
         $sources = $this->transactionUtil->getSources($business_id);
-        if ($is_woocommerce) {
-            $sources['woocommerce'] = 'Woocommerce';
-        }
 
         return view('sell.index')
-        ->with(compact('business_locations', 'customers', 'is_woocommerce', 'sales_representative', 'is_cmsn_agent_enabled', 'commission_agents', 'service_staffs', 'is_tables_enabled', 'is_service_staff_enabled', 'is_types_service_enabled', 'shipping_statuses', 'sources'));
+        ->with(compact('business_locations', 'customers', 'sales_representative', 'is_cmsn_agent_enabled', 'commission_agents', 'service_staffs', 'is_tables_enabled', 'is_service_staff_enabled', 'is_types_service_enabled', 'shipping_statuses', 'sources'));
     }
 
     /**
@@ -634,13 +608,6 @@ class SellController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-
-        //Check if subscribed or not, then check for users quota
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse();
-        } elseif (! $this->moduleUtil->isQuotaAvailable('invoices', $business_id)) {
-            return $this->moduleUtil->quotaExpiredResponse('invoices', $business_id, action([\App\Http\Controllers\SellController::class, 'index']));
-        }
 
         $walk_in_customer = $this->contactUtil->getWalkInCustomer($business_id);
 
@@ -717,18 +684,6 @@ class SellController extends Controller
             $status = 'ordered';
         }
 
-        $is_order_request_enabled = false;
-        $is_crm = $this->moduleUtil->isModuleInstalled('Crm');
-        if ($is_crm) {
-            $crm_settings = Business::where('id', auth()->user()->business_id)
-                                ->value('crm_settings');
-            $crm_settings = ! empty($crm_settings) ? json_decode($crm_settings, true) : [];
-
-            if (! empty($crm_settings['enable_order_request'])) {
-                $is_order_request_enabled = true;
-            }
-        }
-
         //Added check because $users is of no use if enable_contact_assign if false
         $users = config('constants.enable_contact_assign') ? User::forDropdown($business_id, false, false, false, true) : [];
 
@@ -758,7 +713,6 @@ class SellController extends Controller
                 'status',
                 'sale_type',
                 'statuses',
-                'is_order_request_enabled',
                 'users',
                 'default_price_group_id',
                 'change_return'
@@ -1123,20 +1077,8 @@ class SellController extends Controller
 
         $statuses = Transaction::sell_statuses();
 
-        $is_order_request_enabled = false;
-        $is_crm = $this->moduleUtil->isModuleInstalled('Crm');
-        if ($is_crm) {
-            $crm_settings = Business::where('id', auth()->user()->business_id)
-                                ->value('crm_settings');
-            $crm_settings = ! empty($crm_settings) ? json_decode($crm_settings, true) : [];
-
-            if (! empty($crm_settings['enable_order_request'])) {
-                $is_order_request_enabled = true;
-            }
-        }
-
         $sales_orders = [];
-        if (! empty($pos_settings['enable_sales_order']) || $is_order_request_enabled) {
+        if (! empty($pos_settings['enable_sales_order'])) {
             $sales_orders = Transaction::where('business_id', $business_id)
                                 ->where('type', 'sales_order')
                                 ->where('contact_id', $transaction->contact_id)
@@ -1168,7 +1110,7 @@ class SellController extends Controller
         $users = config('constants.enable_contact_assign') ? User::forDropdown($business_id, false, false, false, true) : [];
 
         return view('sell.edit')
-            ->with(compact('business_details', 'taxes', 'sell_details', 'transaction', 'commission_agent', 'types', 'customer_groups', 'pos_settings', 'waiters', 'invoice_schemes', 'default_invoice_schemes', 'redeem_details', 'edit_discount', 'edit_price', 'shipping_statuses', 'warranties', 'statuses', 'sales_orders', 'payment_types', 'accounts', 'payment_lines', 'change_return', 'is_order_request_enabled', 'customer_due', 'users'));
+            ->with(compact('business_details', 'taxes', 'sell_details', 'transaction', 'commission_agent', 'types', 'customer_groups', 'pos_settings', 'waiters', 'invoice_schemes', 'default_invoice_schemes', 'redeem_details', 'edit_discount', 'edit_price', 'shipping_statuses', 'warranties', 'statuses', 'sales_orders', 'payment_types', 'accounts', 'payment_lines', 'change_return', 'customer_due', 'users'));
     }
 
     /**
@@ -1225,8 +1167,6 @@ class SellController extends Controller
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
             $is_quotation = request()->input('is_quotation', 0);
-
-            $is_woocommerce = $this->moduleUtil->isModuleInstalled('Woocommerce');
 
             $sells = Transaction::leftJoin('contacts', 'transactions.contact_id', '=', 'contacts.id')
                 ->leftJoin('users as u', 'transactions.created_by', '=', 'u.id')
@@ -1300,10 +1240,6 @@ class SellController extends Controller
             if (! empty(request()->customer_id)) {
                 $customer_id = request()->customer_id;
                 $sells->where('contacts.id', $customer_id);
-            }
-
-            if ($is_woocommerce) {
-                $sells->addSelect('transactions.woocommerce_order_id');
             }
 
             $sells->groupBy('transactions.id');
@@ -1397,9 +1333,6 @@ class SellController extends Controller
                 ->removeColumn('id')
                 ->editColumn('invoice_no', function ($row) {
                     $invoice_no = $row->invoice_no;
-                    if (! empty($row->woocommerce_order_id)) {
-                        $invoice_no .= ' <i class="fab fa-wordpress text-primary no-print" title="'.__('lang_v1.synced_from_woocommerce').'"></i>';
-                    }
 
                     if ($row->sub_status == 'proforma') {
                         $invoice_no .= '<br><span class="label bg-gray">'.__('lang_v1.proforma_invoice').'</span>';
@@ -1568,7 +1501,6 @@ class SellController extends Controller
                 'shipping_details', 'shipping_address',
                 'shipping_status', 'delivered_to', 'delivery_person', 'shipping_custom_field_1', 'shipping_custom_field_2', 'shipping_custom_field_3', 'shipping_custom_field_4', 'shipping_custom_field_5',
             ]);
-
 
             $business_id = $request->session()->get('user.business_id');
 

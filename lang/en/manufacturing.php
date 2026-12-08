@@ -52,4 +52,6 @@ return [
     'start_work_order' => 'Start',
     'cancel_work_order' => 'Cancel',
     'quantity_consumed' => 'Quantity consumed',
+    'used_as_raw_material' => 'This product is a raw material in a bill of materials. Remove it from the bill of materials first.',
+    'manufactured' => 'Manufactured',
 ];

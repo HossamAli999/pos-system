@@ -93,9 +93,6 @@
         </button>
       @endif
 
-      @if(Module::has('Repair') && $transaction_sub_type != 'repair')
-        @include('repair::layouts.partials.pos_header')
-      @endif
 
         @if(in_array('pos_sale', $enabled_modules) && !empty($transaction_sub_type))
           @can('sell.create')

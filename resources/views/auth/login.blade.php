@@ -21,10 +21,6 @@
                             'electronics' => 'admin-electronics',
                             'services' => 'admin-services',
                             'restaurant' => 'admin-restaurant',
-                            'superadmin' => 'superadmin',
-                            'woocommerce' => 'woocommerce_user',
-                            'essentials' => 'admin-essentials',
-                            'manufacturing' => 'manufacturer-demo',
                         );
 
                         if( !empty($_GET['demo_type']) && array_key_exists($_GET['demo_type'], $demo_types) ){
@@ -82,33 +78,6 @@
             <a href="?demo_type=super_market" class="btn bg-navy btn-app demo-login" data-toggle="tooltip" title="Super market & Similar kind of shops." data-admin="{{$demo_types['super_market']}}" ><i class="fas fa-shopping-cart"></i> Super Market</a>
 
             <a href="?demo_type=restaurant" class="btn bg-red btn-app demo-login" data-toggle="tooltip" title="Restaurants, Salons and other similar kind of shops." data-admin="{{$demo_types['restaurant']}}"><i class="fas fa-utensils"></i> Restaurant</a>
-            <hr>
-
-            <i class="icon fas fa-plug"></i> Premium optional modules:<br><br>
-
-            <a href="?demo_type=superadmin" class="btn bg-red-active btn-app demo-login" data-toggle="tooltip" title="SaaS & Superadmin extension Demo" data-admin="{{$demo_types['superadmin']}}"><i class="fas fa-university"></i> SaaS / Superadmin</a>
-
-            <a href="?demo_type=woocommerce" class="btn bg-woocommerce btn-app demo-login" data-toggle="tooltip" title="WooCommerce demo user - Open web shop in minutes!!" style="color:white !important" data-admin="{{$demo_types['woocommerce']}}"> <i class="fab fa-wordpress"></i> WooCommerce</a>
-
-            <a href="?demo_type=essentials" class="btn bg-navy btn-app demo-login" data-toggle="tooltip" title="Essentials & HRM (human resource management) Module Demo" style="color:white !important" data-admin="{{$demo_types['essentials']}}">
-                    <i class="fas fa-check-circle"></i>
-                    Essentials & HRM</a>
-
-            <a href="?demo_type=manufacturing" class="btn bg-orange btn-app demo-login" data-toggle="tooltip" title="Manufacturing module demo" style="color:white !important" data-admin="{{$demo_types['manufacturing']}}">
-                    <i class="fas fa-industry"></i>
-                    Manufacturing Module</a>
-
-            <a href="?demo_type=superadmin" class="btn bg-maroon btn-app demo-login" data-toggle="tooltip" title="Project module demo" style="color:white !important" data-admin="{{$demo_types['superadmin']}}">
-                    <i class="fas fa-project-diagram"></i>
-                    Project Module</a>
-
-            <a href="?demo_type=services" class="btn btn-app demo-login" data-toggle="tooltip" title="Advance repair module demo" style="color:white !important; background-color: #bc8f8f" data-admin="{{$demo_types['services']}}">
-                    <i class="fas fa-wrench"></i>
-                    Advance Repair Module</a>
-
-            <a href="{{url('docs')}}" target="_blank" class="btn btn-app" data-toggle="tooltip" title="Advance repair module demo" style="color:white !important; background-color: #2dce89">
-                    <i class="fas fa-network-wired"></i>
-                    Connector Module / API Documentation</a>
         @endcomponent
     </div>
     @endif

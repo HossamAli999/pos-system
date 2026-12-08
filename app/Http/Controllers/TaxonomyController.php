@@ -288,23 +288,6 @@ class TaxonomyController extends Controller
         }
     }
 
-    public function getCategoriesApi()
-    {
-        try {
-            $api_token = request()->header('API-TOKEN');
-
-            $api_settings = $this->moduleUtil->getApiSettings($api_token);
-
-            $categories = Category::catAndSubCategories($api_settings->business_id);
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            return $this->respondWentWrong($e);
-        }
-
-        return $this->respond($categories);
-    }
-
     /**
      * get taxonomy index page
      * through ajax

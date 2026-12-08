@@ -31,10 +31,6 @@
 		            		class="btn btn-primary margin" 
 		            	><b>{{ __('business.not_yet_registered')}}</b> {{ __('business.register_now') }}</a>
 
-		            	<!-- pricing url -->
-			            @if(Route::has('pricing') && config('app.env') != 'demo' && $request->segment(1) != 'pricing')
-		                	<a href="{{ action([\Modules\Superadmin\Http\Controllers\PricingController::class, 'index']) }}">@lang('superadmin::lang.pricing')</a>
-		            	@endif
 		            @endif
 		        @endif
 

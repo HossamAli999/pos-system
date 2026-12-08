@@ -85,17 +85,6 @@
             </label>
           </div>
         </div>
-        @if($is_woocommerce)
-            <div class="col-md-3">
-                <div class="form-group">
-                    <br>
-                    <label>
-                      {!! Form::checkbox('woocommerce_enabled', 1, false, 
-                      [ 'class' => 'input-icheck', 'id' => 'woocommerce_enabled']); !!} {{ __('lang_v1.woocommerce_enabled') }}
-                    </label>
-                </div>
-            </div>
-        @endif
     @endcomponent
     </div>
 </div>
@@ -143,9 +132,6 @@
     aria-labelledby="gridSystemModalLabel">
 </div>
 
-@if($is_woocommerce)
-    @include('product.partials.toggle_woocommerce_sync_modal')
-@endif
 @include('product.partials.edit_product_location_modal')
 
 </section>
@@ -176,14 +162,6 @@
                         d.active_state = $('#active_state').val();
                         d.not_for_selling = $('#not_for_selling').is(':checked');
                         d.location_id = $('#location_id').val();
-                        if ($('#repair_model_id').length == 1) {
-                            d.repair_model_id = $('#repair_model_id').val();
-                        }
-
-                        if ($('#woocommerce_enabled').length == 1 && $('#woocommerce_enabled').is(':checked')) {
-                            d.woocommerce_enabled = 1;
-                        }
-
                         d = __datatable_ajax_callback(d);
                     }
                 },
@@ -387,7 +365,7 @@
                 });
             });
 
-            $(document).on('change', '#product_list_filter_type, #product_list_filter_category_id, #product_list_filter_brand_id, #product_list_filter_unit_id, #product_list_filter_tax_id, #location_id, #active_state, #repair_model_id', 
+            $(document).on('change', '#product_list_filter_type, #product_list_filter_category_id, #product_list_filter_brand_id, #product_list_filter_unit_id, #product_list_filter_tax_id, #location_id, #active_state', 
                 function() {
                     if ($("#product_list_tab").hasClass('active')) {
                         product_table.ajax.reload();
@@ -398,7 +376,7 @@
                     }
             });
 
-            $(document).on('ifChanged', '#not_for_selling, #woocommerce_enabled', function(){
+            $(document).on('ifChanged', '#not_for_selling', function(){
                 if ($("#product_list_tab").hasClass('active')) {
                     product_table.ajax.reload();
                 }
@@ -410,45 +388,6 @@
 
             $('#product_location').select2({dropdownParent: $('#product_location').closest('.modal')});
 
-            @if($is_woocommerce)
-                $(document).on('click', '.toggle_woocomerce_sync', function(e){
-                    e.preventDefault();
-                    var selected_rows = getSelectedRows();
-                    if(selected_rows.length > 0){
-                        $('#woocommerce_sync_modal').modal('show');
-                        $("input#woocommerce_products_sync").val(selected_rows);
-                    } else{
-                        $('input#selected_products').val('');
-                        swal('@lang("lang_v1.no_row_selected")');
-                    }    
-                });
-
-                $(document).on('submit', 'form#toggle_woocommerce_sync_form', function(e){
-                    e.preventDefault();
-                    var url = $('form#toggle_woocommerce_sync_form').attr('action');
-                    var method = $('form#toggle_woocommerce_sync_form').attr('method');
-                    var data = $('form#toggle_woocommerce_sync_form').serialize();
-                    var ladda = Ladda.create(document.querySelector('.ladda-button'));
-                    ladda.start();
-                    $.ajax({
-                        method: method,
-                        dataType: "json",
-                        url: url,
-                        data:data,
-                        success: function(result){
-                            ladda.stop();
-                            if (result.success) {
-                                $("input#woocommerce_products_sync").val('');
-                                $('#woocommerce_sync_modal').modal('hide');
-                                toastr.success(result.msg);
-                                product_table.ajax.reload();
-                            } else {
-                                toastr.error(result.msg);
-                            }
-                        }
-                    });
-                });
-            @endif
         });
 
         $(document).on('shown.bs.modal', 'div.view_product_modal, div.view_modal, #view_product_modal', 
@@ -495,9 +434,6 @@
                     stock_report_cols.push({ data: 'product_custom_field3', name: 'p.product_custom_field3'});
                     stock_report_cols.push({ data: 'product_custom_field4', name: 'p.product_custom_field4'});
 
-                    if ($('th.current_stock_mfg').length) {
-                        stock_report_cols.push({ data: 'total_mfg_stock', name: 'total_mfg_stock', searchable: false });
-                    }
                     stock_report_table = $('#stock_report_table').DataTable({
                         order: [[1, 'asc']],
                         processing: true,
@@ -515,9 +451,6 @@
                                 d.type = $('#product_list_filter_type').val();
                                 d.active_state = $('#active_state').val();
                                 d.not_for_selling = $('#not_for_selling').is(':checked');
-                                if ($('#repair_model_id').length == 1) {
-                                    d.repair_model_id = $('#repair_model_id').val();
-                                }
                             }
                         },
                         columns: stock_report_cols,
@@ -532,7 +465,6 @@
                             var total_stock_price = 0;
                             var footer_stock_value_by_sale_price = 0;
                             var total_potential_profit = 0;
-                            var footer_total_mfg_stock = 0;
                             for (var r in data){
                                 footer_total_stock += $(data[r].stock).data('orig-value') ? 
                                 parseFloat($(data[r].stock).data('orig-value')) : 0;
@@ -554,9 +486,6 @@
 
                                 total_potential_profit += $(data[r].potential_profit).data('orig-value') ? 
                                 parseFloat($(data[r].potential_profit).data('orig-value')) : 0;
-
-                                footer_total_mfg_stock += $(data[r].total_mfg_stock).data('orig-value') ? 
-                                parseFloat($(data[r].total_mfg_stock).data('orig-value')) : 0;
                             }
 
                             $('.footer_total_stock').html(__currency_trans_from_en(footer_total_stock, false));
@@ -566,9 +495,6 @@
                             $('.footer_total_adjusted').html(__currency_trans_from_en(total_adjusted, false));
                             $('.footer_stock_value_by_sale_price').html(__currency_trans_from_en(footer_stock_value_by_sale_price));
                             $('.footer_potential_profit').html(__currency_trans_from_en(total_potential_profit));
-                            if ($('th.current_stock_mfg').length) {
-                                $('.footer_total_mfg_stock').html(__currency_trans_from_en(footer_total_mfg_stock, false));
-                            }
                         },
                                     });
                     data_table_initailized = true;

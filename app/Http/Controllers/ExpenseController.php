@@ -291,11 +291,6 @@ class ExpenseController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        //Check if subscribed or not
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\ExpenseController::class, 'index']));
-        }
-
         $business_locations = BusinessLocation::forDropdown($business_id, false, true);
 
         $bl_attributes = $business_locations['attributes'];
@@ -343,11 +338,6 @@ class ExpenseController extends Controller
 
         try {
             $business_id = $request->session()->get('user.business_id');
-
-            //Check if subscribed or not
-            if (! $this->moduleUtil->isSubscribed($business_id)) {
-                return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\ExpenseController::class, 'index']));
-            }
 
             //Validate document size
             $request->validate([
@@ -416,11 +406,6 @@ class ExpenseController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        //Check if subscribed or not
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\ExpenseController::class, 'index']));
-        }
-
         $business_locations = BusinessLocation::forDropdown($business_id);
 
         $expense_categories = ExpenseCategory::where('business_id', $business_id)
@@ -470,11 +455,6 @@ class ExpenseController extends Controller
             ]);
 
             $business_id = $request->session()->get('user.business_id');
-
-            //Check if subscribed or not
-            if (! $this->moduleUtil->isSubscribed($business_id)) {
-                return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\ExpenseController::class, 'index']));
-            }
 
             $expense = $this->transactionUtil->updateExpense($request, $id, $business_id);
 

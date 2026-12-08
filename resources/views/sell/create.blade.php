@@ -333,7 +333,7 @@
 	            </div>
 		        <div class="clearfix"></div>
 
-		        @if((!empty($pos_settings['enable_sales_order']) && $sale_type != 'sales_order') || $is_order_request_enabled)
+		        @if((!empty($pos_settings['enable_sales_order']) && $sale_type != 'sales_order'))
 					<div class="col-sm-3">
 						<div class="form-group">
 							{!! Form::label('sales_order_ids', __('lang_v1.sales_order').':') !!}

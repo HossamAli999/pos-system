@@ -15,7 +15,6 @@ use App\Utils\RestaurantUtil;
 use Carbon\Carbon;
 use DateTimeZone;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
 
@@ -98,7 +97,6 @@ class BusinessController extends Controller
         }
 
         $accounting_methods = $this->businessUtil->allAccountingMethods();
-        $package_id = request()->package;
 
         $system_settings = System::getProperties(['superadmin_enable_register_tc', 'superadmin_register_tc'], true);
 
@@ -107,7 +105,6 @@ class BusinessController extends Controller
             'timezone_list',
             'months',
             'accounting_methods',
-            'package_id',
             'system_settings'
         ));
     }
@@ -211,17 +208,6 @@ class BusinessController extends Controller
             //Module function to be called after after business is created
             if (config('app.env') != 'demo') {
                 $this->moduleUtil->getModuleData('after_business_created', ['business' => $business]);
-            }
-
-            //Process payment information if superadmin is installed & package information is present
-            $is_installed_superadmin = $this->moduleUtil->isSuperadminInstalled();
-            $package_id = $request->get('package_id', null);
-            if ($is_installed_superadmin && ! empty($package_id) && (config('app.env') != 'demo')) {
-                $package = \Modules\Superadmin\Entities\Package::find($package_id);
-                if (! empty($package)) {
-                    Auth::login($user);
-                    return redirect()->route('register-pay', ['package_id' => $package_id]);
-                }
             }
 
             $output = ['success' => 1,
@@ -521,31 +507,6 @@ class BusinessController extends Controller
             echo 'false';
             exit;
         }
-    }
-
-    public function getEcomSettings()
-    {
-        try {
-            $api_token = request()->header('API-TOKEN');
-            $api_settings = $this->moduleUtil->getApiSettings($api_token);
-
-            $settings = Business::where('id', $api_settings->business_id)
-                        ->value('ecom_settings');
-
-            $settings_array = ! empty($settings) ? json_decode($settings, true) : [];
-
-            if (! empty($settings_array['slides'])) {
-                foreach ($settings_array['slides'] as $key => $value) {
-                    $settings_array['slides'][$key]['image_url'] = ! empty($value['image']) ? url('uploads/img/'.$value['image']) : '';
-                }
-            }
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            return $this->respondWentWrong($e);
-        }
-
-        return $this->respond($settings_array);
     }
 
     /**

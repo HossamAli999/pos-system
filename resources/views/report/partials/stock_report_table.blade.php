@@ -28,9 +28,6 @@
             <th>{{$product_custom_field2}}</th>
             <th>{{$product_custom_field3}}</th>
             <th>{{$product_custom_field4}}</th>
-            @if($show_manufacturing_data)
-                <th class="current_stock_mfg">@lang('manufacturing::lang.current_stock_mfg') @show_tooltip(__('manufacturing::lang.mfg_stock_tooltip'))</th>
-            @endif
         </tr>
     </thead>
     <tfoot>
@@ -46,9 +43,6 @@
             <td class="footer_total_transfered"></td>
             <td class="footer_total_adjusted"></td>
             <td colspan="4"></td>
-            @if($show_manufacturing_data)
-                <td class="footer_total_mfg_stock"></td>
-            @endif
         </tr>
     </tfoot>
 </table>

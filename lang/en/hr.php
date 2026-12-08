@@ -223,4 +223,6 @@ return [
     'unpaid' => 'Unpaid',
     'paid' => 'Paid',
     'unpaid_absence_deduction' => 'Unpaid absence deduction',
+    'payroll_for' => 'Payroll for',
+    'month_year' => 'Month / year',
 ];

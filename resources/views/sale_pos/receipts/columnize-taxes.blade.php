@@ -266,60 +266,6 @@
 
 			<p class="text-right ">
 
-			@if(!empty($receipt_details->brand_label) || !empty($receipt_details->repair_brand))
-				@if(!empty($receipt_details->brand_label))
-					<span class="pull-left">
-						<strong>{!! $receipt_details->brand_label !!}</strong>
-					</span>
-				@endif
-				{{$receipt_details->repair_brand}}<br>
-	        @endif
-
-
-	        @if(!empty($receipt_details->device_label) || !empty($receipt_details->repair_device))
-				@if(!empty($receipt_details->device_label))
-					<span class="pull-left">
-						<strong>{!! $receipt_details->device_label !!}</strong>
-					</span>
-				@endif
-				{{$receipt_details->repair_device}}<br>
-	        @endif
-		        
-			@if(!empty($receipt_details->model_no_label) || !empty($receipt_details->repair_model_no))
-				@if(!empty($receipt_details->model_no_label))
-					<span class="pull-left">
-						<strong>{!! $receipt_details->model_no_label !!}</strong>
-					</span>
-				@endif
-				{{$receipt_details->repair_model_no}} <br>
-	        @endif
-
-			@if(!empty($receipt_details->serial_no_label) || !empty($receipt_details->repair_serial_no))
-				@if(!empty($receipt_details->serial_no_label))
-					<span class="pull-left">
-						<strong>{!! $receipt_details->serial_no_label !!}</strong>
-					</span>
-				@endif
-				{{$receipt_details->repair_serial_no}}<br>
-	        @endif
-			@if(!empty($receipt_details->repair_status_label) || !empty($receipt_details->repair_status))
-				@if(!empty($receipt_details->repair_status_label))
-					<span class="pull-left">
-						<strong>{!! $receipt_details->repair_status_label !!}</strong>
-					</span>
-				@endif
-				{{$receipt_details->repair_status}}<br>
-	        @endif
-	        
-	        @if(!empty($receipt_details->repair_warranty_label) || !empty($receipt_details->repair_warranty))
-				@if(!empty($receipt_details->repair_warranty_label))
-					<span class="pull-left">
-						<strong>{!! $receipt_details->repair_warranty_label !!}</strong>
-					</span>
-				@endif
-				{{$receipt_details->repair_warranty}}
-				<br>
-	        @endif
 	        </p>
 		</div>
 	</div>
@@ -372,7 +318,6 @@
 	</div>
 @endif
 <div class="row">
-	@includeIf('sale_pos.receipts.partial.common_repair_invoice')
 </div>
 <div class="row ">
 	<div class="col-xs-12">

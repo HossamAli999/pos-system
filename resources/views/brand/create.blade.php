@@ -19,15 +19,6 @@
           {!! Form::text('description', null, ['class' => 'form-control','placeholder' => __( 'brand.short_description' )]); !!}
       </div>
 
-        @if($is_repair_installed)
-          <div class="form-group">
-             <label>
-                {!!Form::checkbox('use_for_repair', 1, false, ['class' => 'input-icheck']) !!}
-                {{ __( 'repair::lang.use_for_repair' )}}
-            </label>
-            @show_tooltip(__('repair::lang.use_for_repair_help_text'))
-          </div>
-        @endif
 
     </div>
 

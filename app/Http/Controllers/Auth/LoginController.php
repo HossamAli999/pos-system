@@ -111,13 +111,14 @@ class LoginController extends Controller
                     'status',
                     ['success' => 0, 'msg' => __('lang_v1.login_not_allowed')]
                 );
-        } elseif (($user->user_type == 'user_customer') && ! $this->moduleUtil->hasThePermissionInSubscription($user->business_id, 'crm_module')) {
+        } elseif ($user->user_type == 'user_customer') {
+            //customer-portal accounts came from the paid CRM module, which this app doesn't ship
             \Auth::logout();
 
             return redirect('/login')
                 ->with(
                     'status',
-                    ['success' => 0, 'msg' => __('lang_v1.business_dont_have_crm_subscription')]
+                    ['success' => 0, 'msg' => __('lang_v1.login_not_allowed')]
                 );
         }
     }
@@ -127,10 +128,6 @@ class LoginController extends Controller
         $user = \Auth::user();
         if (! $user->can('dashboard.data') && $user->can('sell.create')) {
             return '/pos/create';
-        }
-
-        if ($user->user_type == 'user_customer') {
-            return 'contact/contact-dashboard';
         }
 
         return '/home';

@@ -29,7 +29,6 @@ namespace App\Http\Controllers;
 
 use App\Account;
 use App\Brands;
-use App\Business;
 use App\BusinessLocation;
 use App\Category;
 use App\Contact;
@@ -159,18 +158,10 @@ class SellPosController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || auth()->user()->can('sell.create') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && auth()->user()->can('repair.create')))) {
+        if (! (auth()->user()->can('superadmin') || auth()->user()->can('sell.create'))) {
             abort(403, 'Unauthorized action.');
         }
 
-        //Check if subscribed or not, then check for users quota
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\HomeController::class, 'index']));
-        } elseif (! $this->moduleUtil->isQuotaAvailable('invoices', $business_id)) {
-            return $this->moduleUtil->quotaExpiredResponse('invoices', $business_id, action([\App\Http\Controllers\SellPosController::class, 'index']));
-        }
-
-        //like:repair
         $sub_type = request()->get('sub_type');
 
         //Check if there is a open register, if no then redirect to Create Register screen.
@@ -359,13 +350,6 @@ class SellPosController extends Controller
 
             if (! empty($input['products'])) {
                 $business_id = $request->session()->get('user.business_id');
-
-                //Check if subscribed or not, then check for users quota
-                if (! $this->moduleUtil->isSubscribed($business_id)) {
-                    return $this->moduleUtil->expiredResponse();
-                } elseif (! $this->moduleUtil->isQuotaAvailable('invoices', $business_id)) {
-                    return $this->moduleUtil->quotaExpiredResponse('invoices', $business_id, action([\App\Http\Controllers\SellPosController::class, 'index']));
-                }
 
                 $user_id = $request->session()->get('user.id');
 
@@ -682,13 +666,6 @@ class SellPosController extends Controller
                     ->action([\App\Http\Controllers\SalesOrderController::class, 'index'])
                     ->with('status', $output);
             } else {
-                if (! empty($input['sub_type']) && $input['sub_type'] == 'repair') {
-                    $redirect_url = $input['print_label'] == 1 ? action([\Modules\Repair\Http\Controllers\RepairController::class, 'printLabel'], [$transaction->id]) : action([\Modules\Repair\Http\Controllers\RepairController::class, 'index']);
-
-                    return redirect($redirect_url)
-                        ->with('status', $output);
-                }
-
                 return redirect()
                     ->action([\App\Http\Controllers\SellController::class, 'index'])
                     ->with('status', $output);
@@ -796,9 +773,7 @@ class SellPosController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         if (! (auth()->user()->can('superadmin') || auth()->user()->can('sell.update')
-        || auth()->user()->can('edit_pos_payment')
-         || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') &&
-         auth()->user()->can('repair.update')))) {
+            || auth()->user()->can('edit_pos_payment'))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -1392,15 +1367,6 @@ class SellPosController extends Controller
                     $whatsapp_link = $this->notificationUtil->autoSendNotification($business_id, 'new_sale', $transaction, $transaction->contact);
                 }
 
-                $log_properties = [];
-                if (isset($input['repair_completed_on'])) {
-                    $completed_on = ! empty($input['repair_completed_on']) ? $this->transactionUtil->uf_date($input['repair_completed_on'], true) : null;
-                    if ($transaction->repair_completed_on != $completed_on) {
-                        $log_properties['completed_on_from'] = $transaction->repair_completed_on;
-                        $log_properties['completed_on_to'] = $completed_on;
-                    }
-                }
-
                 $this->moduleUtil->getModuleData('after_sale_saved', ['transaction' => $transaction, 'input' => $input]);
 
                 Media::uploadMedia($business_id, $transaction, $request, 'documents');
@@ -1472,12 +1438,6 @@ class SellPosController extends Controller
                         ->with('status', $output);
                 }
             } else {
-                if (! empty($transaction->sub_type) && $transaction->sub_type == 'repair') {
-                    return redirect()
-                        ->action([\Modules\Repair\Http\Controllers\RepairController::class, 'index'])
-                        ->with('status', $output);
-                }
-
                 if ($transaction->type == 'sales_order') {
                     return redirect()
                     ->action([\App\Http\Controllers\SalesOrderController::class, 'index'])
@@ -1980,19 +1940,6 @@ class SellPosController extends Controller
                 $products->where('p.brand_id', $brand_id);
             }
 
-            if (! empty($request->get('is_enabled_stock'))) {
-                $is_enabled_stock = 0;
-                if ($request->get('is_enabled_stock') == 'product') {
-                    $is_enabled_stock = 1;
-                }
-
-                $products->where('p.enable_stock', $is_enabled_stock);
-            }
-
-            if (! empty($request->get('repair_model_id'))) {
-                $products->where('p.repair_model_id', $request->get('repair_model_id'));
-            }
-
             $products = $products->select(
                 'p.id as product_id',
                 'p.name',
@@ -2419,156 +2366,6 @@ class SellPosController extends Controller
         $redeem_details = $this->transactionUtil->getRewardRedeemDetails($business_id, $customer_id);
 
         return json_encode($redeem_details);
-    }
-
-    public function placeOrdersApi(Request $request)
-    {
-        try {
-            $api_token = $request->header('API-TOKEN');
-            $api_settings = $this->moduleUtil->getApiSettings($api_token);
-
-            $business_id = $api_settings->business_id;
-            $location_id = $api_settings->location_id;
-
-            $input = $request->only(['products', 'customer_id', 'addresses']);
-
-            //check if all stocks are available
-            $variation_ids = [];
-            foreach ($input['products'] as $product_data) {
-                $variation_ids[] = $product_data['variation_id'];
-            }
-
-            $variations_details = $this->getVariationsDetails($business_id, $location_id, $variation_ids);
-            $is_valid = true;
-            $error_messages = [];
-            $sell_lines = [];
-            $final_total = 0;
-            foreach ($variations_details as $variation_details) {
-                if ($variation_details->product->enable_stock == 1) {
-                    if (empty($variation_details->variation_location_details[0]) || $variation_details->variation_location_details[0]->qty_available < $input['products'][$variation_details->id]['quantity']) {
-                        $is_valid = false;
-                        $error_messages[] = 'Only '.$variation_details->variation_location_details[0]->qty_available.' '.$variation_details->product->unit->short_name.' of '.$input['products'][$variation_details->id]['product_name'].' available';
-                    }
-                }
-
-                //Create product line array
-                $sell_lines[] = [
-                    'product_id' => $variation_details->product->id,
-                    'unit_price_before_discount' => $variation_details->unit_price_inc_tax,
-                    'unit_price' => $variation_details->unit_price_inc_tax,
-                    'unit_price_inc_tax' => $variation_details->unit_price_inc_tax,
-                    'variation_id' => $variation_details->id,
-                    'quantity' => $input['products'][$variation_details->id]['quantity'],
-                    'item_tax' => 0,
-                    'enable_stock' => $variation_details->product->enable_stock,
-                    'tax_id' => null,
-                ];
-
-                $final_total += ($input['products'][$variation_details->id]['quantity'] * $variation_details->unit_price_inc_tax);
-            }
-
-            if (! $is_valid) {
-                return $this->respond([
-                    'success' => false,
-                    'error_messages' => $error_messages,
-                ]);
-            }
-
-            $business = Business::find($business_id);
-            $user_id = $business->owner_id;
-
-            $business_data = [
-                'id' => $business_id,
-                'accounting_method' => $business->accounting_method,
-                'location_id' => $location_id,
-            ];
-
-            $customer = Contact::where('business_id', $business_id)
-                            ->whereIn('type', ['customer', 'both'])
-                            ->find($input['customer_id']);
-
-            $order_data = [
-                'business_id' => $business_id,
-                'location_id' => $location_id,
-                'contact_id' => $input['customer_id'],
-                'final_total' => $final_total,
-                'created_by' => $user_id,
-                'status' => 'final',
-                'payment_status' => 'due',
-                'additional_notes' => '',
-                'transaction_date' => \Carbon::now(),
-                'customer_group_id' => $customer->customer_group_id,
-                'tax_rate_id' => null,
-                'sale_note' => null,
-                'commission_agent' => null,
-                'order_addresses' => json_encode($input['addresses']),
-                'products' => $sell_lines,
-                'is_created_from_api' => 1,
-                'discount_type' => 'fixed',
-                'discount_amount' => 0,
-            ];
-
-            $invoice_total = [
-                'total_before_tax' => $final_total,
-                'tax' => 0,
-            ];
-
-            DB::beginTransaction();
-
-            $transaction = $this->transactionUtil->createSellTransaction($business_id, $order_data, $invoice_total, $user_id, false);
-
-            //Create sell lines
-            $this->transactionUtil->createOrUpdateSellLines($transaction, $order_data['products'], $order_data['location_id'], false, null, [], false);
-
-            //See the note on the main create() path above — inert unless a business
-            //has opted into Phase 3's GL.
-            event(new \App\Events\SellCreatedOrModified($transaction));
-
-            //update product stock
-            foreach ($order_data['products'] as $product) {
-                if ($product['enable_stock']) {
-                    $this->productUtil->decreaseProductQuantity(
-                        $product['product_id'],
-                        $product['variation_id'],
-                        $order_data['location_id'],
-                        $product['quantity']
-                    );
-                }
-            }
-
-            $this->transactionUtil->mapPurchaseSell($business_data, $transaction->sell_lines, 'purchase');
-            //Auto send notification
-            $this->notificationUtil->autoSendNotification($business_id, 'new_sale', $transaction, $transaction->contact);
-
-            DB::commit();
-
-            $receipt = $this->receiptContent($business_id, $transaction->location_id, $transaction->id);
-
-            $output = [
-                'success' => 1,
-                'transaction' => $transaction,
-                'receipt' => $receipt,
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-            $msg = trans('messages.something_went_wrong');
-
-            if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
-                $msg = $e->getMessage();
-            }
-
-            if (get_class($e) == \App\Exceptions\AdvanceBalanceNotAvailable::class) {
-                $msg = $e->getMessage();
-            }
-
-            $output = ['success' => 0,
-                'error_messages' => [$msg],
-            ];
-        }
-
-        return $this->respond($output);
     }
 
     private function getVariationsDetails($business_id, $location_id, $variation_ids)

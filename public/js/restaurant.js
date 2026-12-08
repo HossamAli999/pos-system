@@ -48,10 +48,6 @@ function getLocationTables(location_id) {
             dataType: 'html',
             success: function(result) {
                 $('span#restaurant_module_span').html(result);
-                //REPAIR MODULE:set technician from repair module
-                if ($("#repair_technician").length) {
-                    $("select#res_waiter_id").val($("#repair_technician").val()).change();
-                }
             },
         });
     }

@@ -203,31 +203,6 @@ class SellReturnController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    // public function create()
-    // {
-    //     if (!auth()->user()->can('sell.create')) {
-    //         abort(403, 'Unauthorized action.');
-    //     }
-
-    //     $business_id = request()->session()->get('user.business_id');
-
-    //     //Check if subscribed or not
-    //     if (!$this->moduleUtil->isSubscribed($business_id)) {
-    //         return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\SellReturnController::class, 'index']));
-    //     }
-
-    //     $business_locations = BusinessLocation::forDropdown($business_id);
-    //     //$walk_in_customer = $this->contactUtil->getWalkInCustomer($business_id);
-
-    //     return view('sell_return.create')
-    //         ->with(compact('business_locations'));
-    // }
-
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function add($id)
     {
         if (! auth()->user()->can('access_sell_return') && ! auth()->user()->can('access_own_sell_return')) {
@@ -235,10 +210,6 @@ class SellReturnController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-        //Check if subscribed or not
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse();
-        }
 
         $sell = Transaction::where('business_id', $business_id)
                             ->with(['sell_lines', 'location', 'return_parent', 'contact', 'tax', 'sell_lines.sub_unit', 'sell_lines.product', 'sell_lines.product.unit'])
@@ -274,11 +245,6 @@ class SellReturnController extends Controller
 
             if (! empty($input['products'])) {
                 $business_id = $request->session()->get('user.business_id');
-
-                //Check if subscribed or not
-                if (! $this->moduleUtil->isSubscribed($business_id)) {
-                    return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\SellReturnController::class, 'index']));
-                }
 
                 $user_id = $request->session()->get('user.id');
 

@@ -66,8 +66,6 @@ class ProductController extends Controller
         }
         $business_id = request()->session()->get('user.business_id');
         $selling_price_group_count = SellingPriceGroup::countSellingPriceGroups($business_id);
-        $is_woocommerce = $this->moduleUtil->isModuleInstalled('Woocommerce');
-
         if (request()->ajax()) {
             //Filter by location
             $location_id = request()->get('location_id', null);
@@ -136,11 +134,6 @@ class ProductController extends Controller
                 DB::raw('MIN(v.dpp_inc_tax) as min_purchase_price')
                 );
 
-            //if woocomerce enabled add field to query
-            if ($is_woocommerce) {
-                $products->addSelect('woocommerce_disable_sync');
-            }
-
             $products->groupBy('products.id');
 
             $type = request()->get('type', null);
@@ -178,15 +171,6 @@ class ProductController extends Controller
             $not_for_selling = request()->get('not_for_selling', null);
             if ($not_for_selling == 'true') {
                 $products->ProductNotForSales();
-            }
-
-            $woocommerce_enabled = request()->get('woocommerce_enabled', 0);
-            if ($woocommerce_enabled == 1) {
-                $products->where('products.woocommerce_disable_sync', 0);
-            }
-
-            if (! empty(request()->get('repair_model_id'))) {
-                $products->where('products.repair_model_id', request()->get('repair_model_id'));
             }
 
             return Datatables::of($products)
@@ -255,15 +239,11 @@ class ProductController extends Controller
                         return $html;
                     }
                 )
-                ->editColumn('product', function ($row) use ($is_woocommerce) {
+                ->editColumn('product', function ($row) {
                     $product = $row->is_inactive == 1 ? $row->product.' <span class="label bg-gray">'.__('lang_v1.inactive').'</span>' : $row->product;
 
                     $product = $row->not_for_selling == 1 ? $product.' <span class="label bg-gray">'.__('lang_v1.not_for_selling').
                         '</span>' : $product;
-
-                    if ($is_woocommerce && ! $row->woocommerce_disable_sync) {
-                        $product = $product.'<br><i class="fab fa-wordpress"></i>';
-                    }
 
                     return $product;
                 })
@@ -329,12 +309,6 @@ class ProductController extends Controller
         $business_locations = BusinessLocation::forDropdown($business_id);
         $business_locations->prepend(__('lang_v1.none'), 'none');
 
-        if ($this->moduleUtil->isModuleInstalled('Manufacturing') && (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'manufacturing_module'))) {
-            $show_manufacturing_data = true;
-        } else {
-            $show_manufacturing_data = false;
-        }
-
         //list product screen filter from module
         $pos_module_data = $this->moduleUtil->getModuleData('get_filters_for_list_product_screen');
 
@@ -348,9 +322,7 @@ class ProductController extends Controller
                 'units',
                 'taxes',
                 'business_locations',
-                'show_manufacturing_data',
                 'pos_module_data',
-                'is_woocommerce',
                 'is_admin'
             ));
     }
@@ -367,13 +339,6 @@ class ProductController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-
-        //Check if subscribed or not, then check for products quota
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse();
-        } elseif (! $this->moduleUtil->isQuotaAvailable('products', $business_id)) {
-            return $this->moduleUtil->quotaExpiredResponse('products', $business_id, action([\App\Http\Controllers\ProductController::class, 'index']));
-        }
 
         $categories = Category::forDropdown($business_id, 'product');
 
@@ -797,10 +762,6 @@ class ProductController extends Controller
                 }
 
                 $product->image = $file_name;
-                //If product image is updated update woocommerce media id
-                if (! empty($product->woocommerce_media_id)) {
-                    $product->woocommerce_media_id = null;
-                }
             }
 
             $product->save();
@@ -1000,16 +961,10 @@ class ProductController extends Controller
                                 ->with('variations')
                                 ->first();
 
-                //Check if product is added as an ingredient of any recipe
-                if ($this->moduleUtil->isModuleInstalled('Manufacturing')) {
-                    $variation_ids = $product->variations->pluck('id');
-
-                    $exists_as_ingredient = \Modules\Manufacturing\Entities\MfgRecipeIngredient::whereIn('variation_id', $variation_ids)
-                        ->exists();
-                    if ($exists_as_ingredient) {
-                        $can_be_deleted = false;
-                        $error_msg = __('manufacturing::lang.added_as_ingredient');
-                    }
+                //A raw material of a bill of materials can't be deleted: the BOM would silently lose it
+                if (! empty($product) && $this->isUsedAsRawMaterial($product->id)) {
+                    $can_be_deleted = false;
+                    $error_msg = __('manufacturing.used_as_raw_material');
                 }
 
                 if ($can_be_deleted) {
@@ -1645,20 +1600,11 @@ class ProductController extends Controller
                                     ->get();
                 $deletable_products = [];
 
-                $is_mfg_installed = $this->moduleUtil->isModuleInstalled('Manufacturing');
-
                 DB::beginTransaction();
 
                 foreach ($products as $product) {
-                    $can_be_deleted = true;
-                    //Check if product is added as an ingredient of any recipe
-                    if ($is_mfg_installed) {
-                        $variation_ids = $product->variations->pluck('id');
-
-                        $exists_as_ingredient = \Modules\Manufacturing\Entities\MfgRecipeIngredient::whereIn('variation_id', $variation_ids)
-                            ->exists();
-                        $can_be_deleted = ! $exists_as_ingredient;
-                    }
+                    //Keep raw materials of a bill of materials
+                    $can_be_deleted = ! $this->isUsedAsRawMaterial($product->id);
 
                     //Delete if no purchase found
                     if (empty($product->purchase_lines->toArray()) && $can_be_deleted) {
@@ -1936,102 +1882,6 @@ class ProductController extends Controller
 
             return $output;
         }
-    }
-
-    public function getProductsApi($id = null)
-    {
-        try {
-            $api_token = request()->header('API-TOKEN');
-            $filter_string = request()->header('FILTERS');
-            $order_by = request()->header('ORDER-BY');
-
-            parse_str($filter_string, $filters);
-
-            $api_settings = $this->moduleUtil->getApiSettings($api_token);
-
-            $limit = ! empty(request()->input('limit')) ? request()->input('limit') : 10;
-
-            $location_id = $api_settings->location_id;
-
-            $query = Product::where('business_id', $api_settings->business_id)
-                            ->active()
-                            ->with(['brand', 'unit', 'category', 'sub_category',
-                                'product_variations', 'product_variations.variations', 'product_variations.variations.media',
-                                'product_variations.variations.variation_location_details' => function ($q) use ($location_id) {
-                                    $q->where('location_id', $location_id);
-                                }, ]);
-
-            if (! empty($filters['categories'])) {
-                $query->whereIn('category_id', $filters['categories']);
-            }
-
-            if (! empty($filters['brands'])) {
-                $query->whereIn('brand_id', $filters['brands']);
-            }
-
-            if (! empty($filters['category'])) {
-                $query->where('category_id', $filters['category']);
-            }
-
-            if (! empty($filters['sub_category'])) {
-                $query->where('sub_category_id', $filters['sub_category']);
-            }
-
-            if ($order_by == 'name') {
-                $query->orderBy('name', 'asc');
-            } elseif ($order_by == 'date') {
-                $query->orderBy('created_at', 'desc');
-            }
-
-            if (empty($id)) {
-                $products = $query->paginate($limit);
-            } else {
-                $products = $query->find($id);
-            }
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            return $this->respondWentWrong($e);
-        }
-
-        return $this->respond($products);
-    }
-
-    public function getVariationsApi()
-    {
-        try {
-            $api_token = request()->header('API-TOKEN');
-            $variations_string = request()->header('VARIATIONS');
-
-            if (is_numeric($variations_string)) {
-                $variation_ids = intval($variations_string);
-            } else {
-                parse_str($variations_string, $variation_ids);
-            }
-
-            $api_settings = $this->moduleUtil->getApiSettings($api_token);
-            $location_id = $api_settings->location_id;
-            $business_id = $api_settings->business_id;
-
-            $query = Variation::with([
-                'product_variation',
-                'product' => function ($q) use ($business_id) {
-                    $q->where('business_id', $business_id);
-                },
-                'product.unit',
-                'variation_location_details' => function ($q) use ($location_id) {
-                    $q->where('location_id', $location_id);
-                },
-            ]);
-
-            $variations = is_array($variation_ids) ? $query->whereIn('id', $variation_ids)->get() : $query->where('id', $variation_ids)->first();
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            return $this->respondWentWrong($e);
-        }
-
-        return $this->respond($variations);
     }
 
     /**
@@ -2349,42 +2199,11 @@ class ProductController extends Controller
     }
 
     /**
-     * Toggle WooComerce sync
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * Whether the product is a raw material in any bill of materials.
      */
-    public function toggleWooCommerceSync(Request $request)
+    private function isUsedAsRawMaterial($product_id)
     {
-        try {
-            $selected_products = $request->input('woocommerce_products_sync');
-            $woocommerce_disable_sync = $request->input('woocommerce_disable_sync');
-
-            $business_id = $request->session()->get('user.business_id');
-            $product_ids = explode(',', $selected_products);
-
-            DB::beginTransaction();
-            if ($this->moduleUtil->isModuleInstalled('Woocommerce')) {
-                Product::where('business_id', $business_id)
-                        ->whereIn('id', $product_ids)
-                        ->update(['woocommerce_disable_sync' => $woocommerce_disable_sync]);
-            }
-            DB::commit();
-            $output = [
-                'success' => 1,
-                'msg' => __('lang_v1.success'),
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = [
-                'success' => 0,
-                'msg' => __('messages.something_went_wrong'),
-            ];
-        }
-
-        return $output;
+        return \App\BomItem::where('raw_material_product_id', $product_id)->exists();
     }
 
     /**

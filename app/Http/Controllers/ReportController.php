@@ -334,18 +334,11 @@ class ReportController extends Controller
                 break;
             }
         }
-        if ($this->moduleUtil->isModuleInstalled('Manufacturing') && (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'manufacturing_module'))) {
-            $show_manufacturing_data = 1;
-        } else {
-            $show_manufacturing_data = 0;
-        }
         if ($request->ajax()) {
             $filters = request()->only(['location_id', 'category_id', 'sub_category_id', 'brand_id', 'unit_id', 'tax_id', 'type',
-                'only_mfg_products', 'active_state',  'not_for_selling', 'repair_model_id', 'product_id', 'active_state', ]);
+                'active_state', 'not_for_selling', 'product_id', ]);
 
             $filters['not_for_selling'] = isset($filters['not_for_selling']) && $filters['not_for_selling'] == 'true' ? 1 : 0;
-
-            $filters['show_manufacturing_data'] = $show_manufacturing_data;
 
             //Return the details in ajax call
             $for = request()->input('for') == 'view_product' ? 'view_product' : 'datatables';
@@ -459,18 +452,6 @@ class ReportController extends Controller
                 'total_adjusted', 'stock', 'stock_price', 'stock_value_by_sale_price',
                 'potential_profit', 'action', ];
 
-            if ($show_manufacturing_data) {
-                $datatable->editColumn('total_mfg_stock', function ($row) {
-                    $total_mfg_stock = 0;
-                    if ($row->total_mfg_stock) {
-                        $total_mfg_stock = (float) $row->total_mfg_stock;
-                    }
-
-                    return '<span data-is_quantity="true" class="total_mfg_stock"  data-orig-value="'.$total_mfg_stock.'" data-unit="'.$row->unit.'" >'.$this->transactionUtil->num_f($total_mfg_stock, false, null, true).'</span> '.$row->unit;
-                });
-                $raw_columns[] = 'total_mfg_stock';
-            }
-
             return $datatable->rawColumns($raw_columns)->make(true);
         }
 
@@ -481,7 +462,7 @@ class ReportController extends Controller
         $business_locations = BusinessLocation::forDropdown($business_id, true);
 
         return view('report.stock_report')
-            ->with(compact('categories', 'brands', 'units', 'business_locations', 'show_manufacturing_data'));
+            ->with(compact('categories', 'brands', 'units', 'business_locations'));
     }
 
     /**
@@ -1339,10 +1320,6 @@ class ReportController extends Controller
                 $query->whereDate('exp_date', '<=', $request->input('exp_date_filter'));
             }
 
-            $only_mfg_products = request()->get('only_mfg_products', 0);
-            if (! empty($only_mfg_products)) {
-                $query->where('t.type', 'production_purchase');
-            }
 
             $report = $query->select(
                 'p.name as product',
@@ -2116,10 +2093,6 @@ class ReportController extends Controller
                 $query->where('products.unit_id', $request->input('unit_id'));
             }
 
-            $only_mfg_products = request()->get('only_mfg_products', 0);
-            if (! empty($only_mfg_products)) {
-                $query->where('t.type', 'production_purchase');
-            }
 
             $products = $query->select(
                 'products.name as product',
@@ -3227,10 +3200,6 @@ class ReportController extends Controller
                 $query->where('purchase.location_id', $location_id);
             }
 
-            $only_mfg_products = request()->get('only_mfg_products', 0);
-            if (! empty($only_mfg_products)) {
-                $query->where('purchase.type', 'production_purchase');
-            }
 
             return Datatables::of($query)
                 ->editColumn('product_name', function ($row) {

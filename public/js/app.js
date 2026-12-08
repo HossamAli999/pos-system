@@ -1882,9 +1882,6 @@ $(document).ready(function() {
                             if (typeof sell_table !== 'undefined') {
                                 sell_table.ajax.reload();
                             }
-                            if (typeof pending_repair_table !== 'undefined') {
-                                pending_repair_table.ajax.reload();
-                            }
                             //Displays list of recent transactions
                             if (typeof get_recent_transactions !== 'undefined') {
                                 get_recent_transactions('final', $('div#tab_final'));

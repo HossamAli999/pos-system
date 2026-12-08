@@ -122,59 +122,6 @@
 				</div>
 			@endif
 
-			@if(!empty($receipt_details->brand_label) || !empty($receipt_details->repair_brand))
-				<div class="textbox-info">
-					<p class="f-left"><strong>{{$receipt_details->brand_label}}</strong></p>
-				
-					<p class="f-right">{{$receipt_details->repair_brand}}</p>
-				</div>
-			@endif
-
-			@if(!empty($receipt_details->device_label) || !empty($receipt_details->repair_device))
-				<div class="textbox-info">
-					<p class="f-left"><strong>{{$receipt_details->device_label}}</strong></p>
-				
-					<p class="f-right">{{$receipt_details->repair_device}}</p>
-				</div>
-			@endif
-			
-			@if(!empty($receipt_details->model_no_label) || !empty($receipt_details->repair_model_no))
-				<div class="textbox-info">
-					<p class="f-left"><strong>{{$receipt_details->model_no_label}}</strong></p>
-				
-					<p class="f-right">{{$receipt_details->repair_model_no}}</p>
-				</div>
-			@endif
-			
-			@if(!empty($receipt_details->serial_no_label) || !empty($receipt_details->repair_serial_no))
-				<div class="textbox-info">
-					<p class="f-left"><strong>{{$receipt_details->serial_no_label}}</strong></p>
-				
-					<p class="f-right">{{$receipt_details->repair_serial_no}}</p>
-				</div>
-			@endif
-
-			@if(!empty($receipt_details->repair_status_label) || !empty($receipt_details->repair_status))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
-						{!! $receipt_details->repair_status_label !!}
-					</strong></p>
-					<p class="f-right">
-						{{$receipt_details->repair_status}}
-					</p>
-				</div>
-        	@endif
-
-        	@if(!empty($receipt_details->repair_warranty_label) || !empty($receipt_details->repair_warranty))
-	        	<div class="textbox-info">
-	        		<p class="f-left"><strong>
-	        			{!! $receipt_details->repair_warranty_label !!}
-	        		</strong></p>
-	        		<p class="f-right">
-	        			{{$receipt_details->repair_warranty}}
-	        		</p>
-	        	</div>
-        	@endif
 
         	<!-- Waiter info -->
 			@if(!empty($receipt_details->service_staff_label) || !empty($receipt_details->service_staff))

@@ -136,11 +136,6 @@ class StockAdjustmentController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        //Check if subscribed or not
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\StockAdjustmentController::class, 'index']));
-        }
-
         $business_locations = BusinessLocation::forDropdown($business_id);
 
         return view('stock_adjustment.create')
@@ -164,11 +159,6 @@ class StockAdjustmentController extends Controller
 
             $input_data = $request->only(['location_id', 'transaction_date', 'adjustment_type', 'additional_notes', 'total_amount_recovered', 'final_total', 'ref_no']);
             $business_id = $request->session()->get('user.business_id');
-
-            //Check if subscribed or not
-            if (! $this->moduleUtil->isSubscribed($business_id)) {
-                return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\StockAdjustmentController::class, 'index']));
-            }
 
             $user_id = $request->session()->get('user.id');
 
@@ -344,7 +334,6 @@ class StockAdjustmentController extends Controller
                 $stock_adjustment->delete();
 
                 event( new StockAdjustmentCreatedOrModified($stock_adjustment, 'deleted'));
-
 
                 //Remove Mapping between stock adjustment & purchase.
 

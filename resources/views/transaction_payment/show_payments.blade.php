@@ -72,7 +72,7 @@
             @elseif($transaction->type == 'payroll')
                 <div class="row invoice-info">
                     <div class="col-sm-4 invoice-col">
-                        @lang('essentials::lang.payroll_for'):
+                        @lang('hr.payroll_for'):
                         <address>
                             <strong>{{ $transaction->transaction_for->user_full_name }}</strong>
                             @if(!empty($transaction->transaction_for->address))
@@ -94,7 +94,7 @@
                         @php
                             $transaction_date = \Carbon::parse($transaction->transaction_date);
                         @endphp
-                        <b>@lang( 'essentials::lang.month_year' ):</b> {{ $transaction_date->format('F') }} {{ $transaction_date->format('Y') }}<br/>
+                        <b>@lang( 'hr.month_year' ):</b> {{ $transaction_date->format('F') }} {{ $transaction_date->format('Y') }}<br/>
                         <b>@lang('purchase.payment_status'):</b> {{ __('lang_v1.' . $transaction->payment_status) }}<br>
                     </div>
                 </div>

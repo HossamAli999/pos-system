@@ -38,6 +38,9 @@ class Kernel extends HttpKernel
         ],
 
         'api' => [
+            // First, so auth failures render as 401 JSON instead of a login redirect
+            // (Laravel's middleware priority moves auth ahead of route-level middleware).
+            \App\Http\Middleware\ForceJsonResponse::class,
             'throttle:api',
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ],

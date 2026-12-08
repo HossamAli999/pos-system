@@ -19,6 +19,7 @@ class EventServiceProvider extends ServiceProvider
         \App\Events\TransactionPaymentAdded::class => [
             \App\Listeners\AddAccountTransaction::class,
             \App\Listeners\PostJournalForPayment::class,
+            \App\Listeners\DispatchWebhooks::class,
         ],
 
         \App\Events\TransactionPaymentUpdated::class => [
@@ -31,10 +32,12 @@ class EventServiceProvider extends ServiceProvider
 
         \App\Events\SellCreatedOrModified::class => [
             \App\Listeners\PostJournalForSell::class,
+            \App\Listeners\DispatchWebhooks::class,
         ],
 
         \App\Events\PurchaseCreatedOrModified::class => [
             \App\Listeners\PostJournalForPurchase::class,
+            \App\Listeners\DispatchWebhooks::class,
         ],
 
         \App\Events\ExpenseCreatedOrModified::class => [

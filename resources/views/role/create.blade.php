@@ -1806,6 +1806,77 @@
           </div>
         </div>
 
+        <div class="row check_group">
+          <div class="col-md-3">
+            <h4>@lang('currency.exchange_rates')</h4>
+          </div>
+          <div class="col-md-9">
+            <div class="col-md-4">
+              <div class="checkbox">
+                <label>
+                  {!! Form::checkbox('permissions[]', 'currency_rate.manage', false,
+                  [ 'class' => 'input-icheck']); !!} currency_rate.manage
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row check_group">
+          <div class="col-md-3">
+            <h4>@lang('document.document_library')</h4>
+          </div>
+          <div class="col-md-9">
+            @foreach(['document.view', 'document.upload', 'document.manage'] as $document_permission)
+              <div class="col-md-4">
+                <div class="checkbox">
+                  <label>
+                    {!! Form::checkbox('permissions[]', $document_permission, false,
+                    [ 'class' => 'input-icheck']); !!} {{ $document_permission }}
+                  </label>
+                </div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+
+        <div class="row check_group">
+          <div class="col-md-3">
+            <h4>@lang('api_token.integrations')</h4>
+          </div>
+          <div class="col-md-9">
+            @foreach(['api_token.manage', 'webhook.manage'] as $integration_permission)
+              <div class="col-md-4">
+                <div class="checkbox">
+                  <label>
+                    {!! Form::checkbox('permissions[]', $integration_permission, false,
+                    [ 'class' => 'input-icheck']); !!} {{ $integration_permission }}
+                  </label>
+                </div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+
+        <div class="row check_group">
+          <div class="col-md-3">
+            <h4>@lang('report_builder.report_builder')</h4>
+          </div>
+          <div class="col-md-9">
+            @foreach(['report_builder.view', 'report_builder.manage'] as $report_builder_permission)
+              <div class="col-md-4">
+                <div class="checkbox">
+                  <label>
+                    {!! Form::checkbox('permissions[]', $report_builder_permission, false,
+                    [ 'class' => 'input-icheck']); !!} {{ $report_builder_permission }}
+                  </label>
+                </div>
+              </div>
+            @endforeach
+            <div class="col-md-12"><p class="help-block">@lang('report_builder.permission_help')</p></div>
+          </div>
+        </div>
+
         @include('role.partials.module_permissions')
         <div class="row">
         <div class="col-md-12 text-center">

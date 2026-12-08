@@ -903,6 +903,13 @@ $(document).ready(function() {
             );
         });
 
+        $('input#sell_in_diff_currency').on('ifChecked', function(event) {
+            $('div#settings_sell_currency_div, div#settings_sell_exchange_div').removeClass('hide');
+        });
+        $('input#sell_in_diff_currency').on('ifUnchecked', function(event) {
+            $('div#settings_sell_currency_div, div#settings_sell_exchange_div').addClass('hide');
+        });
+
         //Product expiry
         $('input#enable_product_expiry').change(function() {
             if ($(this).is(':checked')) {

@@ -20,7 +20,7 @@
                 <span class="input-group-addon">
                     <i class="fas fa-money-bill-alt"></i>
                 </span>
-                {!! Form::select('purchase_currency_id', $currencies, $business->purchase_currency_id, ['class' => 'form-control select2', 'placeholder' => __('business.currency'), 'required', 'style' => 'width:100% !important']); !!}
+                {!! Form::select('purchase_currency_id', $currencies, $business->purchase_currency_id, ['class' => 'form-control select2', 'placeholder' => __('business.currency'), 'style' => 'width:100% !important']); !!}
             </div>
         </div>
     </div>
@@ -32,11 +32,35 @@
                 <span class="input-group-addon">
                     <i class="fa fa-info"></i>
                 </span>
-                {!! Form::number('p_exchange_rate', $business->p_exchange_rate, ['class' => 'form-control', 'placeholder' => __('business.p_exchange_rate'), 'required', 'step' => '0.001']); !!}
+                {!! Form::number('p_exchange_rate', $business->p_exchange_rate, ['class' => 'form-control', 'placeholder' => __('business.p_exchange_rate'), 'step' => '0.001']); !!}
             </div>
         </div>
     </div>
     @endif
+    <div class="clearfix"></div>
+    <div class="col-sm-4">
+        <div class="form-group">
+            <div class="checkbox">
+                <label>
+                {!! Form::checkbox('sell_in_diff_currency', 1, $business->sell_in_diff_currency,
+                [ 'class' => 'input-icheck', 'id' => 'sell_in_diff_currency']); !!} {{ __('currency.allow_sell_different_currency') }}
+                </label>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4 @if($business->sell_in_diff_currency != 1) hide @endif" id="settings_sell_currency_div">
+        <div class="form-group">
+            {!! Form::label('sell_currency_id', __('currency.sell_currency') . ':') !!}
+            {!! Form::select('sell_currency_id', $currencies, $business->sell_currency_id, ['class' => 'form-control select2', 'placeholder' => __('business.currency'), 'style' => 'width:100% !important']); !!}
+        </div>
+    </div>
+    <div class="col-sm-4 @if($business->sell_in_diff_currency != 1) hide @endif" id="settings_sell_exchange_div">
+        <div class="form-group">
+            {!! Form::label('s_exchange_rate', __('currency.s_exchange_rate') . ':') !!}
+            {!! Form::number('s_exchange_rate', $business->s_exchange_rate, ['class' => 'form-control', 'step' => '0.000001']); !!}
+            <p class="help-block">@lang('currency.s_exchange_rate_help')</p>
+        </div>
+    </div>
     <div class="clearfix"></div>
     <div class="col-sm-6">
         <div class="form-group">

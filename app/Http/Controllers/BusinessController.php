@@ -397,14 +397,25 @@ class BusinessController extends Controller
             $business_details['stock_expiry_alert_days'] = ! empty($request->input('stock_expiry_alert_days')) ? $request->input('stock_expiry_alert_days') : 30;
 
             //Check for Purchase currency
-            if (! empty($request->input('purchase_in_diff_currency')) && $request->input('purchase_in_diff_currency') == 1) {
+            if (! empty($request->input('purchase_in_diff_currency')) && $request->input('purchase_in_diff_currency') == 1
+                && ! empty($request->input('purchase_currency_id'))) {
                 $business_details['purchase_in_diff_currency'] = 1;
                 $business_details['purchase_currency_id'] = $request->input('purchase_currency_id');
-                $business_details['p_exchange_rate'] = $request->input('p_exchange_rate');
+                $business_details['p_exchange_rate'] = ! empty($request->input('p_exchange_rate')) ? $request->input('p_exchange_rate') : 1;
             } else {
                 $business_details['purchase_in_diff_currency'] = 0;
                 $business_details['purchase_currency_id'] = null;
                 $business_details['p_exchange_rate'] = 1;
+            }
+
+            if (! empty($request->input('sell_in_diff_currency')) && ! empty($request->input('sell_currency_id'))) {
+                $business_details['sell_in_diff_currency'] = 1;
+                $business_details['sell_currency_id'] = $request->input('sell_currency_id');
+                $business_details['s_exchange_rate'] = ! empty($request->input('s_exchange_rate')) ? $request->input('s_exchange_rate') : 1;
+            } else {
+                $business_details['sell_in_diff_currency'] = 0;
+                $business_details['sell_currency_id'] = null;
+                $business_details['s_exchange_rate'] = 1;
             }
 
             //upload logo

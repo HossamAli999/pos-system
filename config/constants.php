@@ -33,9 +33,12 @@ return [
     'document_size_limit' => '5000000', //in Bytes,
     'image_size_limit' => '5000000', //in Bytes
 
-    'asset_version' => 536,
+    'asset_version' => 537,
 
-    'disable_purchase_in_other_currency' => true,
+    'disable_purchase_in_other_currency' => false,
+
+    //Allow webhooks to target private/loopback addresses (local development only; keep false in production).
+    'webhook_allow_private_targets' => env('WEBHOOK_ALLOW_PRIVATE_TARGETS', false),
 
     'iraqi_selling_price_adjustment' => false,
 

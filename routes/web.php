@@ -17,10 +17,12 @@ use App\Http\Controllers\BarcodeController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\BusinessLocationController;
+use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\CashRegisterController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CombinedPurchaseReturnController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CurrencyExchangeRateController;
 use App\Http\Controllers\Crm\ActivityController as CrmActivityController;
 use App\Http\Controllers\Crm\LeadController;
 use App\Http\Controllers\Crm\LeadSourceController;
@@ -30,6 +32,7 @@ use App\Http\Controllers\CustomerGroupController;
 use App\Http\Controllers\DashboardConfiguratorController;
 use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\DocumentAndNoteController;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FixedAssets\FixedAssetCategoryController;
@@ -66,6 +69,7 @@ use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\PurchaseRequisitionController;
 use App\Http\Controllers\PurchaseReturnController;
+use App\Http\Controllers\ReportBuilderController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\Restaurant;
 use App\Http\Controllers\RoleController;
@@ -87,6 +91,7 @@ use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VariationTemplateController;
 use App\Http\Controllers\WarrantyController;
+use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -229,6 +234,30 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('lines/{line_id}/manual-match', [BankReconciliationController::class, 'manualMatch'])->name('bank-reconciliation.lines.manual-match');
         Route::post('lines/{line_id}/ignore', [BankReconciliationController::class, 'ignoreLine'])->name('bank-reconciliation.lines.ignore');
     });
+
+    Route::resource('currency-rates', CurrencyExchangeRateController::class)->only(['index', 'store', 'destroy']);
+
+    Route::group(['prefix' => 'document-library'], function () {
+        Route::get('/', [DocumentController::class, 'index'])->name('document-library.index');
+        Route::post('folders', [DocumentController::class, 'storeFolder'])->name('document-library.folders.store');
+        Route::delete('folders/{folder_id}', [DocumentController::class, 'destroyFolder'])->name('document-library.folders.destroy');
+        Route::get('folders/{folder_id}/permissions', [DocumentController::class, 'editFolderPermissions'])->name('document-library.folders.permissions');
+        Route::post('folders/{folder_id}/permissions', [DocumentController::class, 'updateFolderPermissions'])->name('document-library.folders.permissions.update');
+        Route::post('documents', [DocumentController::class, 'store'])->name('document-library.documents.store');
+        Route::get('documents/{id}', [DocumentController::class, 'show'])->name('document-library.documents.show');
+        Route::post('documents/{id}/versions', [DocumentController::class, 'addVersion'])->name('document-library.documents.versions.store');
+        Route::delete('documents/{id}', [DocumentController::class, 'destroy'])->name('document-library.documents.destroy');
+        Route::get('versions/{version_id}/download', [DocumentController::class, 'download'])->name('document-library.versions.download');
+    });
+
+    Route::resource('api-tokens', ApiTokenController::class)->only(['index', 'store', 'destroy']);
+    Route::post('webhooks/{id}/test', [WebhookController::class, 'test'])->name('webhooks.test');
+    Route::post('webhooks/deliveries/{delivery_id}/resend', [WebhookController::class, 'resend'])->name('webhooks.deliveries.resend');
+    Route::resource('webhooks', WebhookController::class);
+
+    Route::post('report-builder/run', [ReportBuilderController::class, 'run'])->name('report-builder.run');
+    Route::get('report-builder/{id}/export', [ReportBuilderController::class, 'export'])->name('report-builder.export');
+    Route::resource('report-builder', ReportBuilderController::class);
 
     Route::group(['prefix' => 'manufacturing'], function () {
         Route::resource('boms', ManufacturingController::class)->except(['show']);

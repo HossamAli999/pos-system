@@ -16,3 +16,19 @@ use Illuminate\Http\Request;
 Route::middleware('auth:api')->get('/user', function (Request $request) {
     return $request->user();
 });
+
+// Authenticate with a personal access token (Bearer) created under Settings → API tokens.
+// The token acts as its user: same business, permissions and permitted locations.
+Route::prefix('v1')
+    ->middleware(['auth:api', 'CheckUserLogin'])
+    ->group(function () {
+        Route::get('products', [\App\Http\Controllers\Api\V1\ProductController::class, 'index']);
+        Route::get('products/{id}', [\App\Http\Controllers\Api\V1\ProductController::class, 'show']);
+
+        Route::get('contacts', [\App\Http\Controllers\Api\V1\ContactController::class, 'index']);
+        Route::post('contacts', [\App\Http\Controllers\Api\V1\ContactController::class, 'store']);
+        Route::get('contacts/{id}', [\App\Http\Controllers\Api\V1\ContactController::class, 'show']);
+
+        Route::get('sells', [\App\Http\Controllers\Api\V1\SellController::class, 'index']);
+        Route::get('sells/{id}', [\App\Http\Controllers\Api\V1\SellController::class, 'show']);
+    });

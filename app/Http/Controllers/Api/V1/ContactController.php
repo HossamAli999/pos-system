@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Contact;
+use App\Utils\ContactUtil;
+use Illuminate\Http\Request;
+
+class ContactController extends ApiController
+{
+    protected $contactUtil;
+
+    public function __construct(ContactUtil $contactUtil)
+    {
+        $this->contactUtil = $contactUtil;
+    }
+
+    public function index(Request $request)
+    {
+        $types = $this->viewableTypes();
+        if (empty($types)) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $query = Contact::where('business_id', $this->businessId())
+            ->whereIn('type', $types)
+            ->orderBy('id', 'desc');
+
+        if (in_array($request->input('type'), ['customer', 'supplier'])) {
+            $query->whereIn('type', [$request->input('type'), 'both']);
+        }
+
+        if (! empty($request->input('search'))) {
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('supplier_business_name', 'like', "%{$search}%")
+                    ->orWhere('mobile', 'like', "%{$search}%")
+                    ->orWhere('contact_id', 'like', "%{$search}%");
+            });
+        }
+
+        return $this->paginated($query->paginate($this->perPage()), function ($c) {
+            return $this->formatContact($c);
+        });
+    }
+
+    public function show($id)
+    {
+        $contact = Contact::where('business_id', $this->businessId())
+            ->whereIn('type', $this->viewableTypes())
+            ->findOrFail($id);
+
+        return response()->json(['data' => $this->formatContact($contact)]);
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'type' => 'required|in:customer,supplier,both',
+            'name' => 'required_without:supplier_business_name|max:191',
+            'mobile' => 'required|max:191',
+            'email' => 'nullable|email|max:191',
+        ]);
+
+        $type = $request->input('type');
+        $needed = $type == 'both' ? ['customer.create', 'supplier.create'] : [$type.'.create'];
+        foreach ($needed as $permission) {
+            if (! auth()->user()->can($permission)) {
+                abort(403, 'Unauthorized action.');
+            }
+        }
+
+        $input = $request->only(['type', 'name', 'supplier_business_name', 'mobile', 'email', 'tax_number',
+            'city', 'state', 'country', 'address_line_1', 'zip_code', 'contact_id', ]);
+        $input['business_id'] = $this->businessId();
+        $input['created_by'] = auth()->user()->id;
+
+        $result = $this->contactUtil->createNewContact($input);
+        if (empty($result['success'])) {
+            return response()->json(['message' => $result['msg'] ?? __('messages.something_went_wrong')], 422);
+        }
+
+        return response()->json(['data' => $this->formatContact($result['data']->fresh())], 201);
+    }
+
+    protected function viewableTypes()
+    {
+        $types = [];
+        if (auth()->user()->can('customer.view')) {
+            $types[] = 'customer';
+        }
+        if (auth()->user()->can('supplier.view')) {
+            $types[] = 'supplier';
+        }
+        if (count($types) == 2) {
+            $types[] = 'both';
+        }
+
+        return $types;
+    }
+
+    protected function formatContact($c)
+    {
+        return [
+            'id' => $c->id,
+            'type' => $c->type,
+            'contact_id' => $c->contact_id,
+            'name' => $c->name,
+            'supplier_business_name' => $c->supplier_business_name,
+            'mobile' => $c->mobile,
+            'email' => $c->email,
+            'tax_number' => $c->tax_number,
+            'city' => $c->city,
+            'state' => $c->state,
+            'country' => $c->country,
+            'address_line_1' => $c->address_line_1,
+            'zip_code' => $c->zip_code,
+            'balance' => (float) $c->balance,
+            'created_at' => (string) $c->created_at,
+        ];
+    }
+}

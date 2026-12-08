@@ -734,6 +734,13 @@ class AdminSidebarMenu
                                 ['icon' => 'fa fas fa-university', 'active' => request()->segment(1) == 'bank-reconciliation']
                             );
                         }
+                        if (auth()->user()->can('currency_rate.manage')) {
+                            $sub->url(
+                                action([\App\Http\Controllers\CurrencyExchangeRateController::class, 'index']),
+                                __('currency.exchange_rates'),
+                                ['icon' => 'fa fas fa-exchange-alt', 'active' => request()->segment(1) == 'currency-rates']
+                            );
+                        }
                     },
                     ['icon' => 'fa fas fa-money-check-alt']
                 )->order(50);
@@ -804,10 +811,17 @@ class AdminSidebarMenu
             if (auth()->user()->can('purchase_n_sell_report.view') || auth()->user()->can('contacts_report.view')
                 || auth()->user()->can('stock_report.view') || auth()->user()->can('tax_report.view')
                 || auth()->user()->can('trending_product_report.view') || auth()->user()->can('sales_representative.view') || auth()->user()->can('register_report.view')
-                || auth()->user()->can('expense_report.view')) {
+                || auth()->user()->can('expense_report.view') || auth()->user()->can('report_builder.view')) {
                 $menu->dropdown(
                     __('report.reports'),
                     function ($sub) use ($enabled_modules, $is_admin) {
+                        if (auth()->user()->can('report_builder.view')) {
+                            $sub->url(
+                                action([\App\Http\Controllers\ReportBuilderController::class, 'index']),
+                                __('report_builder.report_builder'),
+                                ['icon' => 'fa fas fa-chart-pie', 'active' => request()->segment(1) == 'report-builder']
+                            );
+                        }
                         if (auth()->user()->can('profit_loss_report.view')) {
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'getProfitLoss']),
@@ -991,6 +1005,33 @@ class AdminSidebarMenu
             //Backup menu
             if (auth()->user()->can('backup')) {
                 $menu->url(action([\App\Http\Controllers\BackUpController::class, 'index']), __('lang_v1.backup'), ['icon' => 'fa fas fa-hdd', 'active' => request()->segment(1) == 'backup'])->order(60);
+            }
+
+            if (auth()->user()->can('document.view')) {
+                $menu->url(action([\App\Http\Controllers\DocumentController::class, 'index']), __('document.document_library'), ['icon' => 'fa fas fa-folder-open', 'active' => request()->segment(1) == 'document-library'])->order(53);
+            }
+
+            if (auth()->user()->can('api_token.manage') || auth()->user()->can('webhook.manage')) {
+                $menu->dropdown(
+                    __('api_token.integrations'),
+                    function ($sub) {
+                        if (auth()->user()->can('api_token.manage')) {
+                            $sub->url(
+                                action([\App\Http\Controllers\ApiTokenController::class, 'index']),
+                                __('api_token.api_tokens'),
+                                ['icon' => 'fa fas fa-key', 'active' => request()->segment(1) == 'api-tokens']
+                            );
+                        }
+                        if (auth()->user()->can('webhook.manage')) {
+                            $sub->url(
+                                action([\App\Http\Controllers\WebhookController::class, 'index']),
+                                __('webhook.webhooks'),
+                                ['icon' => 'fa fas fa-satellite-dish', 'active' => request()->segment(1) == 'webhooks']
+                            );
+                        }
+                    },
+                    ['icon' => 'fa fas fa-plug', 'id' => 'tour_step_integrations']
+                )->order(54);
             }
 
             //Modules menu

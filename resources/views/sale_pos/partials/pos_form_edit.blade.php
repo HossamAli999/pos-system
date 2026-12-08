@@ -82,7 +82,7 @@
 			</div>
 		</div>
 	@endif
-	@if(config('constants.enable_sell_in_diff_currency') == true)
+	@if(config('constants.enable_sell_in_diff_currency') == true || !empty(session('business.sell_in_diff_currency')))
 		<div class="col-md-4 col-sm-6">
 			<div class="form-group">
 				<div class="input-group">

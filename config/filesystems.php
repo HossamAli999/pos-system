@@ -36,6 +36,13 @@ return [
             'throw' => false,
         ],
 
+        // Document library files: outside public/, only served via DocumentController::download after a permission check.
+        'documents' => [
+            'driver' => 'local',
+            'root' => storage_path('app/documents'),
+            'throw' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

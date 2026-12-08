@@ -20,6 +20,14 @@ class User extends Authenticatable
     use HasApiTokens;
 
     /**
+     * All roles/permissions are created under the "web" guard. Pin it so permission
+     * checks behave the same on API (auth:api) requests as in the web UI.
+     *
+     * @var string
+     */
+    protected $guard_name = 'web';
+
+    /**
      * The attributes that aren't mass assignable.
      *
      * @var array

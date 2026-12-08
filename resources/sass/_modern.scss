@@ -850,3 +850,41 @@ table.dataTable td.dataTables_empty {
     .text-muted { font-size: 12px; margin-top: 2px; }
 }
 .crm-board-card__value { font-size: 12px; font-weight: 600; color: var(--ok); margin-top: 4px; }
+
+// ---------- long forms: the save buttons stay in reach ----------
+// AdminLTE's .wrapper is overflow: hidden auto, which makes it a scroll
+// container that never scrolls (the window does), so nothing inside the page
+// could ever be position: sticky. clip hides sideways overflow the same way
+// without creating a scroll container.
+@supports (overflow-x: clip) {
+    .wrapper { overflow-x: clip; overflow-y: visible; }
+}
+// product, purchase and sale add/edit forms (direct child of the <form>, so
+// it sticks for the whole length of the form and stops at its end)
+.form-actions-bar--sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    justify-content: flex-end;
+    margin: 8px 0 0;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--ink-200);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: 0 -8px 24px rgba(18, 26, 44, .06);
+
+    .btn-big { padding: 10px 20px; font-size: 14px; }
+    .btn-primary { order: 99; } // the main action sits at the end, in both directions
+}
+@media (max-width: 767px) {
+    .form-actions-bar--sticky {
+        margin-inline: -15px;
+        border-radius: 0;
+        justify-content: stretch;
+        .btn-big { flex: 1 1 auto; white-space: normal; }
+    }
+}
+// keep the scroll-to-top button above the pinned save bar
+body:has(.form-actions-bar--sticky) .scrolltop { bottom: 92px; }

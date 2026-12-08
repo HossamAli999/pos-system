@@ -524,7 +524,7 @@
     </div>
     @endcomponent
   
-    <div class="form-actions-bar">
+    <div class="form-actions-bar form-actions-bar--sticky">
         <button type="button" id="submit_purchase_form" class="btn btn-primary btn-big btn-flat">@lang('messages.update')</button>
     </div>
 {!! Form::close() !!}

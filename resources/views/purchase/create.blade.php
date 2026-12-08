@@ -23,7 +23,7 @@
 	@include('layouts.partials.error')
 
 	{!! Form::open(['url' => action([\App\Http\Controllers\PurchaseController::class, 'store']), 'method' => 'post', 'id' => 'add_purchase_form', 'files' => true ]) !!}
-	@component('components.widget', ['class' => 'box-primary'])
+	@component('components.widget', ['class' => 'box-primary', 'title' => __('lang_v1.basic_information')])
 		<div class="row">
 			<div class="@if(!empty($default_purchase_status)) col-sm-4 @else col-sm-3 @endif">
 				<div class="form-group">
@@ -220,7 +220,7 @@
 		@endif
 	@endcomponent
 
-	@component('components.widget', ['class' => 'box-primary'])
+	@component('components.widget', ['class' => 'box-primary', 'title' => __('lang_v1.purchase_items')])
 		<div class="row">
 			<div class="col-sm-2 text-center">
 				<button type="button" class="btn btn-primary btn-flat" data-toggle="modal" data-target="#import_purchase_products_modal">@lang('product.import_products')</button>
@@ -319,7 +319,7 @@
 		</div>
 	@endcomponent
 
-	@component('components.widget', ['class' => 'box-primary'])
+	@component('components.widget', ['class' => 'box-primary', 'title' => __('lang_v1.discount_tax_and_notes')])
 		<div class="row">
 			<div class="col-sm-12">
 			<table class="table">
@@ -377,7 +377,7 @@
 			</div>
 		</div>
 	@endcomponent
-	@component('components.widget', ['class' => 'box-primary'])
+	@component('components.widget', ['class' => 'box-primary', 'title' => __('purchase.shipping_details')])
 	<div class="row">
 		<div class="col-md-4">
 			<div class="form-group">
@@ -562,14 +562,12 @@
 					<div class="pull-right"><strong>@lang('purchase.payment_due'):</strong> <span id="payment_due">0.00</span></div>
 				</div>
 			</div>
-			<br>
-			<div class="row">
-				<div class="col-sm-12 text-center">
-					<button type="button" id="submit_purchase_form" class="btn btn-big btn-primary btn-flat">@lang('messages.save')</button>
-				</div>
-			</div>
 		</div>
 	@endcomponent
+
+	<div class="form-actions-bar form-actions-bar--sticky">
+		<button type="button" id="submit_purchase_form" class="btn btn-big btn-primary btn-flat">@lang('messages.save')</button>
+	</div>
 
 {!! Form::close() !!}
 </section>

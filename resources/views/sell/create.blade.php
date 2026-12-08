@@ -61,7 +61,7 @@
 	 @endif
 	<div class="row">
 		<div class="col-md-12 col-sm-12">
-			@component('components.widget', ['class' => 'box-solid'])
+			@component('components.widget', ['class' => 'box-solid', 'title' => __('lang_v1.basic_information')])
 				{!! Form::hidden('location_id', !empty($default_location) ? $default_location->id : null , ['id' => 'location_id', 'data-receipt_printer_type' => !empty($default_location->receipt_printer_type) ? $default_location->receipt_printer_type : 'browser', 'data-default_payment_accounts' => !empty($default_location) ? $default_location->default_payment_accounts : '']); !!}
 
 				@if(!empty($price_groups))
@@ -349,7 +349,7 @@
 		        @endif
 			@endcomponent
 
-			@component('components.widget', ['class' => 'box-solid'])
+			@component('components.widget', ['class' => 'box-solid', 'title' => __('sale.products')])
 				<div class="col-sm-10 col-sm-offset-1">
 					<div class="form-group">
 						<div class="input-group">
@@ -436,7 +436,7 @@
 					</div>
 				</div>
 			@endcomponent
-			@component('components.widget', ['class' => 'box-solid'])
+			@component('components.widget', ['class' => 'box-solid', 'title' => __('lang_v1.discount_tax_and_notes')])
 				<div class="col-md-4  @if($sale_type == 'sales_order') hide @endif">
 			        <div class="form-group">
 			            {!! Form::label('discount_type', __('sale.discount_type') . ':*' ) !!}
@@ -529,7 +529,7 @@
 			    </div>
 				<input type="hidden" name="is_direct_sale" value="1">
 			@endcomponent
-			@component('components.widget', ['class' => 'box-solid'])
+			@component('components.widget', ['class' => 'box-solid', 'title' => __('sale.shipping_details')])
 			<div class="col-md-4">
 				<div class="form-group">
 		            {!! Form::label('shipping_details', __('sale.shipping_details')) !!}
@@ -875,12 +875,10 @@
 		@endcan
 	@endif
 	
-	<div class="row">
-		{!! Form::hidden('is_save_and_print', 0, ['id' => 'is_save_and_print']); !!}
-		<div class="col-sm-12 text-center">
-			<button type="button" id="submit-sell" class="btn btn-primary btn-big">@lang('messages.save')</button>
-			<button type="button" id="save-and-print" class="btn btn-success btn-big">@lang('lang_v1.save_and_print')</button>
-		</div>
+	{!! Form::hidden('is_save_and_print', 0, ['id' => 'is_save_and_print']); !!}
+	<div class="form-actions-bar form-actions-bar--sticky">
+		<button type="button" id="save-and-print" class="btn btn-default btn-big">@lang('lang_v1.save_and_print')</button>
+		<button type="button" id="submit-sell" class="btn btn-primary btn-big">@lang('messages.save')</button>
 	</div>
 	
 	@if(empty($pos_settings['disable_recurring_invoice']))

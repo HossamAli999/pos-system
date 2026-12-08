@@ -342,10 +342,8 @@
 
     </div>
     @endcomponent
-    <div class="row">
-        <div class="col-sm-12">
-            <input type="hidden" name="submit_type" id="submit_type">
-            <div class="form-actions-bar">
+    <input type="hidden" name="submit_type" id="submit_type">
+    <div class="form-actions-bar form-actions-bar--sticky">
                 @if($selling_price_group_count)
                 <button type="submit" value="submit_n_add_selling_prices" class="btn btn-default btn-big submit_product_form">@lang('lang_v1.save_n_add_selling_price_group_prices')</button>
                 @endif
@@ -357,8 +355,6 @@
                 <button type="submit" value="save_n_add_another" class="btn btn-default btn-big submit_product_form">@lang('lang_v1.save_n_add_another')</button>
 
                 <button type="submit" value="submit" class="btn btn-primary btn-big submit_product_form">@lang('messages.save')</button>
-            </div>
-        </div>
     </div>
     {!! Form::close() !!}
 

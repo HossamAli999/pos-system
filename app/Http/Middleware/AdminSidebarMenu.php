@@ -76,14 +76,14 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\ContactController::class, 'index'], ['type' => 'supplier']),
                                 __('report.supplier'),
-                                ['icon' => 'fa fas fa-star', 'active' => request()->input('type') == 'supplier']
+                                ['icon' => 'fa fas fa-truck-loading', 'active' => request()->input('type') == 'supplier']
                             );
                         }
                         if (auth()->user()->can('customer.view') || auth()->user()->can('customer.view_own')) {
                             $sub->url(
                                 action([\App\Http\Controllers\ContactController::class, 'index'], ['type' => 'customer']),
                                 __('report.customer'),
-                                ['icon' => 'fa fas fa-star', 'active' => request()->input('type') == 'customer']
+                                ['icon' => 'fa fas fa-user-tag', 'active' => request()->input('type') == 'customer']
                             );
                             $sub->url(
                                 action([\App\Http\Controllers\CustomerGroupController::class, 'index']),
@@ -95,7 +95,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\ContactController::class, 'getImportContacts']),
                                 __('lang_v1.import_contacts'),
-                                ['icon' => 'fa fas fa-download', 'active' => request()->segment(1) == 'contacts' && request()->segment(2) == 'import']
+                                ['icon' => 'fa fas fa-file-import', 'active' => request()->segment(1) == 'contacts' && request()->segment(2) == 'import']
                             );
                         }
 
@@ -123,7 +123,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\ProductController::class, 'index']),
                                 __('lang_v1.list_products'),
-                                ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'products' && request()->segment(2) == '']
+                                ['icon' => 'fa fas fa-boxes', 'active' => request()->segment(1) == 'products' && request()->segment(2) == '']
                             );
                         }
                         
@@ -139,7 +139,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\SellingPriceGroupController::class, 'updateProductPrice']),
                                 __('lang_v1.update_product_price'),
-                                ['icon' => 'fa fas fa-circle', 'active' => request()->segment(1) == 'update-product-price']
+                                ['icon' => 'fa fas fa-tag', 'active' => request()->segment(1) == 'update-product-price']
                             );
                         }
                         if (auth()->user()->can('product.view')) {
@@ -153,26 +153,26 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\VariationTemplateController::class, 'index']),
                                 __('product.variations'),
-                                ['icon' => 'fa fas fa-circle', 'active' => request()->segment(1) == 'variation-templates']
+                                ['icon' => 'fa fas fa-layer-group', 'active' => request()->segment(1) == 'variation-templates']
                             );
                             $sub->url(
                                 action([\App\Http\Controllers\ImportProductsController::class, 'index']),
                                 __('product.import_products'),
-                                ['icon' => 'fa fas fa-download', 'active' => request()->segment(1) == 'import-products']
+                                ['icon' => 'fa fas fa-file-import', 'active' => request()->segment(1) == 'import-products']
                             );
                         }
                         if (auth()->user()->can('product.opening_stock')) {
                             $sub->url(
                                 action([\App\Http\Controllers\ImportOpeningStockController::class, 'index']),
                                 __('lang_v1.import_opening_stock'),
-                                ['icon' => 'fa fas fa-download', 'active' => request()->segment(1) == 'import-opening-stock']
+                                ['icon' => 'fa fas fa-dolly', 'active' => request()->segment(1) == 'import-opening-stock']
                             );
                         }
                         if (auth()->user()->can('product.create')) {
                             $sub->url(
                                 action([\App\Http\Controllers\SellingPriceGroupController::class, 'index']),
                                 __('lang_v1.selling_price_group'),
-                                ['icon' => 'fa fas fa-circle', 'active' => request()->segment(1) == 'selling-price-group']
+                                ['icon' => 'fa fas fa-hand-holding-usd', 'active' => request()->segment(1) == 'selling-price-group']
                             );
                         }
                         if (auth()->user()->can('unit.view') || auth()->user()->can('unit.create')) {
@@ -216,7 +216,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\PurchaseRequisitionController::class, 'index']),
                                 __('lang_v1.purchase_requisition'),
-                                ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'purchase-requisition']
+                                ['icon' => 'fa fas fa-clipboard-list', 'active' => request()->segment(1) == 'purchase-requisition']
                             );
                         }
 
@@ -224,14 +224,14 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\PurchaseOrderController::class, 'index']),
                                 __('lang_v1.purchase_order'),
-                                ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'purchase-order']
+                                ['icon' => 'fa fas fa-file-signature', 'active' => request()->segment(1) == 'purchase-order']
                             );
                         }
                         if (auth()->user()->can('purchase.view') || auth()->user()->can('view_own_purchase')) {
                             $sub->url(
                                 action([\App\Http\Controllers\PurchaseController::class, 'index']),
                                 __('purchase.list_purchase'),
-                                ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'purchases' && request()->segment(2) == null]
+                                ['icon' => 'fa fas fa-receipt', 'active' => request()->segment(1) == 'purchases' && request()->segment(2) == null]
                             );
                         }
                         if (auth()->user()->can('purchase.create')) {
@@ -261,7 +261,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\SalesOrderController::class, 'index']),
                                 __('lang_v1.sales_order'),
-                                ['icon' => 'fa fas fa-plus-circle', 'active' => request()->segment(1) == 'sales-order']
+                                ['icon' => 'fa fas fa-clipboard-check', 'active' => request()->segment(1) == 'sales-order']
                             );
                         }
 
@@ -269,7 +269,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\SellController::class, 'index']),
                                 __('lang_v1.all_sales'),
-                                ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'sells' && request()->segment(2) == null]
+                                ['icon' => 'fa fas fa-receipt', 'active' => request()->segment(1) == 'sells' && request()->segment(2) == null]
                             );
                         }
                         if (in_array('add_sale', $enabled_modules) && auth()->user()->can('direct_sell.access')) {
@@ -285,14 +285,14 @@ class AdminSidebarMenu
                                     $sub->url(
                                         action([\App\Http\Controllers\SellPosController::class, 'index']),
                                         __('sale.list_pos'),
-                                        ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'pos' && request()->segment(2) == null]
+                                        ['icon' => 'fa fas fa-history', 'active' => request()->segment(1) == 'pos' && request()->segment(2) == null]
                                     );
                                 }
 
                                 $sub->url(
                                     action([\App\Http\Controllers\SellPosController::class, 'create']),
                                     __('sale.pos_sale'),
-                                    ['icon' => 'fa fas fa-plus-circle', 'active' => request()->segment(1) == 'pos' && request()->segment(2) == 'create']
+                                    ['icon' => 'fa fas fa-cash-register', 'active' => request()->segment(1) == 'pos' && request()->segment(2) == 'create']
                                 );
                             }
                         }
@@ -308,7 +308,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\SellController::class, 'getDrafts']),
                                 __('lang_v1.list_drafts'),
-                                ['icon' => 'fa fas fa-pen-square', 'active' => request()->segment(1) == 'sells' && request()->segment(2) == 'drafts']
+                                ['icon' => 'fa fas fa-file-alt', 'active' => request()->segment(1) == 'sells' && request()->segment(2) == 'drafts']
                             );
                         }
                         if (in_array('add_sale', $enabled_modules) && auth()->user()->can('direct_sell.access')) {
@@ -322,7 +322,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\SellController::class, 'getQuotations']),
                                 __('lang_v1.list_quotations'),
-                                ['icon' => 'fa fas fa-pen-square', 'active' => request()->segment(1) == 'sells' && request()->segment(2) == 'quotations']
+                                ['icon' => 'fa fas fa-file-invoice', 'active' => request()->segment(1) == 'sells' && request()->segment(2) == 'quotations']
                             );
                         }
 
@@ -378,7 +378,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\StockTransferController::class, 'index']),
                                 __('lang_v1.list_stock_transfers'),
-                                ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'stock-transfers' && request()->segment(2) == null]
+                                ['icon' => 'fa fas fa-exchange-alt', 'active' => request()->segment(1) == 'stock-transfers' && request()->segment(2) == null]
                             );
                         }
                         if (auth()->user()->can('purchase.create')) {
@@ -401,7 +401,7 @@ class AdminSidebarMenu
                         $sub->url(
                             action([\App\Http\Controllers\VanSalesTripController::class, 'index']),
                             __('van_sales.all_trips'),
-                            ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'van-sales-trips' && request()->segment(2) == null]
+                            ['icon' => 'fa fas fa-route', 'active' => request()->segment(1) == 'van-sales-trips' && request()->segment(2) == null]
                         );
                         $sub->url(
                             action([\App\Http\Controllers\VanSalesTripController::class, 'create']),
@@ -524,7 +524,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\Crm\LeadController::class, 'index']),
                                 __('crm.all_leads'),
-                                ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'crm' && request()->segment(2) == 'leads' && request()->segment(3) == null]
+                                ['icon' => 'fa fas fa-user-friends', 'active' => request()->segment(1) == 'crm' && request()->segment(2) == 'leads' && request()->segment(3) == null]
                             );
                             $sub->url(
                                 action([\App\Http\Controllers\Crm\LeadController::class, 'board']),
@@ -572,7 +572,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\Manufacturing\ManufacturingController::class, 'index']),
                                 __('manufacturing.bill_of_materials'),
-                                ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'manufacturing' && request()->segment(2) == 'boms']
+                                ['icon' => 'fa fas fa-clipboard-list', 'active' => request()->segment(1) == 'manufacturing' && request()->segment(2) == 'boms']
                             );
                         }
                         if (auth()->user()->can('work_order.view')) {
@@ -602,7 +602,7 @@ class AdminSidebarMenu
                         $sub->url(
                             action([\App\Http\Controllers\ProjectController::class, 'index']),
                             __('project.all_projects'),
-                            ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'projects' && request()->segment(2) == null]
+                            ['icon' => 'fa fas fa-project-diagram', 'active' => request()->segment(1) == 'projects' && request()->segment(2) == null]
                         );
                         if (auth()->user()->can('project.create')) {
                             $sub->url(
@@ -624,7 +624,7 @@ class AdminSidebarMenu
                         $sub->url(
                             action([\App\Http\Controllers\FixedAssets\FixedAssetController::class, 'index']),
                             __('fixed_asset.all_assets'),
-                            ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'fixed-assets' && request()->segment(2) == 'assets']
+                            ['icon' => 'fa fas fa-archive', 'active' => request()->segment(1) == 'fixed-assets' && request()->segment(2) == 'assets']
                         );
                         if (auth()->user()->can('fixed_asset.manage')) {
                             $sub->url(
@@ -652,7 +652,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\StockAdjustmentController::class, 'index']),
                                 __('stock_adjustment.list'),
-                                ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'stock-adjustments' && request()->segment(2) == null]
+                                ['icon' => 'fa fas fa-sliders-h', 'active' => request()->segment(1) == 'stock-adjustments' && request()->segment(2) == null]
                             );
                         }
                         if (auth()->user()->can('purchase.create')) {
@@ -675,7 +675,7 @@ class AdminSidebarMenu
                         $sub->url(
                             action([\App\Http\Controllers\ExpenseController::class, 'index']),
                             __('lang_v1.list_expenses'),
-                            ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'expenses' && request()->segment(2) == null]
+                            ['icon' => 'fa fas fa-file-invoice-dollar', 'active' => request()->segment(1) == 'expenses' && request()->segment(2) == null]
                         );
 
                         if (auth()->user()->can('expense.add')) {
@@ -690,7 +690,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\ExpenseCategoryController::class, 'index']),
                                 __('expense.expense_categories'),
-                                ['icon' => 'fa fas fa-circle', 'active' => request()->segment(1) == 'expense-categories']
+                                ['icon' => 'fa fas fa-tags', 'active' => request()->segment(1) == 'expense-categories']
                             );
                         }
                     },
@@ -705,7 +705,7 @@ class AdminSidebarMenu
                         $sub->url(
                             action([\App\Http\Controllers\AccountController::class, 'index']),
                             __('account.list_accounts'),
-                            ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'account' && request()->segment(2) == 'account']
+                            ['icon' => 'fa fas fa-wallet', 'active' => request()->segment(1) == 'account' && request()->segment(2) == 'account']
                         );
                         $sub->url(
                             action([\App\Http\Controllers\AccountReportsController::class, 'balanceSheet']),
@@ -763,7 +763,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\Accounting\ChartOfAccountController::class, 'index']),
                                 __('gl.chart_of_accounts'),
-                                ['icon' => 'fa fas fa-list', 'active' => request()->segment(1) == 'accounting' && request()->segment(2) == 'chart-of-accounts']
+                                ['icon' => 'fa fas fa-sitemap', 'active' => request()->segment(1) == 'accounting' && request()->segment(2) == 'chart-of-accounts']
                             );
                         }
                         if (auth()->user()->can('journal_entry.view')) {
@@ -874,7 +874,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'getStockReport']),
                                 __('report.stock_report'),
-                                ['icon' => 'fa fas fa-hourglass-half', 'active' => request()->segment(2) == 'stock-report']
+                                ['icon' => 'fa fas fa-boxes', 'active' => request()->segment(2) == 'stock-report']
                             );
                             if (session('business.enable_product_expiry') == 1) {
                                 $sub->url(
@@ -887,7 +887,7 @@ class AdminSidebarMenu
                                 $sub->url(
                                     action([\App\Http\Controllers\ReportController::class, 'getLotReport']),
                                     __('lang_v1.lot_report'),
-                                    ['icon' => 'fa fas fa-hourglass-half', 'active' => request()->segment(2) == 'lot-report']
+                                    ['icon' => 'fa fas fa-cubes', 'active' => request()->segment(2) == 'lot-report']
                                 );
                             }
 
@@ -994,7 +994,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'activityLog']),
                                 __('lang_v1.activity_log'),
-                                ['icon' => 'fa fas fa-user-secret', 'active' => request()->segment(2) == 'activity-log']
+                                ['icon' => 'fa fas fa-history', 'active' => request()->segment(2) == 'activity-log']
                             );
                         }
                     },
@@ -1069,14 +1069,14 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\BusinessLocationController::class, 'index']),
                                 __('business.business_locations'),
-                                ['icon' => 'fa fas fa-map-marker', 'active' => request()->segment(1) == 'business-location']
+                                ['icon' => 'fa fas fa-map-marker-alt', 'active' => request()->segment(1) == 'business-location']
                             );
                         }
                         if (auth()->user()->can('invoice_settings.access')) {
                             $sub->url(
                                 action([\App\Http\Controllers\InvoiceSchemeController::class, 'index']),
                                 __('invoice.invoice_settings'),
-                                ['icon' => 'fa fas fa-file', 'active' => in_array(request()->segment(1), ['invoice-schemes', 'invoice-layouts'])]
+                                ['icon' => 'fa fas fa-file-invoice', 'active' => in_array(request()->segment(1), ['invoice-schemes', 'invoice-layouts'])]
                             );
                         }
                         if (auth()->user()->can('barcode_settings.access')) {

@@ -73,7 +73,7 @@
                 </div>
 
                 <div class="stat-card">
-                    <span class="stat-card__icon stat-card__icon--warning"><i class="fa fa-dollar"></i></span>
+                    <span class="stat-card__icon stat-card__icon--warning"><i class="fas fa-dollar-sign"></i></span>
                     <div class="stat-card__body">
                         <span class="stat-card__label">{{ __('home.purchase_due') }}</span>
                         <span class="stat-card__value purchase_due"><i class="fas fa-sync fa-spin fa-fw"></i></span>

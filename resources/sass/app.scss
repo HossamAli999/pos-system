@@ -26,3 +26,6 @@
 
 // Redesign — must stay last so it wins the cascade
 @import "redesign";
+
+// Polish layer from the visual audit — after the redesign so it can refine it
+@import "polish";

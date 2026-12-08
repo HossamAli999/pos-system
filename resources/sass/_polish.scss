@@ -1,0 +1,437 @@
+// ============================================================
+// Polish layer (v2) — loaded after _redesign.scss.
+//
+// Fixes found in a page-by-page visual audit (English + Arabic, 1366px):
+//   * Arabic text fell back to a system font (Inter has no Arabic glyphs),
+//     and letter-spacing broke Arabic letter joining.
+//   * Legacy custom.css paints .alert-*, .label-*, .bg-* solid with
+//     !important, so our tinted versions never applied; several bg-* classes
+//     used in views (bg-light-green, bg-navy, bg-gray...) had no rule at all
+//     — e.g. the "Paid" payment-status pill rendered white-on-transparent.
+//   * POS: product cards had no styles (images 0px tall), neither scroll
+//     container had a height (so pos.js's scroll-to-load-more pagination on
+//     #product_list_body could never fire), the Draft button rendered
+//     white-on-white, and the checkout bar scrolled out of view.
+// ============================================================
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+
+:root {
+    --font: 'Inter', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+    --focus-ring: 0 0 0 3px var(--brand-100);
+}
+
+// ---------- typography ----------
+html[dir="rtl"] body,
+html[dir="rtl"] .h1, html[dir="rtl"] .h2, html[dir="rtl"] .h3, html[dir="rtl"] .h4,
+html[dir="rtl"] h1, html[dir="rtl"] h2, html[dir="rtl"] h3, html[dir="rtl"] h4, html[dir="rtl"] h5, html[dir="rtl"] h6,
+html[dir="rtl"] .btn, html[dir="rtl"] .form-control, html[dir="rtl"] .select2-container,
+html[dir="rtl"] .tooltip, html[dir="rtl"] .popover {
+    font-family: 'IBM Plex Sans Arabic', 'Inter', Tahoma, sans-serif;
+}
+// letter-spacing breaks the cursive joins of Arabic script
+html[dir="rtl"] * { letter-spacing: 0 !important; }
+
+// aligned digits wherever numbers are compared in columns
+.table, .stat-card__value, .pos-total, #total_payable, .display_currency,
+.dataTables_info, .pos_product_div {
+    font-variant-numeric: tabular-nums;
+}
+// amounts must never break between the symbol and the number ("$ ⏎ 7,700.00")
+.display_currency, td .display_currency, .stat-card__value { white-space: nowrap; }
+
+// keyboard focus that is actually visible
+a:focus-visible, .btn:focus-visible, button:focus-visible {
+    outline: 2px solid var(--brand-500);
+    outline-offset: 2px;
+}
+
+// ---------- color utilities: full palette ----------
+// Every bg-* used in resources/views, mapped onto the design tokens. Legacy
+// custom.css sets several of these with !important, so ours must too.
+$bg-map: (
+    'green': var(--ok), 'light-green': var(--ok), 'olive': var(--ok),
+    'red': var(--bad), 'red-active': var(--bad), 'maroon': #9b2c4a,
+    'yellow': var(--warn), 'orange': #c8651b,
+    'aqua': var(--info), 'info': var(--info), 'blue': var(--info),
+    'light-blue': var(--brand-600), 'light-blue-active': var(--brand-700), 'primary': var(--brand-600),
+    'navy': var(--ink-900), 'purple': #6d4bb0,
+);
+@each $name, $color in $bg-map {
+    .bg-#{$name} { background-color: #{$color} !important; color: #fff !important; }
+}
+.bg-gray, .bg-light-gray, .bg-lightgray {
+    background-color: var(--ink-100) !important;
+    color: var(--ink-900) !important;
+}
+
+// ---------- labels / badges: soft tinted pills ----------
+// Solid saturated pills in every table row read as alarm; tinted pills keep
+// the status hue while letting the row data stay primary.
+$pill-map: (
+    'success': (var(--ok-bg), var(--ok)), 'green': (var(--ok-bg), var(--ok)), 'light-green': (var(--ok-bg), var(--ok)), 'olive': (var(--ok-bg), var(--ok)),
+    'danger': (var(--bad-bg), var(--bad)), 'red': (var(--bad-bg), var(--bad)), 'maroon': (var(--bad-bg), var(--bad)),
+    'warning': (var(--warn-bg), var(--warn)), 'yellow': (var(--warn-bg), var(--warn)), 'orange': (var(--warn-bg), var(--warn)),
+    'info': (var(--info-bg), var(--info)), 'aqua': (var(--info-bg), var(--info)), 'blue': (var(--info-bg), var(--info)),
+    'primary': (var(--brand-50), var(--brand-700)), 'light-blue': (var(--brand-50), var(--brand-700)), 'light-blue-active': (var(--brand-50), var(--brand-700)),
+    'purple': (#f0ebf9, #5b3d99), 'navy': (var(--ink-100), var(--ink-900)),
+    'default': (var(--ink-100), var(--ink-700)), 'gray': (var(--ink-100), var(--ink-700)), 'light-gray': (var(--ink-100), var(--ink-700)),
+);
+.label, .badge {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+@each $name, $pair in $pill-map {
+    .label.label-#{$name}, .label.bg-#{$name},
+    .badge.bg-#{$name}, .badge.badge-#{$name} {
+        background-color: nth($pair, 1) !important;
+        color: nth($pair, 2) !important;
+    }
+}
+// counters in the header (notification count) stay solid so they pop
+.main-header .label, .main-header .badge, .navbar .label {
+    background-color: var(--bad) !important;
+    color: #fff !important;
+}
+
+// ---------- alerts / callouts: tinted, not solid ----------
+$alert-map: (
+    'success': (var(--ok-bg), #1e5138, var(--ok)),
+    'danger': (var(--bad-bg), #7a281f, var(--bad)),
+    'error': (var(--bad-bg), #7a281f, var(--bad)),
+    'warning': (var(--warn-bg), #6b4610, var(--warn)),
+    'info': (var(--info-bg), #204f6d, var(--info)),
+);
+@each $name, $t in $alert-map {
+    .alert-#{$name}, .callout.callout-#{$name} {
+        background-color: nth($t, 1) !important;
+        color: nth($t, 2) !important;
+        border-inline-start: 4px solid nth($t, 3) !important;
+        border-inline-end: none !important;
+        a, .close { color: nth($t, 2) !important; }
+    }
+}
+.alert, .callout {
+    border-radius: var(--radius) !important;
+    border-top: none !important;
+    border-bottom: none !important;
+    padding: 12px 16px;
+    font-size: 13.5px;
+    box-shadow: none;
+}
+// the RTL block in _redesign.scss sets physical left/right borders; the
+// logical properties above cover both directions, so neutralize those.
+html[dir="rtl"] .alert, html[dir="rtl"] .callout { border-left: none !important; }
+html:not([dir="rtl"]) .alert, html:not([dir="rtl"]) .callout { border-right: none !important; }
+
+// ---------- buttons ----------
+// Row "Actions" dropdowns used Bootstrap's bright info-blue on every row of
+// every list — a column of loud identical buttons. Make them quiet secondary
+// buttons; the menu they open is what matters.
+.table .btn-group > .btn-info.dropdown-toggle,
+.table .btn-group > .btn-info.btn-xs,
+table.dataTable .btn-info.btn-xs {
+    background: #fff !important;
+    color: var(--ink-700) !important;
+    border: 1px solid var(--ink-200) !important;
+    font-weight: 600;
+    &:hover { background: var(--ink-50) !important; color: var(--ink-900) !important; }
+}
+.btn-xs { padding: 3px 9px; font-size: 12px; border-radius: var(--radius-sm); }
+.btn .caret { margin-inline-start: 4px; }
+.btn-primary:hover, .btn-primary:focus { background: var(--brand-700) !important; border-color: var(--brand-700) !important; }
+
+// ---------- tables ----------
+.table > thead > tr > th { white-space: nowrap; vertical-align: bottom; }
+.table > tbody > tr > td { padding: 10px 12px; }
+.table > thead > tr > th { padding: 10px 12px; }
+// totals row of DataTables lists (tfoot tr.footer-total / .bg-gray)
+.table > tfoot > tr > td, .table > tfoot > tr > th {
+    background: var(--ink-50) !important;
+    color: var(--ink-900) !important;
+    font-weight: 700;
+    border-top: 2px solid var(--ink-200) !important;
+    padding: 10px 12px;
+    white-space: nowrap;
+}
+// the DataTables button group (CSV / Excel / Print / Columns / PDF)
+.dt-buttons .btn, .dt-buttons .dt-button {
+    background: #fff !important;
+    border: 1px solid var(--ink-200) !important;
+    color: var(--ink-700) !important;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    &:hover { background: var(--ink-50) !important; color: var(--ink-900) !important; }
+}
+
+// ---------- dashboard stat cards: tinted icon tiles instead of gradients ----------
+.stat-card__icon { color: inherit; }
+.stat-card__icon--info    { background: var(--info-bg) !important; color: var(--info) !important; }
+.stat-card__icon--success { background: var(--ok-bg) !important;   color: var(--ok) !important; }
+.stat-card__icon--warning { background: var(--warn-bg) !important; color: var(--warn) !important; }
+.stat-card__icon--danger  { background: var(--bad-bg) !important;  color: var(--bad) !important; }
+.stat-card { align-items: center; padding: 16px 18px; }
+.stat-card:has(.stat-card__note) { align-items: flex-start; }
+.stat-card__value { font-size: 21px; letter-spacing: -.01em; }
+html[dir="rtl"] .stat-card__label { font-size: 13px; }
+
+// ---------- sidebar: sub-items without their own icon ----------
+// AdminSidebarMenu.php falls back to `fa fa-circle` — a heavy grey disc.
+.sidebar-menu .treeview-menu > li > a > .fa-circle,
+.sidebar-menu .treeview-menu > li > a > .fa.fa-circle {
+    font-size: 6px !important;
+    width: 16px;
+    text-align: center;
+    vertical-align: middle;
+    opacity: .55;
+}
+
+// ---------- native file inputs (product brochure, imports, documents) ----------
+input[type="file"]:not(.file-loading):not([style*="display: none"]) {
+    font-size: 13px;
+    color: var(--ink-600);
+    max-width: 100%;
+}
+input[type="file"]::file-selector-button {
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink-800);
+    background: #fff;
+    border: 1px solid var(--ink-200);
+    border-radius: var(--radius-sm);
+    padding: 6px 12px;
+    margin-inline-end: 10px;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+input[type="file"]::file-selector-button:hover { background: var(--ink-50); }
+
+// ---------- page header spacing ----------
+.content-header h1, .content-header-custom h1 { letter-spacing: -.015em; font-weight: 700; }
+.content-header h1 small { color: var(--ink-500); font-size: 13px; font-weight: 500; }
+
+// ============================================================
+// POS screen
+// ============================================================
+body.lockscreen {
+    // leave room for the fixed checkout bar (desktop)
+    @media (min-width: 992px) { padding-bottom: 76px; }
+}
+
+// --- product pane ---
+.pos-products-pane {
+    background: #fff;
+    border: 1px solid var(--ink-100);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: 14px 14px 0;
+
+    > br { display: none; }
+    > .row:first-of-type, > .row + .row { margin: 0 0 12px; }
+}
+// the category / brand filters sit in their own columns — fill them
+#product_category_div #product_category + .select2-container,
+#product_brand_div #product_brand + .select2-container {
+    width: 100% !important;
+}
+#product_category_div, #product_brand_div, #feature_product_div { padding: 0 4px; }
+
+// pos.js paginates on #product_list_body's OWN scroll event, so it must be a
+// bounded scroll container (it had no height, so page 2 never loaded).
+#product_list_body {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 10px;
+    align-content: start;
+    // a fixed-height grid otherwise squeezes its auto rows to min-content
+    grid-auto-rows: max-content;
+    height: calc(100vh - 250px);
+    min-height: 320px;
+    overflow-y: auto;
+    padding: 2px 4px 14px;
+    margin: 0 -4px;
+
+    > .product_list {
+        float: none;
+        width: auto;
+        padding: 0;
+        min-width: 0;
+        display: flex;   // lets .product_box stretch to the row's tallest card
+    }
+    > .col-md-12 { grid-column: 1 / -1; width: auto; float: none; }
+}
+.product_box {
+    background: #fff;
+    border: 1px solid var(--ink-100);
+    border-radius: var(--radius);
+    padding: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color .12s ease, box-shadow .12s ease, transform .12s ease;
+    user-select: none;
+
+    &:hover { border-color: var(--brand-400); box-shadow: var(--shadow); }
+    &:active { transform: scale(.98); }
+
+    .image-container {
+        width: 100%;
+        // fixed height, not aspect-ratio: grid row sizing measures items at
+        // min-content width, where an aspect-ratio box collapses to ~0px
+        height: 92px !important;
+        flex-shrink: 0;
+        border-radius: var(--radius-sm);
+        background-color: var(--ink-50);
+        background-size: contain;
+    }
+    .text_div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        text-align: start;
+
+        .text {
+            color: var(--ink-800) !important;
+            font-size: 12.5px;
+            font-weight: 600;
+            line-height: 1.35;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        small:last-child {
+            color: var(--ink-500) !important;
+            font-size: 11px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+}
+
+// --- cart ---
+// pos.js scrolls .pos_product_div to the newest row; bound it so the totals
+// and the checkout bar stay on screen instead of the page growing.
+@media (min-width: 992px) {
+    .pos_product_div {
+        min-height: 180px;
+        max-height: calc(100vh - 470px);
+        overflow-y: auto;
+    }
+}
+#pos_table > thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 4; // above Bootstrap's .input-group .form-control (z-index 2-3)
+}
+#pos_table { margin-bottom: 0; }
+
+// --- checkout bar: fixed to the viewport on desktop ---
+@media (min-width: 992px) {
+    .pos-form-actions {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: 1030;
+        box-shadow: 0 -4px 16px rgba(31, 35, 32, .06);
+        padding: 10px 16px;
+    }
+}
+// one row on laptop+ widths: the total stays pinned to the far edge and the
+// buttons share the rest instead of wrapping "Recent transactions" to row 2
+@media (min-width: 1200px) {
+    .pos-form-actions .col-md-12 { flex-wrap: nowrap; }
+    .pos-form-actions .btn { padding: 0 12px; white-space: nowrap; }
+}
+.pos-form-actions {
+    .col-md-12 { padding: 0; }
+    .btn {
+        height: 44px;
+        padding: 0 16px;
+        font-size: 13.5px;
+        border-radius: var(--radius) !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        filter: none;
+    }
+    // secondary actions: quiet outlined buttons (several were invisible or
+    // a rainbow of bg-* colors that made the primary action hard to find)
+    #pos-draft, #pos-quotation,
+    .pos-express-finalize[data-pay_method="suspend"],
+    .pos-express-finalize[data-pay_method="credit_sale"] {
+        background: #fff !important;
+        color: var(--ink-700) !important;
+        border: 1px solid var(--ink-200) !important;
+        &:hover { background: var(--ink-50) !important; color: var(--ink-900) !important; }
+    }
+    .pos-express-finalize[data-pay_method="suspend"] i { color: var(--warn); }
+    .pos-express-finalize[data-pay_method="credit_sale"] i { color: #6d4bb0; }
+    #pos-draft i, #pos-quotation i { color: var(--ink-500); }
+
+    // payment actions
+    .pos-express-finalize[data-pay_method="card"], #pos-finalize {
+        background: var(--ink-900) !important;
+        border-color: var(--ink-900) !important;
+        color: #fff !important;
+        &:hover { background: var(--ink-800) !important; }
+    }
+    .pos-express-finalize[data-pay_method="cash"] {
+        background: var(--brand-600) !important;
+        border-color: var(--brand-600) !important;
+        color: #fff !important;
+        padding: 0 22px;
+        font-size: 14.5px;
+        &:hover { background: var(--brand-700) !important; }
+    }
+    #pos-cancel, #pos-delete {
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        color: var(--bad) !important;
+        &:hover { background: var(--bad-bg) !important; }
+    }
+
+    .pos-total {
+        background: var(--ink-900) !important;
+        height: 44px;
+        border-radius: var(--radius);
+        margin-inline-start: auto;
+        padding: 0 20px;
+
+        .text { color: var(--ink-300); font-size: 11.5px; letter-spacing: .04em; white-space: nowrap; }
+        .number { font-size: 22px; color: #fff; }
+    }
+}
+html[dir="rtl"] .pos-total .text { text-transform: none; }
+
+// cart totals strip (items / total / discount / tax / shipping)
+.pos_form_totals, #pos_form_totals, .pos-form-totals {
+    font-size: 13px;
+}
+
+// POS page gutters — panes touched the viewport edges
+body.lockscreen .content.no-print { padding: 0 16px; }
+body.lockscreen #add_pos_sell_form > .row.mb-12 { margin-left: 0; margin-right: 0; }
+body.lockscreen > .wrapper footer.text-info { color: var(--ink-400) !important; font-weight: 400; }
+body.lockscreen .pos-products-pane { margin-inline-start: 0; }
+@media (min-width: 992px) {
+    body.lockscreen #add_pos_sell_form > .row > .col-md-12 > .row > .col-md-7 > .box { margin-inline-end: 12px; }
+}
+
+// The receipt is injected into #receipt_section only to be printed (pos.js →
+// printThis); on screen the empty AdminLTE .invoice box showed as a stray
+// white bar under the POS panes. Print media is unaffected.
+@media screen {
+    #receipt_section.print_section { display: none; }
+}

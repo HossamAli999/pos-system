@@ -47,7 +47,7 @@
 						</div>
 					</div>
 				@if(empty($pos_settings['hide_product_suggestion'])  && !isMobile() && empty($only_payment))
-					<div class="col-md-5 no-padding">
+					<div class="col-md-5 no-padding pos-products-pane">
 						@include('sale_pos.partials.pos_sidebar')
 					</div>
 				@endif

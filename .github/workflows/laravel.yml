@@ -69,13 +69,14 @@ jobs:
     - uses: actions/setup-node@v4
       if: matrix.php == '8.3'
       with:
-        node-version: 20
+        node-version: 22
         cache: npm
-    - name: Build assets and install the browser
+    - name: Install the test runner and browser
       if: matrix.php == '8.3'
+      # the compiled CSS/JS are committed (see build-assets.yml), so the
+      # test runs against exactly what a deploy serves
       run: |
         npm ci --no-audit --no-fund
-        npm run prod
         npx playwright install --with-deps chromium
     - name: End-to-end tests (Playwright)
       if: matrix.php == '8.3'

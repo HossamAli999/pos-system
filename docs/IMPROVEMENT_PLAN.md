@@ -75,7 +75,7 @@
 - **ستايل جديد للسيستم كله** (`resources/sass/_modern.scss`، بيتحمّل آخر حاجة): sidebar كحلي غامق، لون أساسي أزرق cobalt، خط Plus Jakarta Sans للإنجليزي و IBM Plex Sans Arabic للعربي، كروت وأزرار وجداول ومودالات بتصميم موحّد، ألوان الرسوم البيانية اتغيرت.
 - **اتشال كود Notification Templates** اللي مكانش مستخدم (الكونترولر والـ views). الـ model وجزء الـ tags فضلوا لأن في كود تاني بيستخدمهم.
 
-**مهم عند الـ deploy:** `public/css` مش متسجل في git، فلازم `npm run prod` على السيرفر عشان الستايل الجديد يظهر.
+**الـ deploy:** ملفات الـ CSS/JS المبنية متسجلة في git، فمش محتاج `npm` على السيرفر خالص. ولما حد يعدّل في `resources/sass` أو `resources/js`، الـ workflow `build-assets.yml` بيبنيهم ويعمل commit لوحده.
 
 تشغيل الاختبار محلياً:
 

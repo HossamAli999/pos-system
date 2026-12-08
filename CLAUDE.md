@@ -27,9 +27,10 @@ npm run dev      # webpack build (development)
 npm run watch     # rebuild on change
 npm run prod      # production build — run this after any resources/sass or resources/js change
 ```
+The build output (`public/css/`, `public/js/init.js`, `public/js/vendor.js`, `public/fonts/`, `public/images/`, `public/js/skins/`) is **committed**, so a checkout or deploy needs no npm step. Commit a `npm run prod` build together with source changes; if you don't, `.github/workflows/build-assets.yml` rebuilds and commits it on push (Node 22, so build locally with Node 22 to avoid a no-op rebuild commit).
 `resources/js/app.js` is compiled by Mix, but most page behavior lives in **hand-maintained files directly under `public/js/*.js`** (`pos.js`, `product.js`, `functions.js`, `common.js`, etc.) that are *not* part of the Mix pipeline — they're referenced straight from Blade via `asset('js/xxx.js')` and edited in place.
 
-Asset cache-busting is a static integer (`config('constants.asset_version')`, currently `511`), not a filemtime hash — bump it (or hard-reload with a cache-busting query string) when iterating on CSS/JS locally, since browsers otherwise keep serving the old `vendor.css`/`app.css`/`init.js`.
+Asset cache-busting is a static integer (`config('constants.asset_version')`, currently `540`), not a filemtime hash — bump it (or hard-reload with a cache-busting query string) when iterating on CSS/JS locally, since browsers otherwise keep serving the old `vendor.css`/`app.css`/`init.js`.
 
 **Linting**: `.php_cs` (PHP-CS-Fixer, PSR2 + alpha-sorted imports) and `.prettierrc` exist but there's no npm/composer script wired to them — run the tools directly if needed.
 

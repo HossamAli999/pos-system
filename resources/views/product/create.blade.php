@@ -347,14 +347,14 @@
             <input type="hidden" name="submit_type" id="submit_type">
             <div class="form-actions-bar">
                 @if($selling_price_group_count)
-                <button type="submit" value="submit_n_add_selling_prices" class="btn btn-warning btn-big submit_product_form">@lang('lang_v1.save_n_add_selling_price_group_prices')</button>
+                <button type="submit" value="submit_n_add_selling_prices" class="btn btn-default btn-big submit_product_form">@lang('lang_v1.save_n_add_selling_price_group_prices')</button>
                 @endif
 
                 @can('product.opening_stock')
-                <button id="opening_stock_button" @if(!empty($duplicate_product) && $duplicate_product->enable_stock == 0) disabled @endif type="submit" value="submit_n_add_opening_stock" class="btn bg-purple btn-big submit_product_form">@lang('lang_v1.save_n_add_opening_stock')</button>
+                <button id="opening_stock_button" @if(!empty($duplicate_product) && $duplicate_product->enable_stock == 0) disabled @endif type="submit" value="submit_n_add_opening_stock" class="btn btn-default btn-big submit_product_form">@lang('lang_v1.save_n_add_opening_stock')</button>
                 @endcan
 
-                <button type="submit" value="save_n_add_another" class="btn bg-maroon btn-big submit_product_form">@lang('lang_v1.save_n_add_another')</button>
+                <button type="submit" value="save_n_add_another" class="btn btn-default btn-big submit_product_form">@lang('lang_v1.save_n_add_another')</button>
 
                 <button type="submit" value="submit" class="btn btn-primary btn-big submit_product_form">@lang('messages.save')</button>
             </div>

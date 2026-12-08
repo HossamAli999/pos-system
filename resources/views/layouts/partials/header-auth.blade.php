@@ -28,7 +28,7 @@
 		        	@if(config('constants.allow_registration'))
 		            	<a 
 		            		href="{{ route('business.getRegister') }}@if(!empty(request()->lang)){{'?lang=' . request()->lang}} @endif"
-		            		class="btn bg-maroon btn-flat margin" 
+		            		class="btn btn-primary margin" 
 		            	><b>{{ __('business.not_yet_registered')}}</b> {{ __('business.register_now') }}</a>
 
 		            	<!-- pricing url -->

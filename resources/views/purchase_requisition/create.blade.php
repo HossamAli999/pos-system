@@ -46,7 +46,7 @@
 		<div class="row">
 			<div class="col-sm-12 text-right">
 				<br>
-				<button type="button" class="btn bg-yellow" id="show_pr_products"><i class="fas fa-search"></i> @lang('lang_v1.show_products')</button>
+				<button type="button" class="btn btn-default" id="show_pr_products"><i class="fas fa-search"></i> @lang('lang_v1.show_products')</button>
 			</div>
 		</div>
 	@endcomponent

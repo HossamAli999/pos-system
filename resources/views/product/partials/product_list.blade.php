@@ -61,7 +61,7 @@
                         &nbsp;
                         <button type="button" class="btn btn-xs btn-success update_product_location" data-type="add">@lang('lang_v1.add_to_location')</button>
                         &nbsp;
-                        <button type="button" class="btn btn-xs bg-navy update_product_location" data-type="remove">@lang('lang_v1.remove_from_location')</button>
+                        <button type="button" class="btn btn-xs btn-default update_product_location" data-type="remove">@lang('lang_v1.remove_from_location')</button>
                     @endcan
                 
                 &nbsp;

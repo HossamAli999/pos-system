@@ -709,3 +709,65 @@ kbd.pos-kbd {
         .btn { flex: 0 0 auto; }
     }
 }
+
+// ---------- POS payment modal (sale_pos/partials/payment_modal) ----------
+#modal_payment .box.bg-orange {
+    background: var(--frame) !important;
+    border: 0;
+    border-radius: var(--radius-lg);
+    color: #fff;
+    hr { border-color: var(--frame-line); }
+    .box-body { color: var(--frame-text); }
+    strong, b { color: var(--frame-text); font-weight: 500; }
+    span { color: #fff; }
+}
+#modal_payment #add-payment-row {
+    background: #fff !important;
+    color: var(--brand-600) !important;
+    border: 1px dashed var(--brand-200) !important;
+    &:hover { background: var(--brand-50) !important; }
+}
+#modal_payment .payment_row .box,
+#modal_payment .payment_row > .col-md-12 > .box { border-radius: var(--radius-lg); }
+
+// ---------- printed receipt (pos.js injects it into #receipt_section) ----------
+// Thermal printers are 58/80 mm wide and print black only: drop the app's
+// tinted table headers and backgrounds, let columns shrink instead of
+// running off the paper, and keep the success toast off the slip.
+@media print {
+    #toast-container, .toast { display: none !important; }
+    html, body { background: #fff !important; }
+    #receipt_section, #receipt_section .row, #receipt_section .container, #receipt_section .container-fluid {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        width: auto !important;
+        max-width: 100% !important;
+    }
+    #receipt_section [class*="col-"] { padding-left: 0 !important; padding-right: 0 !important; }
+    #receipt_section {
+        color: #000 !important;
+        font-size: 12px;
+        * { background: transparent !important; box-shadow: none !important; color: #000 !important; }
+        table { width: 100% !important; table-layout: fixed; border-collapse: collapse; }
+        th, td {
+            padding: 3px 2px !important;
+            overflow-wrap: break-word;
+            white-space: normal !important;
+            font-size: inherit !important;
+        }
+        thead th, .table > thead > tr > th { border-bottom: 1px dashed #000 !important; font-weight: 700 !important; }
+        .table > tbody > tr > td { border-top: 0 !important; }
+        hr { border-top: 1px dashed #000 !important; }
+        td.text-right, td.text-center { overflow-wrap: normal; word-break: keep-all; }
+        img { max-width: 100% !important; height: auto !important; }
+    }
+}
+@media print and (max-width: 70mm) {
+    #receipt_section#receipt_section { font-size: 9.5px; } // doubled id: outranks the 90mm rule below
+}
+@media print and (max-width: 90mm) {
+    #receipt_section { font-size: 10.5px; }
+    #receipt_section .col-xs-6, #receipt_section .col-xs-12, #receipt_section [class*="col-"] { width: 100% !important; float: none !important; padding: 0 !important; }
+}

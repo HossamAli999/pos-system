@@ -22,6 +22,11 @@
 <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js?v=$asset_v"></script>
 <![endif]-->
 <script src="{{ asset('js/vendor.js?v=' . $asset_v) }}"></script>
+{{-- FullCalendar is a separate file, loaded by the calendar pages; add-on
+     modules may use it anywhere, so it stays global when any is enabled --}}
+@if(!empty($load_fullcalendar) || count(Module::allEnabled()) > 0)
+    <script src="{{ asset('js/fullcalendar.js?v=' . $asset_v) }}"></script>
+@endif
 
 @if(file_exists(public_path('js/lang/' . session()->get('user.language', config('app.locale')) . '.js')))
     <script src="{{ asset('js/lang/' . session()->get('user.language', config('app.locale') ) . '.js?v=' . $asset_v) }}"></script>
@@ -127,6 +132,9 @@
         var locale = "{{session()->get('user.language', config('app.locale'))}}";
         var isRTL = @if(in_array(session()->get('user.language', config('app.locale')), config('constants.langs_rtl'))) true; @else false; @endif
 
+        if (!$.fn.fullCalendar || !$('#calendar').length) {
+            return;
+        }
         $('#calendar').fullCalendar('option', {
             locale: locale,
             isRTL: isRTL

@@ -14,7 +14,8 @@ try {
 } catch (e) {}
 
 window.moment = require('moment');
-require('moment-timezone');
+// zone data for 1970-2030 only (the full set is ~6x larger)
+require('moment-timezone/builds/moment-timezone-with-data-1970-2030');
 
 window.Highcharts = require('highcharts');
 // Load module after Highcharts is loaded

@@ -11,6 +11,16 @@ const mix = require('laravel-mix');
  |
  */
 
+const webpack = require('webpack');
+
+// moment ships ~130 locales; keep only the languages the app offers
+// (config/constants.php 'langs'; English is built in).
+mix.webpackConfig({
+    plugins: [
+        new webpack.ContextReplacementPlugin(/moment[\/\\]locale$/, /^\.\/(ar|de|es|fr|hi|id|lo|nl|pt|ro|sq|tr|vi)$/),
+    ],
+});
+
 mix.js('resources/js/app.js', 'public/js/init.js').vue()
     .sass('resources/sass/app.scss', 'public/css/init.css')
     .combine([
@@ -20,9 +30,7 @@ mix.js('resources/js/app.js', 'public/js/init.js').vue()
     	'resources/plugins/bootstrap/js/bootstrap.min.js',
     	'resources/plugins/AdminLTE/plugins/select2/select2.full.min.js',
     	'resources/plugins/AdminLTE/plugins/datepicker/bootstrap-datepicker.min.js',
-    	'resources/plugins/AdminLTE/plugins/DataTables/datatables.min.js',
-    	'resources/plugins/AdminLTE/plugins/DataTables/pdfmake-0.1.32/pdfmake.min.js',
-    	'resources/plugins/AdminLTE/plugins/DataTables/pdfmake-0.1.32/vfs_fonts.js',
+    	'resources/plugins/AdminLTE/plugins/DataTables/datatables.nopdf.min.js',
     	'resources/plugins/jquery-validation-1.16.0/dist/jquery.validate.min.js',
     	'resources/plugins/jquery-validation-1.16.0/dist/additional-methods.min.js',
     	'resources/plugins/toastr/toastr.min.js',
@@ -38,8 +46,6 @@ mix.js('resources/js/app.js', 'public/js/init.js').vue()
     	'resources/plugins/calculator/calculator.js',
     	'resources/plugins/dropzone/dropzone.js',
     	'resources/plugins/jquery.steps/jquery.steps.min.js',
-        'resources/plugins/fullcalendar/fullcalendar.min.js',
-        'resources/plugins/fullcalendar/locale-all.js',
         'resources/plugins/bootstrap-colorpicker/bootstrap-colorpicker.min.js',
         'resources/plugins/decimal.min.js',
         'resources/plugins/jKanban/jKanbanBoard.js',
@@ -71,10 +77,19 @@ mix.js('resources/js/app.js', 'public/js/init.js').vue()
         'resources/plugins/jKanban/jKanbanBoard.css',
         'resources/plugins/css-toggle-switch/toggle-switch.css'
 	], 'public/css/vendor.css')
+    // calendar pages only (home/calendar, restaurant/booking): ~400KB that
+    // every other page skipped downloading
+    .combine([
+        'resources/plugins/fullcalendar/fullcalendar.min.js',
+        'resources/plugins/fullcalendar/locale-all.js'
+    ], 'public/js/fullcalendar.js')
     .combine([
         'resources/plugins/AdminLTE/css/AdminLTE.rtl.min.css',
         'resources/plugins/bootstrap/css/bootstrap.rtl.min.css'
     ], 'public/css/rtl.css')
+    // pdfmake (+ its fonts) loads only when a table is exported to PDF
+    .copy('resources/plugins/AdminLTE/plugins/DataTables/pdfmake-0.1.32/pdfmake.min.js', 'public/js/pdfmake/')
+    .copy('resources/plugins/AdminLTE/plugins/DataTables/pdfmake-0.1.32/vfs_fonts.js', 'public/js/pdfmake/')
     .copy('public/css/init.css', 'public/css/app.css')
     .copy('resources/plugins/bootstrap/fonts/glyphicons-halflings-regular.woff2', 'public/fonts/')
     .copy('resources/plugins/bootstrap/fonts/glyphicons-halflings-regular.woff', 'public/fonts/')

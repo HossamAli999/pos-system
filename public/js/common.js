@@ -752,3 +752,51 @@ $(document).ready(sync_theme_toggle);
 if (typeof tinymce !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark') {
     tinymce.overrideDefaults({ skin: 'oxide-dark', content_css: 'dark' });
 }
+
+// pdfmake (~2MB with its fonts) is no longer in vendor.js: it loads the first
+// time a table is exported to PDF. DataTables only shows the PDF button when
+// pdfmake is present, so report it as available and load it on click.
+(function() {
+    if (!$.fn.dataTable || !$.fn.dataTable.ext.buttons.pdfHtml5) {
+        return;
+    }
+    var pdf_button = $.fn.dataTable.ext.buttons.pdfHtml5;
+    var export_pdf = pdf_button.action;
+    var loading = null;
+
+    function load_pdfmake() {
+        if (window.pdfMake && window.pdfMake.vfs) {
+            return $.Deferred().resolve().promise();
+        }
+        if (!loading) {
+            var dir = base_path + '/js/pdfmake/';
+            loading = $.ajax({ url: dir + 'pdfmake.min.js', dataType: 'script', cache: true })
+                .then(function() {
+                    return $.ajax({ url: dir + 'vfs_fonts.js', dataType: 'script', cache: true });
+                })
+                .fail(function() {
+                    loading = null; // let the next click try again
+                });
+        }
+        return loading;
+    }
+
+    pdf_button.available = function() {
+        return window.FileReader !== undefined;
+    };
+    pdf_button.action = function(e, dt, button, config) {
+        var self = this;
+        var args = arguments;
+        button.addClass('processing');
+        load_pdfmake()
+            .done(function() {
+                export_pdf.apply(self, args);
+            })
+            .fail(function() {
+                toastr.error(LANG.something_went_wrong || 'Could not load the PDF exporter.');
+            })
+            .always(function() {
+                button.removeClass('processing');
+            });
+    };
+})();

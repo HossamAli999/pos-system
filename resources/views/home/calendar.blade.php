@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@php($load_fullcalendar = true)
 @section('title', __('lang_v1.calendar'))
 
 @section('content')

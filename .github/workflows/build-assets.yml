@@ -38,7 +38,7 @@ jobs:
           npm run prod
       - name: Commit the rebuilt assets if they changed
         run: |
-          git add public/css public/fonts public/images public/js/init.js public/js/vendor.js public/js/skins public/js/icons
+          git add public/css public/fonts public/images public/js/init.js public/js/vendor.js public/js/fullcalendar.js public/js/pdfmake public/js/skins public/js/icons
           if git diff --cached --quiet; then
             echo "Assets already up to date."
             exit 0

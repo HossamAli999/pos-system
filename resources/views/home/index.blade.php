@@ -469,40 +469,6 @@
             @endcomponent
         @endif
 
-        @if(auth()->user()->can('account.access') && config('constants.show_payments_recovered_today') == true)
-            @component('components.widget', ['class' => 'box-warning'])
-              @slot('icon')
-                  <i class="fas fa-money-bill-alt text-yellow fa-lg" aria-hidden="true"></i>
-              @endslot
-              @slot('title')
-                  @lang('lang_v1.payment_recovered_today')
-              @endslot
-                <div class="table-responsive">
-                    <table class="table table-bordered table-striped" id="cash_flow_table">
-                        <thead>
-                            <tr>
-                                <th>@lang( 'messages.date' )</th>
-                                <th>@lang( 'account.account' )</th>
-                                <th>@lang( 'lang_v1.description' )</th>
-                                <th>@lang( 'lang_v1.payment_method' )</th>
-                                <th>@lang( 'lang_v1.payment_details' )</th>
-                                <th>@lang('account.credit')</th>
-                                <th>@lang( 'lang_v1.account_balance' ) @show_tooltip(__('lang_v1.account_balance_tooltip'))</th>
-                                <th>@lang( 'lang_v1.total_balance' ) @show_tooltip(__('lang_v1.total_balance_tooltip'))</th>
-                            </tr>
-                        </thead>
-                        <tfoot>
-                            <tr class="bg-gray font-17 footer-total text-center">
-                                <td colspan="5"><strong>@lang('sale.total'):</strong></td>
-                                <td class="footer_total_credit"></td>
-                                <td colspan="2"></td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-            @endcomponent
-        @endif
-
         @if(!empty($widgets['after_dashboard_reports']))
           @foreach($widgets['after_dashboard_reports'] as $widget)
             {!! $widget !!}
@@ -567,45 +533,6 @@
               { data: 'added_by', name: 'u.first_name'},
           ]
         });
-
-        @if(auth()->user()->can('account.access') && config('constants.show_payments_recovered_today') == true)
-
-            // Cash Flow Table
-            cash_flow_table = $('#cash_flow_table').DataTable({
-                processing: true,
-                serverSide: true,
-                "ajax": {
-                        "url": "{{action([\App\Http\Controllers\AccountController::class, 'cashFlow'])}}",
-                        "data": function ( d ) {
-                            d.type = 'credit';
-                            d.only_payment_recovered = true;
-                        }
-                    },
-                "ordering": false,
-                "searching": false,
-                columns: [
-                    {data: 'operation_date', name: 'operation_date'},
-                    {data: 'account_name', name: 'account_name'},
-                    {data: 'sub_type', name: 'sub_type'},
-                    {data: 'method', name: 'TP.method'},
-                    {data: 'payment_details', name: 'payment_details', searchable: false},
-                    {data: 'credit', name: 'amount'},
-                    {data: 'balance', name: 'balance'},
-                    {data: 'total_balance', name: 'total_balance'},
-                ],
-                "fnDrawCallback": function (oSettings) {
-                    __currency_convert_recursively($('#cash_flow_table'));
-                },
-                "footerCallback": function ( row, data, start, end, display ) {
-                    var footer_total_credit = 0;
-
-                    for (var r in data){
-                        footer_total_credit += $(data[r].credit).data('orig-value') ? parseFloat($(data[r].credit).data('orig-value')) : 0;
-                    }
-                    $('.footer_total_credit').html(__currency_trans_from_en(footer_total_credit));
-                }
-            });
-        @endif
 
         $('#so_location').change( function(){
             sales_order_table.ajax.reload();

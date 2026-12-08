@@ -2734,6 +2734,8 @@ class SellPosController extends Controller
             DB::beginTransaction();
             //Check if there is a open register, if no then redirect to Create Register screen.
             if (! $is_direct_sale && $this->cashRegisterUtil->countOpenedRegister() == 0) {
+                DB::rollBack();
+
                 return redirect()->action([\App\Http\Controllers\CashRegisterController::class, 'create']);
             }
 
@@ -2809,6 +2811,7 @@ class SellPosController extends Controller
                     $msg = $e->getMessage();
                 }
 
+                DB::rollBack();
                 $output = ['success' => 0,
                     'msg' => $msg,
                 ];
@@ -2824,6 +2827,9 @@ class SellPosController extends Controller
             $this->transactionUtil->activityLog($transaction, 'edited', $transaction_before);
 
             DB::commit();
+
+            // the draft is now a final sale: post it to the ledger like any other
+            SellCreatedOrModified::dispatch($transaction);
 
             $output = ['success' => 1, 'msg' => __('lang_v1.converted_to_invoice_successfully', ['invoice_no' => $transaction->invoice_no])];
         } catch (Exception $e) {
@@ -2942,7 +2948,7 @@ class SellPosController extends Controller
      */
     public function downloadPdf($id)
     {
-        if (! (config('constants.enable_download_pdf') && auth()->user()->can('print_invoice'))) {
+        if (! auth()->user()->can('print_invoice')) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -2979,7 +2985,10 @@ class SellPosController extends Controller
         $mpdf->showWatermarkText = true;
         $mpdf->SetTitle('INVOICE-'.$receipt_details->invoice_no.'.pdf');
         $mpdf->WriteHTML($body);
-        $mpdf->Output('INVOICE-'.$receipt_details->invoice_no.'.pdf', 'I');
+        return response($mpdf->Output('', 'S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.('INVOICE-'.$receipt_details->invoice_no.'.pdf').'"',
+        ]);
     }
 
     /**
@@ -2987,7 +2996,7 @@ class SellPosController extends Controller
      */
     public function downloadQuotationPdf($id)
     {
-        if (! (config('constants.enable_download_pdf'))) {
+        if (! auth()->user()->can('print_invoice')) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -3018,7 +3027,10 @@ class SellPosController extends Controller
         $mpdf->showWatermarkText = true;
         $mpdf->SetTitle($pdf_name.'-'.$receipt_details->invoice_no.'.pdf');
         $mpdf->WriteHTML($body);
-        $mpdf->Output($pdf_name.'-'.$receipt_details->invoice_no.'.pdf', 'I');
+        return response($mpdf->Output('', 'S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.($pdf_name.'-'.$receipt_details->invoice_no.'.pdf').'"',
+        ]);
     }
 
     /**
@@ -3026,7 +3038,7 @@ class SellPosController extends Controller
      */
     public function downloadPackingListPdf($id)
     {
-        if (! (config('constants.enable_download_pdf'))) {
+        if (! auth()->user()->can('print_invoice')) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -3057,7 +3069,10 @@ class SellPosController extends Controller
         $mpdf->showWatermarkText = true;
         $mpdf->SetTitle('PACKINGSLIP-'.$receipt_details->invoice_no.'.pdf');
         $mpdf->WriteHTML($body);
-        $mpdf->Output('PACKINGSLIP-'.$receipt_details->invoice_no.'.pdf', 'I');
+        return response($mpdf->Output('', 'S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.('PACKINGSLIP-'.$receipt_details->invoice_no.'.pdf').'"',
+        ]);
     }
 
     public function showServiceStaffAvailibility()

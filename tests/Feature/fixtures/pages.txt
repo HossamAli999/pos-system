@@ -43,7 +43,6 @@ reports/profit-loss
 reports/purchase-sell
 reports/stock-report
 reports/tax-report
-reports/sale-report
 reports/trending-products
 reports/expense-report
 reports/register-report

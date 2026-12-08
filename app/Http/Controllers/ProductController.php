@@ -439,6 +439,25 @@ class ProductController extends Controller
     }
 
     /**
+     * The product forms post ids of units, categories, brands, taxes,
+     * warranties and locations: all of them must be this business's.
+     */
+    private function assertProductRefsBelongToBusiness($business_id, Request $request)
+    {
+        $this->productUtil->assertBelongsToBusiness($business_id, [
+            'units' => array_merge(
+                [$request->input('unit_id'), $request->input('secondary_unit_id')],
+                (array) $request->input('sub_unit_ids', [])
+            ),
+            'categories' => [$request->input('category_id'), $request->input('sub_category_id')],
+            'brands' => $request->input('brand_id'),
+            'tax_rates' => $request->input('tax'),
+            'warranties' => $request->input('warranty_id'),
+            'business_locations' => (array) $request->input('product_locations', []),
+        ]);
+    }
+
+    /**
      * Store a newly created resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request
@@ -451,6 +470,7 @@ class ProductController extends Controller
         }
         try {
             $business_id = $request->session()->get('user.business_id');
+            $this->assertProductRefsBelongToBusiness($business_id, $request);
             $form_fields = ['name', 'brand_id', 'unit_id', 'category_id', 'tax', 'type', 'barcode_type', 'sku', 'alert_quantity', 'tax_type', 'weight', 'product_description', 'sub_unit_ids', 'preparation_time_in_minutes', 'product_custom_field1', 'product_custom_field2', 'product_custom_field3', 'product_custom_field4', 'product_custom_field5', 'product_custom_field6', 'product_custom_field7', 'product_custom_field8', 'product_custom_field9', 'product_custom_field10', 'product_custom_field11', 'product_custom_field12', 'product_custom_field13', 'product_custom_field14', 'product_custom_field15', 'product_custom_field16', 'product_custom_field17', 'product_custom_field18', 'product_custom_field19', 'product_custom_field20',];
 
             $module_form_fields = $this->moduleUtil->getModuleFormField('product_form_fields');
@@ -682,6 +702,7 @@ class ProductController extends Controller
 
         try {
             $business_id = $request->session()->get('user.business_id');
+            $this->assertProductRefsBelongToBusiness($business_id, $request);
             $product_details = $request->only(['name', 'brand_id', 'unit_id', 'category_id', 'tax', 'barcode_type', 'sku', 'alert_quantity', 'tax_type', 'weight', 'product_description', 'sub_unit_ids', 'preparation_time_in_minutes', 'product_custom_field1', 'product_custom_field2', 'product_custom_field3', 'product_custom_field4', 'product_custom_field5', 'product_custom_field6', 'product_custom_field7', 'product_custom_field8', 'product_custom_field9', 'product_custom_field10', 'product_custom_field11', 'product_custom_field12', 'product_custom_field13', 'product_custom_field14', 'product_custom_field15', 'product_custom_field16', 'product_custom_field17', 'product_custom_field18', 'product_custom_field19', 'product_custom_field20',]);
 
             DB::beginTransaction();
@@ -1443,6 +1464,7 @@ class ProductController extends Controller
 
         try {
             $business_id = $request->session()->get('user.business_id');
+            $this->assertProductRefsBelongToBusiness($business_id, $request);
             $form_fields = ['name', 'brand_id', 'unit_id', 'category_id', 'tax', 'barcode_type', 'tax_type', 'sku',
                 'alert_quantity', 'type', 'sub_unit_ids', 'sub_category_id', 'weight', 'product_description', 'product_custom_field1', 'product_custom_field2', 'product_custom_field3', 'product_custom_field4', 'product_custom_field5', 'product_custom_field6', 'product_custom_field7', 'product_custom_field8', 'product_custom_field9', 'product_custom_field10', 'product_custom_field11', 'product_custom_field12', 'product_custom_field13', 'product_custom_field14', 'product_custom_field15', 'product_custom_field16', 'product_custom_field17', 'product_custom_field18', 'product_custom_field19', 'product_custom_field20'];
 
@@ -2085,6 +2107,21 @@ class ProductController extends Controller
         try {
             $products = $request->input('products');
             $business_id = $request->session()->get('user.business_id');
+
+            // every id in the form must be one of this business's
+            foreach ($products as $product_data) {
+                $group_ids = [];
+                foreach ($product_data['variations'] ?? [] as $value) {
+                    $group_ids = array_merge($group_ids, array_keys($value['group_prices'] ?? []));
+                }
+                $this->productUtil->assertBelongsToBusiness($business_id, [
+                    'categories' => [$product_data['category_id'] ?? null, $product_data['sub_category_id'] ?? null],
+                    'brands' => $product_data['brand_id'] ?? null,
+                    'tax_rates' => $product_data['tax'] ?? null,
+                    'business_locations' => $product_data['product_locations'] ?? [],
+                    'selling_price_groups' => $group_ids,
+                ]);
+            }
 
             DB::beginTransaction();
             foreach ($products as $id => $product_data) {

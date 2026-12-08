@@ -15,12 +15,11 @@ class PagesSmokeTest extends TestCase
     use UsesDemoBusiness;
 
     /**
-     * Pages that answer 403 by design: the Dominican "607" sale report is off
-     * unless constants.show_report_607 is set (and is not in the menu then).
-     * The backup page is tested for real: phpunit.xml makes admin an
-     * installation administrator (ADMINISTRATOR_USERNAMES).
+     * Pages that may answer 403 by design (none at the moment). The backup
+     * page is tested for real: phpunit.xml makes admin an installation
+     * administrator (ADMINISTRATOR_USERNAMES).
      */
-    private const ALLOWED_403 = ['reports/sale-report'];
+    private const ALLOWED_403 = [];
 
     protected function setUp(): void
     {

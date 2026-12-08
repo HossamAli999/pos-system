@@ -125,4 +125,22 @@ class AccountingAndTenancyTest extends TestCase
 
         $this->assertSame('todo', DB::table('project_tasks')->where('id', $task)->value('status'));
     }
+
+    public function test_invoice_pdf_downloads_only_for_the_own_business()
+    {
+        $own = DB::table('transactions')->where('business_id', $this->business_id)
+            ->where('type', 'sell')->where('status', 'final')->value('id');
+        $foreign = DB::table('transactions')->where('business_id', '!=', $this->business_id)
+            ->where('type', 'sell')->value('id');
+
+        $response = $this->get('/download-sells/'.$own.'/pdf');
+        $response->assertOk();
+        $this->assertStringContainsString('application/pdf', $response->headers->get('content-type'));
+
+        if ($foreign) {
+            $this->get('/download-sells/'.$foreign.'/pdf')->assertNotFound();
+            $this->get('/download-quotation/'.$foreign.'/pdf')->assertNotFound();
+            $this->get('/download-packing-list/'.$foreign.'/pdf')->assertNotFound();
+        }
+    }
 }

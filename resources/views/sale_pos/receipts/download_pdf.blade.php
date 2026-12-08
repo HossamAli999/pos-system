@@ -2,6 +2,11 @@
     A4 invoice rendered by mPDF: SellPosController@downloadPdf and the
     "attach PDF" option when emailing an invoice
     (TransactionUtil::getEmailAttachmentForGivenTransaction).
+    Also the base of download_quotation_pdf and download_packing_list_pdf:
+      $pdf_heading  replaces the heading from the invoice layout
+      $packing_list hides prices, totals and payments
+    Quotations and drafts show the preferred payment method/account
+    chosen on the sale form.
     mPDF supports only a subset of CSS: plain tables, inline-ish styles,
     no flexbox or grid, no custom properties.
 --}}
@@ -11,8 +16,10 @@
     $end = $is_rtl ? 'left' : 'right';
     $ink = '#121a2c';
     $muted = '#6f7b92';
-    $line = '#dde2eb';
+    $rule = '#dde2eb';
     $accent = '#c84b16';
+    $packing_list = !empty($packing_list);
+    $hide_price = $packing_list || !empty($receipt_details->hide_price);
 @endphp
 <html dir="{{ $is_rtl ? 'rtl' : 'ltr' }}">
 <head>
@@ -28,10 +35,10 @@
         font-weight: bold;
         font-size: 9pt;
         padding: 7px 8px;
-        border-bottom: 1px solid {{ $line }};
+        border-bottom: 1px solid {{ $rule }};
         text-align: {{ $start }};
     }
-    .items td { padding: 8px; border-bottom: 1px solid {{ $line }}; }
+    .items td { padding: 8px; border-bottom: 1px solid {{ $rule }}; }
     .num { text-align: {{ $end }} !important; white-space: nowrap; }
     .totals td { padding: 4px 8px; }
     .totals .grand td { font-size: 12pt; font-weight: bold; border-top: 1.5px solid {{ $ink }}; padding-top: 8px; }
@@ -63,7 +70,7 @@
         </td>
         <td style="width: 40%; text-align: {{ $end }};">
             <div style="font-size: 18pt; font-weight: bold; color: {{ $accent }};">
-                {{ $receipt_details->invoice_heading ?? __('lang_v1.invoice') }}
+                {{ ($pdf_heading ?? null) ?: ($receipt_details->invoice_heading ?: __('lang_v1.invoice')) }}
             </div>
             <table style="margin-top: 8px;">
                 <tr>
@@ -111,7 +118,7 @@
             <th style="width: 4%;">#</th>
             <th>{{ $receipt_details->table_product_label }}</th>
             <th class="num" dir="ltr" style="width: 14%;">{{ $receipt_details->table_qty_label }}</th>
-            @if(empty($receipt_details->hide_price))
+            @if(!$hide_price)
                 <th class="num" dir="ltr" style="width: 17%;">{{ $receipt_details->table_unit_price_label }}</th>
                 <th class="num" dir="ltr" style="width: 17%;">{{ $receipt_details->table_subtotal_label }}</th>
             @endif
@@ -131,7 +138,7 @@
                     @if(!empty($line['lot_number']))<br><span class="muted" style="font-size: 9pt;">{{ $line['lot_number_label'] }}: {{ $line['lot_number'] }}</span>@endif
                 </td>
                 <td class="num" dir="ltr">{{ $line['quantity'] }} {{ $line['units'] ?? '' }}</td>
-                @if(empty($receipt_details->hide_price))
+                @if(!$hide_price)
                     <td class="num" dir="ltr">{{ $line['unit_price_inc_tax'] }}</td>
                     <td class="num" dir="ltr"><strong>{{ $line['line_total'] }}</strong></td>
                 @endif
@@ -144,7 +151,7 @@
 <table style="margin-top: 14px;">
     <tr>
         <td style="width: 50%; text-align: {{ $start }};">
-            @if(!empty($receipt_details->payments))
+            @if(!$packing_list && !empty($receipt_details->payments))
                 <table class="totals">
                     @foreach($receipt_details->payments as $payment)
                         <tr>
@@ -159,7 +166,7 @@
             @endif
         </td>
         <td style="width: 50%;">
-            @if(empty($receipt_details->hide_price))
+            @if(!$hide_price)
                 <table class="totals">
                     <tr>
                         <td class="muted" style="text-align: {{ $start }};">{!! $receipt_details->subtotal_label !!}</td>
@@ -217,6 +224,31 @@
     </tr>
 </table>
 
+@if(!$packing_list && (!empty($receipt_details->preferred_payment_method) || !empty($receipt_details->preferred_account_details)))
+    <table style="margin-top: 16px;">
+        <tr>
+            <td style="padding: 10px 12px; border: 1px solid {{ $rule }}; text-align: {{ $start }};">
+                @if(!empty($receipt_details->preferred_payment_method))
+                    <div><span class="muted">@lang('lang_v1.prefer_payment_method'):</span> <strong>{{ $receipt_details->preferred_payment_method }}</strong></div>
+                @endif
+                @if(!empty($receipt_details->preferred_account_details))
+                    <div class="muted" style="font-size: 9pt; margin-top: 4px;">@lang('lang_v1.prefer_payment_account'):</div>
+                    <table style="width: auto;">
+                        @foreach($receipt_details->preferred_account_details as $detail)
+                            @if(!empty($detail['label']) || !empty($detail['value']))
+                                <tr>
+                                    <td class="muted" style="padding: 1px 0; text-align: {{ $start }};">{{ $detail['label'] ?? '' }}</td>
+                                    <td style="padding: 1px 10px; text-align: {{ $start }};">{{ $detail['value'] ?? '' }}</td>
+                                </tr>
+                            @endif
+                        @endforeach
+                    </table>
+                @endif
+            </td>
+        </tr>
+    </table>
+@endif
+
 @if(!empty($receipt_details->additional_notes))
     <div style="margin-top: 16px;">
         <div class="muted" style="font-size: 9pt;">@lang('lang_v1.additional_notes')</div>
@@ -225,7 +257,7 @@
 @endif
 
 @if(!empty($receipt_details->footer_text))
-    <div style="margin-top: 22px; padding-top: 10px; border-top: 1px solid {{ $line }}; font-size: 9pt;" class="muted">
+    <div style="margin-top: 22px; padding-top: 10px; border-top: 1px solid {{ $rule }}; font-size: 9pt;" class="muted">
         {!! $receipt_details->footer_text !!}
     </div>
 @endif

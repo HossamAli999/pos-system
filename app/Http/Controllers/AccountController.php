@@ -968,17 +968,6 @@ class AccountController extends Controller
                 $accounts->whereBetween(DB::raw('date(operation_date)'), [$start_date, $end_date]);
             }
 
-            if (request()->has('only_payment_recovered')) {
-                //payment date is today and transaction date is less than today
-                $accounts->leftJoin('transactions AS t', 'TP.transaction_id', '=', 't.id')
-                    ->whereDate('operation_date', '=', \Carbon::now()->format('Y-m-d'))
-                    ->where(function ($q) {
-                        $q->whereDate('t.transaction_date', '<',
-                        \Carbon::now()->format('Y-m-d'))
-                        ->orWhere('TP.is_advance', 1);
-                    });
-            }
-
             $payment_types = $this->commonUtil->payment_types(null, true, $business_id);
 
             return DataTables::of($accounts)

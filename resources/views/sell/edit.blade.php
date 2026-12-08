@@ -716,10 +716,8 @@
 			@endif
 		</div>
 	</div>
-	@php
-		$is_enabled_download_pdf = config('constants.enable_download_pdf');
-	@endphp
-	@if($is_enabled_download_pdf && $transaction->type != 'sales_order')
+	{{-- preferred payment method/account, printed on the PDF of quotations and invoices --}}
+	@if($transaction->type != 'sales_order')
 		@can('sell.payments')
 			@component('components.widget', ['class' => 'box-solid', 'title' => __('purchase.add_payment')])
 				<div class="well row">
@@ -752,7 +750,7 @@
 		@endcan
 	@endif
 
-	@if($transaction->type = 'sell')
+	@if($transaction->type == 'sell')
 	@can('sell.payments')
 		@component('components.widget', ['class' => 'box-solid', 'title' => __('purchase.add_payment')])
 		<div class="row">

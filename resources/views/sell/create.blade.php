@@ -763,17 +763,11 @@
 	        @endfor
 		@endcomponent
 	@endif
-	@php
-		$is_enabled_download_pdf = config('constants.enable_download_pdf');
-		$payment_body_id = 'payment_rows_div';
-		if ($is_enabled_download_pdf) {
-			$payment_body_id = '';
-		}
-	@endphp
-	@if((empty($status) || (!in_array($status, ['quotation', 'draft'])) || $is_enabled_download_pdf) && $sale_type != 'sales_order')
+	{{-- the preferred payment method/account show for every status (they are
+	     printed on the quotation/invoice PDF); the payment rows only for final sales --}}
+	@if($sale_type != 'sales_order')
 		@can('sell.payments')
-			@component('components.widget', ['class' => 'box-solid', 'id' => $payment_body_id, 'title' => __('purchase.add_payment')])
-			@if($is_enabled_download_pdf)
+			@component('components.widget', ['class' => 'box-solid', 'title' => __('purchase.add_payment')])
 				<div class="well row">
 					<div class="col-md-6">
 						<div class="form-group">
@@ -800,9 +794,8 @@
 						</div>
 					</div>
 				</div>
-			@endif
 			@if(empty($status) || !in_array($status, ['quotation', 'draft']))
-				<div class="payment_row" @if($is_enabled_download_pdf) id="payment_rows_div" @endif>
+				<div class="payment_row" id="payment_rows_div">
 					<div class="row">
 						<div class="col-md-12 mb-12">
 							<strong>@lang('lang_v1.advance_balance'):</strong> <span id="advance_balance_text"></span>

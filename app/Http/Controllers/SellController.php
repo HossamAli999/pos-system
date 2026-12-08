@@ -379,7 +379,7 @@ class SellController extends Controller
                             }
                         }
 
-                        if (config('constants.enable_download_pdf') && auth()->user()->can('print_invoice') && $sale_type != 'sales_order') {
+                        if (auth()->user()->can('print_invoice') && $sale_type != 'sales_order') {
                             $html .= '<li><a href="'.route('sell.downloadPdf', [$row->id]).'" target="_blank"><i class="fas fa-print" aria-hidden="true"></i> '.__('lang_v1.download_pdf').'</a></li>';
 
                             if (! empty($row->shipping_status)) {
@@ -1345,16 +1345,14 @@ class SellController extends Controller
                                     <a href="#" class="print-invoice" data-href="'.route('sell.printInvoice', [$row->id]).'"><i class="fas fa-print" aria-hidden="true"></i>'.__('messages.print').'</a>
                                 </li>';
 
-                        if (config('constants.enable_download_pdf')) {
-                            $sub_status = $row->sub_status == 'proforma' ? 'proforma' : '';
-                            $html .= '<li>
-                                        <a href="'.route('quotation.downloadPdf', ['id' => $row->id, 'sub_status' => $sub_status]).'" target="_blank">
-                                            <i class="fas fa-print" aria-hidden="true"></i>'.__('lang_v1.download_pdf').'
-                                        </a>
-                                    </li>';
-                        }
+                        $sub_status = $row->sub_status == 'proforma' ? 'proforma' : '';
+                        $html .= '<li>
+                                    <a href="'.route('quotation.downloadPdf', ['id' => $row->id, 'sub_status' => $sub_status]).'" target="_blank">
+                                        <i class="fas fa-file-pdf" aria-hidden="true"></i>'.__('lang_v1.download_pdf').'
+                                    </a>
+                                </li>';
 
-                        if ((auth()->user()->can('sell.create') || auth()->user()->can('direct_sell.access')) && config('constants.enable_convert_draft_to_invoice')) {
+                        if (auth()->user()->can('sell.create') || auth()->user()->can('direct_sell.access')) {
                             $html .= '<li>
                                         <a href="'.action([\App\Http\Controllers\SellPosController::class, 'convertToInvoice'], [$row->id]).'" class="convert-draft"><i class="fas fa-sync-alt"></i>'.__('lang_v1.convert_to_invoice').'</a>
                                     </li>';

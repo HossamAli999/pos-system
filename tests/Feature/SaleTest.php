@@ -104,6 +104,23 @@ class SaleTest extends TestCase
         $this->assertEqualsWithDelta($before, $this->stock($v->variation_id), 0.0001);
     }
 
+    public function test_a_draft_converted_to_an_invoice_becomes_a_final_sale()
+    {
+        $this->openCashRegister();
+        $v = $this->stockedVariation(2);
+        $before = $this->stock($v->variation_id);
+
+        $this->sell($v, 1, 0, ['status' => 'draft'])->assertOk()->assertJson(['success' => 1]);
+        $draft = $this->latestTransaction('sell');
+
+        $this->get('/sells/convert-to-draft/'.$draft->id)->assertRedirect();
+
+        $sale = \Illuminate\Support\Facades\DB::table('transactions')->find($draft->id);
+        $this->assertSame('final', $sale->status);
+        $this->assertNotEmpty($sale->invoice_no);
+        $this->assertEqualsWithDelta($before - 1, $this->stock($v->variation_id), 0.0001);
+    }
+
     public function test_selling_more_than_in_stock_is_refused()
     {
         $v = $this->stockedVariation(1);

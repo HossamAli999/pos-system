@@ -829,20 +829,6 @@ class AdminSidebarMenu
                                 ['icon' => 'fa fas fa-file-invoice-dollar', 'active' => request()->segment(2) == 'profit-loss']
                             );
                         }
-                        if (config('constants.show_report_606') == true) {
-                            $sub->url(
-                                action([\App\Http\Controllers\ReportController::class, 'purchaseReport']),
-                                'Report 606 ('.__('lang_v1.purchase').')',
-                                ['icon' => 'fa fas fa-arrow-circle-down', 'active' => request()->segment(2) == 'purchase-report']
-                            );
-                        }
-                        if (config('constants.show_report_607') == true) {
-                            $sub->url(
-                                action([\App\Http\Controllers\ReportController::class, 'saleReport']),
-                                'Report 607 ('.__('business.sale').')',
-                                ['icon' => 'fa fas fa-arrow-circle-up', 'active' => request()->segment(2) == 'sale-report']
-                            );
-                        }
                         if ((in_array('purchases', $enabled_modules) || in_array('add_sale', $enabled_modules) || in_array('pos_sale', $enabled_modules)) && auth()->user()->can('purchase_n_sell_report.view')) {
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'getPurchaseSell']),

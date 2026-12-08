@@ -6102,8 +6102,8 @@ class TransactionUtil extends Util
 
         $business_details = $businessUtil->getDetails($business_id);
 
-        //Get transaction
-        $transaction = Transaction::findOrFail($transaction_id);
+        //Get transaction (only one of this business: the id comes from the URL)
+        $transaction = Transaction::where('business_id', $business_id)->findOrFail($transaction_id);
 
         //Get business location details
         $location_details = BusinessLocation::find($transaction->location_id);

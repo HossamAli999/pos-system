@@ -55,5 +55,5 @@
      'list_purchase' => 'قائمة المشتريات',
      'attach_document' => 'إرفاق وثيقة',
      'download_document' => 'تحميل الوثيقة',
-     'max_file_size' => 'الحد الأقصى لحجم الملف : size: ميجا',
+     'max_file_size' => 'الحد الأقصى لحجم الملف : :size ميجا',
  ];

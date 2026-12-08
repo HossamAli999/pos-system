@@ -240,11 +240,14 @@ return [
          */
         'notifiable' => Notifiable::class,
 
+        // laravel-backup validates these addresses whenever the app boots, so an
+        // empty MAIL_FROM_ADDRESS (as in .env.example) must not reach it: env()
+        // returns '' for an empty value, not the default, hence the ?:.
         'mail' => [
-            'to' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+            'to' => env('BACKUP_NOTIFICATION_EMAIL') ?: (env('MAIL_FROM_ADDRESS') ?: 'hello@example.com'),
 
             'from' => [
-                'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+                'address' => env('MAIL_FROM_ADDRESS') ?: 'hello@example.com',
                 'name' => env('MAIL_FROM_NAME', 'Example'),
             ],
         ],

@@ -24,7 +24,7 @@
 
 	<div class="input-group">
 		<span class="input-group-addon"><small>@lang('product.inc_of_tax')</small></span>
-		{!! Form::text('products[' . $product->id . '][variations][' . $variation->id . '][sell_price_inc_tax]', @num_format($variation->sell_price_inc_tax), ['placeholder' => __('product.dpp_inc_tax'), 'class' => 'form-control input-sm input_number sp_inc_tax']); !!}
+		{!! Form::text('products[' . $product->id . '][variations][' . $variation->id . '][sell_price_inc_tax]', @num_format($variation->sell_price_inc_tax), ['placeholder' => __('lang_v1.selling_price'), 'class' => 'form-control input-sm input_number sp_inc_tax']); !!}
 	</div>
 </td>
 <td style="text-align: left;">

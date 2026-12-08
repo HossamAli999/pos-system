@@ -222,4 +222,5 @@ return [
     'payment_status' => 'Payment status',
     'unpaid' => 'Unpaid',
     'paid' => 'Paid',
+    'unpaid_absence_deduction' => 'Unpaid absence deduction',
 ];

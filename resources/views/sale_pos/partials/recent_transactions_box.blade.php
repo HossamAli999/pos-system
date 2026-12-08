@@ -1,6 +1,6 @@
 <div class="box box-widget @if($pos_settings['hide_product_suggestion'] == 0) collapsed-box @endif">
 	<div class="box-header with-border">
-		<h3 class="box-title">@lang('sale.recent_transactions')</h3>
+		<h3 class="box-title">@lang('lang_v1.recent_transactions')</h3>
 
 		<div class="box-tools pull-right">
 			<button type="button" class="btn btn-box-tool" data-widget="collapse">

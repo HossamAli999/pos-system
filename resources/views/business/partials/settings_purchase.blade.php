@@ -32,7 +32,7 @@
                 <span class="input-group-addon">
                     <i class="fa fa-info"></i>
                 </span>
-                {!! Form::number('p_exchange_rate', $business->p_exchange_rate, ['class' => 'form-control', 'placeholder' => __('business.p_exchange_rate'), 'step' => '0.001']); !!}
+                {!! Form::number('p_exchange_rate', $business->p_exchange_rate, ['class' => 'form-control', 'placeholder' => __('purchase.p_exchange_rate'), 'step' => '0.001']); !!}
             </div>
         </div>
     </div>

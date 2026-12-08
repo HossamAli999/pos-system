@@ -1620,4 +1620,9 @@ return [
     'connection_status' => 'Connection status',
     'purchase_items' => 'Purchase Items',
     'discount_tax_and_notes' => 'Discount, Tax & Notes',
+    'yes' => 'Yes',
+    'no' => 'No',
+    'active' => 'Active',
+    'service_custom_field_5' => 'Custom Field 5',
+    'service_custom_field_6' => 'Custom Field 6',
 ];

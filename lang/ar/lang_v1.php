@@ -1345,4 +1345,10 @@ return [
     'customer_irrespective_of_sell' => 'عرض العملاء بغض النظر عن بيعهم',
     'img_url_help_text' => 'أو URL للصورة',
     'delivery_person' => 'شخص التوصيل',
+    'yes' => 'نعم',
+    'no' => 'لا',
+    'active' => 'نشط',
+    'inactive' => 'غير نشط',
+    'service_custom_field_5' => 'حقل مخصص 5',
+    'service_custom_field_6' => 'حقل مخصص 6',
 ];

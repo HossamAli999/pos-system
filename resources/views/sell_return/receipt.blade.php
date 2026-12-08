@@ -294,7 +294,7 @@
 
 <div class="row invoice-info color-555" style="page-break-inside: avoid !important">
 	<div class="col-md-6 invoice-col width-50">
-		<b class="pull-left">Authorized Signatory</b>
+		<b class="pull-left">@lang('lang_v1.authorized_signatory')</b>
 	</div>
 
 	<div class="col-md-6 invoice-col width-50">

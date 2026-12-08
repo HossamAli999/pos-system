@@ -10,6 +10,6 @@
         <br>@lang('contact.mobile'): {{$transaction->contact->mobile}}
     @endif
     @if(!empty($transaction->contact->email))
-        <br>Email: {{$transaction->contact->email}}
+        <br>@lang('business.email'): {{$transaction->contact->email}}
     @endif
 </address>

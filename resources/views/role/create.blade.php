@@ -1815,7 +1815,7 @@
               <div class="checkbox">
                 <label>
                   {!! Form::checkbox('permissions[]', 'currency_rate.manage', false,
-                  [ 'class' => 'input-icheck']); !!} currency_rate.manage
+                  [ 'class' => 'input-icheck']); !!} {{ __('lang_v1.manage_exchange_rates') }}
                 </label>
               </div>
             </div>

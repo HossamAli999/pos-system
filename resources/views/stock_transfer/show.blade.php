@@ -28,7 +28,7 @@
 				        <br>@lang('contact.mobile'): {{$location_details['sell']->mobile}}
 				      @endif
 				      @if(!empty($location_details['sell']->email))
-				        <br>Email: {{$location_details['sell']->email}}
+				        <br>@lang('business.email'): {{$location_details['sell']->email}}
 				      @endif
 				    </address>
 				  </div>
@@ -54,7 +54,7 @@
 				        <br>@lang('contact.mobile'): {{$location_details['purchase']->mobile}}
 				      @endif
 				      @if(!empty($location_details['purchase']->email))
-				        <br>Email: {{$location_details['purchase']->email}}
+				        <br>@lang('business.email'): {{$location_details['purchase']->email}}
 				      @endif
 				    </address>
 				  </div>

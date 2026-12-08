@@ -259,7 +259,7 @@
 
 	<div class="col-sm-8 hide display_label_div">
 		<h3 class="box-title">@lang( 'barcode.preview' )</h3>
-		<button type="button" class="col-sm-offset-2 btn btn-success btn-block" id="print_label">Print</button>
+		<button type="button" class="col-sm-offset-2 btn btn-success btn-block" id="print_label">@lang('messages.print')</button>
 	</div>
 	<div class="clearfix"></div>
 </section>

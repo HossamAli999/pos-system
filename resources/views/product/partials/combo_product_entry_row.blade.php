@@ -51,7 +51,7 @@
 		</td>
 		<td class="text-center">
 			<span>
-				<i class="fa fa-times remove_combo_product_entry_row text-danger" title="Remove" style="cursor:pointer;"></i>
+				<i class="fa fa-times remove_combo_product_entry_row text-danger" title="@lang('lang_v1.remove')" style="cursor:pointer;"></i>
 			</span>
 		</td>
 	</tr>

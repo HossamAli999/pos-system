@@ -141,7 +141,7 @@
 
             <td class="{{$hide_tax}}">
                 <div class="input-group">
-                    <select name="purchases[{{ $loop->index }}][purchase_line_tax_id]" class="form-control input-sm purchase_line_tax_id" placeholder="'Please Select'">
+                    <select name="purchases[{{ $loop->index }}][purchase_line_tax_id]" class="form-control input-sm purchase_line_tax_id" placeholder="{{ __('messages.please_select') }}">
                         <option value="" data-tax_amount="0" @if( empty( $purchase_line->tax_id ) )
                         selected @endif >@lang('lang_v1.none')</option>
                         @foreach($taxes as $tax)
@@ -248,7 +248,7 @@
                 </td>
             @endif
             @endif
-            <td><i class="fa fa-times remove_purchase_entry_row text-danger" title="Remove" style="cursor:pointer;"></i></td>
+            <td><i class="fa fa-times remove_purchase_entry_row text-danger" title="@lang('lang_v1.remove')" style="cursor:pointer;"></i></td>
         </tr>
         <?php $row_count = $loop->index + 1 ; ?>
     @endforeach

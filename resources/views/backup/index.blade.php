@@ -74,7 +74,7 @@
               </table>
             @else
                 <div class="well">
-                    <h4>There are no backups</h4>
+                    <h4>@lang('lang_v1.no_backups')</h4>
                 </div>
             @endif
             <br>

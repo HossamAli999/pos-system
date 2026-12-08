@@ -191,16 +191,16 @@
           <b><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_refund }}</span></b><br>
           <small>
           @if($register_details->total_cash_refund != 0)
-            Cash: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cash_refund }}</span><br>
+            @lang('lang_v1.cash'): <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cash_refund }}</span><br>
           @endif
           @if($register_details->total_cheque_refund != 0) 
-            Cheque: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cheque_refund }}</span><br>
+            @lang('lang_v1.cheque'): <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cheque_refund }}</span><br>
           @endif
           @if($register_details->total_card_refund != 0) 
-            Card: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_card_refund }}</span><br> 
+            @lang('lang_v1.card'): <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_card_refund }}</span><br> 
           @endif
           @if($register_details->total_bank_transfer_refund != 0)
-            Bank Transfer: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_bank_transfer_refund }}</span><br>
+            @lang('lang_v1.bank_transfer'): <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_bank_transfer_refund }}</span><br>
           @endif
           @if(array_key_exists('custom_pay_1', $payment_types) && $register_details->total_custom_pay_1_refund != 0)
               {{$payment_types['custom_pay_1']}}: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_1_refund }}</span>
@@ -212,7 +212,7 @@
               {{$payment_types['custom_pay_3']}}: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_3_refund }}</span>
           @endif
           @if($register_details->total_other_refund != 0)
-            Other: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_other_refund }}</span>
+            @lang('lang_v1.other'): <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_other_refund }}</span>
           @endif
           </small>
         </td>

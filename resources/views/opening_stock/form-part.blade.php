@@ -15,7 +15,7 @@
 									<th>@lang( 'lang_v1.quantity_left' )</th>
 									<th>@lang( 'purchase.unit_cost_before_tax' )</th>
 									@if($enable_expiry == 1 && $product->enable_stock == 1)
-										<th>Exp. Date</th>
+										<th>@lang('product.exp_date')</th>
 									@endif
 									@if($enable_lot == 1)
 										<th>@lang( 'lang_v1.lot_number' )</th>

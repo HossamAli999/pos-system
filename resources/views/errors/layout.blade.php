@@ -7,7 +7,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
         :root {
@@ -27,7 +27,7 @@
             --radius-sm: 6px;
             --radius-lg: 16px;
             --shadow-lg: 0 20px 40px rgba(15, 23, 42, .12);
-            --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font: 'Inter', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
         * { box-sizing: border-box; }
         html, body {
@@ -168,14 +168,14 @@
             @yield('icon')
         </div>
 
-        <p class="error-code">Error @yield('code')</p>
+        <p class="error-code">{{ __('errors.error') }} @yield('code')</p>
         <h1 class="error-title">@yield('title')</h1>
         <p class="error-message">@yield('message')</p>
 
         <div class="error-actions">
             <a href="{{ url('/') }}" class="btn-error btn-error-primary">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
-                Dashboard
+                {{ __('errors.dashboard') }}
             </a>
             <a href="javascript:history.back()" class="btn-error btn-error-ghost">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"/></svg>

@@ -1,8 +1,8 @@
 @extends('errors.layout')
 
 @section('code', '503')
-@section('title', 'Under Maintenance')
-@section('message', ($exception->getMessage() ?: "We're performing a bit of maintenance right now. We'll be back shortly."))
+@section('title', __('errors.503_title'))
+@section('message', ($exception->getMessage() ?: __('errors.503_message')))
 
 @section('icon')
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

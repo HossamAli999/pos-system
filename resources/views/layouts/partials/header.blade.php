@@ -6,7 +6,7 @@
       <!-- Sidebar toggle button-->
       <a href="#" class="sidebar-toggle" data-toggle="offcanvas" role="button">
         &#9776;
-        <span class="sr-only">Toggle navigation</span>
+        <span class="sr-only">@lang('lang_v1.toggle_navigation')</span>
       </a>
 
       <!-- Navbar Right Menu -->

@@ -91,21 +91,21 @@
                                         {{ __('lang_v1.total_stock_transfered_from_the_location') }}
                                     </th>
                                     <th>
-                                        Total Manufactured
+                                        @lang('lang_v1.total_manufactured')
                                     </th>
                                     <th>
-                                        Total Used For Production
+                                        @lang('lang_v1.total_used_for_production')
                                     </th>
                                     <th>
-                                        Correct Stock
+                                        @lang('lang_v1.correct_stock')
                                         <small>({{ __('lang_v1.total_stock_calculated') }})</small>
                                     </th>
                                     <th>
-                                        Incorrect Stock
+                                        @lang('lang_v1.incorrect_stock')
                                         <small>({{ __('lang_v1.total_stock_available') }})</small>
                                     </th>
                                     <th>
-                                        Fix
+                                        @lang('lang_v1.fix')
                                     </th>
                                 </tr>
 
@@ -164,7 +164,7 @@
                                         {{$row->stock}}
                                     </td>
                                     <td>
-                                        <a href="{{action([\App\Http\Controllers\ReportController::class, 'adjustProductStock'])}}?location_id={{$location->id}}&variation_id={{$row->variation_id}}&stock={{$row->total_stock_calculated}}" class="btn btn-primary">Fix</a>
+                                        <a href="{{action([\App\Http\Controllers\ReportController::class, 'adjustProductStock'])}}?location_id={{$location->id}}&variation_id={{$row->variation_id}}&stock={{$row->total_stock_calculated}}" class="btn btn-primary">@lang('lang_v1.fix')</a>
                                     </td>
                                 </tr>
                             @endforeach

@@ -58,7 +58,7 @@
                                     {!! Form::select('receipt_printer_type', $receiptPrinterType, $location->receipt_printer_type, ['class' => 'form-control select2', 'required']); !!}
                                 </div>
                                 @if(config('app.env') == 'demo')
-                                    <span class="help-block">Only Browser based option is enabled in demo.</span>
+                                    <span class="help-block">@lang('lang_v1.only_browser_printer_in_demo')</span>
                                 @endif
                                 
                             </div>

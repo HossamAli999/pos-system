@@ -1,8 +1,8 @@
 @extends('errors.layout')
 
 @section('code', '404')
-@section('title', 'Page Not Found')
-@section('message', "The page you're looking for doesn't exist or may have been moved.")
+@section('title', __('errors.404_title'))
+@section('message', __('errors.404_message'))
 
 @section('icon')
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

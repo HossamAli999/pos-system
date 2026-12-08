@@ -1,8 +1,8 @@
 @extends('errors.layout')
 
 @section('code', '419')
-@section('title', 'Page Expired')
-@section('message', "Your session took too long and this page has expired. Please refresh and try again.")
+@section('title', __('errors.419_title'))
+@section('message', __('errors.419_message'))
 
 @section('icon')
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

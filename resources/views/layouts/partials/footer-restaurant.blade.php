@@ -6,6 +6,6 @@
     </div> -->
     <!-- Default to the left -->
     <small>
-    	<b>{{ config('app.name', 'POS') }} - V{{config('author.app_version')}} | Copyright &copy; {{ date('Y') }} All rights reserved.</b>
+    	<b>{{ config('app.name', 'POS') }} - V{{config('author.app_version')}} | &copy; {{ date('Y') }} @lang('lang_v1.footer_rights')</b>
     </small>
 </footer>

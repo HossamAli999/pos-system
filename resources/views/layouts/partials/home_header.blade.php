@@ -6,7 +6,7 @@
     </a>
 
     <button type="button" class="landing-nav-toggle" data-toggle="collapse" data-target="#landing-nav" aria-expanded="false" aria-controls="landing-nav">
-      <span class="sr-only">Toggle navigation</span>
+      <span class="sr-only">@lang('lang_v1.toggle_navigation')</span>
       <i class="fas fa-bars"></i>
     </button>
 

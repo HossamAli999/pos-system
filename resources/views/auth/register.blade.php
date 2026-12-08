@@ -10,7 +10,7 @@
         
         <div class="box box-solid">
             <div class="box-header with-border">
-                <h3 class="box-title text-center">Register and Get Started in minutes</h3>
+                <h3 class="box-title text-center">@lang('lang_v1.register_and_get_started')</h3>
             </div>
 
             {!! Form::open(['url' => {{ route('business.postRegister') }}]) !!}
@@ -259,7 +259,7 @@
                 <!-- /.box-body -->
                 
                 <div class="box-footer">
-                    <button type="button" class="btn btn-success pull-right">Register</button>
+                    <button type="button" class="btn btn-success pull-right">@lang('lang_v1.register')</button>
                 </div>
 
             {!! Form::close() !!}

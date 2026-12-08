@@ -312,7 +312,7 @@
                       &nbsp;
                     </td>
                     <td class="col-md-3">
-                      <b>Discount:</b>(-) 
+                      <b>@lang('purchase.discount'):</b>(-) 
                       <span id="discount_calculated_amount" class="display_currency">0</span>
                     </td>
                   </tr>
@@ -320,7 +320,7 @@
                     <td>
                       <div class="form-group">
                       {!! Form::label('tax_id', __( 'purchase.purchase_tax' ) . ':') !!}
-                      <select name="tax_id" id="tax_id" class="form-control select2" placeholder="'Please Select'">
+                      <select name="tax_id" id="tax_id" class="form-control select2" placeholder="{{ __('messages.please_select') }}">
                         <option value="" data-tax_amount="0" selected>@lang('lang_v1.none')</option>
                         @foreach($taxes as $tax)
                           <option value="{{ $tax->id }}" @if($purchase->tax_id == $tax->id) {{'selected'}} @endif data-tax_amount="{{ $tax->amount }}"

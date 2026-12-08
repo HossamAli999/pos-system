@@ -1,5 +1,5 @@
 <title>{{__('barcode.print_labels')}}</title>
-<button class="btn btn-success" onclick="window.print()">Print</button>
+<button class="btn btn-success" onclick="window.print()">@lang('messages.print')</button>
 <div id="preview_body">
 @php
 	$loop_count = 0;

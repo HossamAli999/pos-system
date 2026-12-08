@@ -40,6 +40,10 @@ class TransactionUtil extends Util
      */
     public function createSellTransaction($business_id, $input, $invoice_total, $user_id, $uf_data = true)
     {
+        $this->assertBelongsToBusiness($business_id, [
+            'contacts' => $input['contact_id'] ?? null,
+            'business_locations' => $input['location_id'] ?? null,
+        ]);
         $sale_type = ! empty($input['type']) ? $input['type'] : 'sell';
         $invoice_scheme_id = ! empty($input['invoice_scheme_id']) ? $input['invoice_scheme_id'] : null;
         $invoice_no = ! empty($input['invoice_no']) ? $input['invoice_no'] : $this->getInvoiceNumber($business_id, $input['status'], $input['location_id'], $invoice_scheme_id, $sale_type);
@@ -158,6 +162,10 @@ class TransactionUtil extends Util
      */
     public function updateSellTransaction($transaction_id, $business_id, $input, $invoice_total, $user_id, $uf_data = true, $change_invoice_number = true)
     {
+        $this->assertBelongsToBusiness($business_id, [
+            'contacts' => $input['contact_id'] ?? null,
+            'business_locations' => $input['location_id'] ?? null,
+        ]);
         $transaction = $transaction_id;
 
         if (! is_object($transaction)) {
@@ -282,6 +290,14 @@ class TransactionUtil extends Util
      */
     public function createOrUpdateSellLines($transaction, $products, $location_id, $return_deleted = false, $status_before = null, $extra_line_parameters = [], $uf_data = true)
     {
+        // Every sale path (POS, sell form, edit, API, import) comes through
+        // here: a line may only reference this business's own products.
+        $this->assertBelongsToBusiness($transaction->business_id, [
+            'products' => array_column($products, 'product_id'),
+            'variations' => array_column($products, 'variation_id'),
+            'business_locations' => $location_id,
+        ]);
+
         $lines_formatted = [];
         $modifiers_array = [];
         $edit_ids = [0];

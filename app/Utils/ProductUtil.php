@@ -1220,6 +1220,13 @@ class ProductUtil extends Util
      */
     public function createOrUpdatePurchaseLines($transaction, $input_data, $currency_details, $enable_product_editing, $before_status = null)
     {
+        $this->assertBelongsToBusiness($transaction->business_id, [
+            'products' => array_column($input_data, 'product_id'),
+            'variations' => array_column($input_data, 'variation_id'),
+            'contacts' => $transaction->contact_id,
+            'business_locations' => $transaction->location_id,
+        ]);
+
         $updated_purchase_lines = [];
         $updated_purchase_line_ids = [0];
         $exchange_rate = ! empty($transaction->exchange_rate) ? $transaction->exchange_rate : 1;

@@ -1130,17 +1130,9 @@ class Util
      */
     public function getUserIpAddr()
     {
-        if (! empty($_SERVER['HTTP_CLIENT_IP'])) {
-            //ip from share internet
-            $ip = $_SERVER['HTTP_CLIENT_IP'];
-        } elseif (! empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-            //ip pass from proxy
-            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        } else {
-            $ip = $_SERVER['REMOTE_ADDR'];
-        }
-
-        return $ip;
+        // Client-IP / X-Forwarded-For are set by the client and can be forged;
+        // request()->ip() only honours them from proxies trusted in TrustProxies.
+        return request()->ip();
     }
 
     /**

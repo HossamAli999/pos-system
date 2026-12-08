@@ -37,6 +37,8 @@ return [
         'received' => 'تم الاستلام',
         'cooked' => 'مطبوخ',
         'served' => 'انتهت',
+        'partial_cooked' => 'مطبوخ جزئياً',
+        'partial_served' => 'مُقدَّم جزئياً',
         '' => 'تم الاستلام',
     ],
     'order_successfully_marked_cooked' => 'علامة مطبوخ بنجاح',

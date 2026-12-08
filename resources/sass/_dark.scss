@@ -199,6 +199,25 @@
         .image-container--tile[data-tint="5"], .product-thumb[data-tint="5"] { background: rgba(232, 90, 130, .14) !important; }
         .image-container--tile .image-container__initial { filter: brightness(1.35); }
 
+        // quiet row "Actions" buttons (white in _polish), kitchen/order tiles, misc surfaces
+        .table .btn-group > .btn-info.dropdown-toggle,
+        .table .btn-group > .btn-info.btn-xs,
+        table.dataTable .btn-info.btn-xs,
+        .table .btn-info.btn-xs {
+            background: var(--surface) !important;
+            color: var(--ink-700) !important;
+            border-color: var(--ink-200) !important;
+        }
+        .small-box.bg-gray, .bg-gray, .bg-gray-light, pre, code { background: var(--ink-50) !important; color: var(--ink-800) !important; border-color: var(--ink-200) !important; }
+        .table, .table-slim, .no-border.table { background: transparent !important; }
+        .pos-tab-container, .pos-tab-container > [class*="col-"], .pos-tab-content, .pos-tab-menu, .list-group, .pos-tab-menu .list-group-item {
+            background: var(--surface) !important;
+            border-color: var(--ink-200) !important;
+            color: var(--ink-800);
+        }
+        .pos-tab-menu .list-group-item.active { background: var(--brand-50) !important; color: var(--brand-700) !important; }
+        .select2-selection { background-color: var(--surface) !important; border-color: var(--ink-200) !important; }
+
         // dashboard
         .crm-board-column { background: var(--ink-50); border-color: var(--ink-100); }
         .crm-board-card, .crm-board-column__count { background: var(--surface); border-color: var(--ink-200); }

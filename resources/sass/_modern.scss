@@ -439,3 +439,116 @@ div.dataTables_wrapper div.dataTables_length select {
 .auth-shell__points i { background: rgba(95, 140, 255, .18); color: var(--brand-400); }
 .auth-shell__points li, .auth-shell__tagline { color: var(--frame-text); }
 .auth-lang-select { border-radius: var(--radius); border-color: var(--ink-200); height: 36px; }
+
+// ---------- POS product cards (sale_pos/partials/product_list) ----------
+.product_box {
+    border-radius: 12px;
+    padding: 8px;
+    &:hover { border-color: var(--brand-400); box-shadow: 0 4px 14px rgba(44, 89, 230, .12); }
+
+    .image-container--tile {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9px;
+        background: var(--brand-50);
+
+        img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #fff;
+        }
+    }
+    .image-container__initial {
+        font-size: 30px;
+        font-weight: 800;
+        line-height: 1;
+        color: var(--brand-600);
+        opacity: .85;
+    }
+    .image-container--tile[data-tint="1"] { background: #e7f6ef; .image-container__initial { color: #12945f; } }
+    .image-container--tile[data-tint="2"] { background: #fdf1df; .image-container__initial { color: #b8720c; } }
+    .image-container--tile[data-tint="3"] { background: #f1ecfe; .image-container__initial { color: #7c4fe0; } }
+    .image-container--tile[data-tint="4"] { background: #e5f2fb; .image-container__initial { color: #1f7fc4; } }
+    .image-container--tile[data-tint="5"] { background: #fde9ee; .image-container__initial { color: #c93a62; } }
+
+    .product_box__price {
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink-900);
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+// product list thumbnail (ProductController@index image column)
+.product-thumb {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    overflow: hidden;
+    background: var(--brand-50);
+    color: var(--brand-600);
+    font-weight: 800;
+    font-size: 15px;
+    vertical-align: middle;
+
+    img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+    &[data-tint="1"] { background: #e7f6ef; color: #12945f; }
+    &[data-tint="2"] { background: #fdf1df; color: #b8720c; }
+    &[data-tint="3"] { background: #f1ecfe; color: #7c4fe0; }
+    &[data-tint="4"] { background: #e5f2fb; color: #1f7fc4; }
+    &[data-tint="5"] { background: #fde9ee; color: #c93a62; }
+}
+
+// keyboard hints appended to POS buttons (sale_pos/partials/keyboard_shortcuts)
+kbd.pos-kbd {
+    display: inline-block;
+    margin-inline-start: 6px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, .18);
+    border: 1px solid rgba(255, 255, 255, .28);
+    box-shadow: none;
+    color: inherit;
+    font-family: var(--font);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    opacity: .85;
+    vertical-align: 1px;
+}
+.btn-default kbd.pos-kbd, .btn-link kbd.pos-kbd, a kbd.pos-kbd, #pos-cancel kbd.pos-kbd {
+    background: var(--ink-50);
+    border-color: var(--ink-200);
+    color: var(--ink-500);
+}
+@media (hover: none), (max-width: 1499px) {
+    kbd.pos-kbd { display: none; }
+}
+
+// POS checkout bar (layout lives in _polish): Recent transactions is a
+// secondary action, so it shouldn't compete with Cash for the eye
+.pos-form-actions {
+    #recent-transactions {
+        background: #fff !important;
+        border: 1px solid var(--ink-200) !important;
+        color: var(--ink-700) !important;
+    }
+    .pos-express-finalize[data-pay_method="cash"] { box-shadow: 0 6px 16px rgba(44, 89, 230, .3) !important; }
+    .pos-express-finalize[data-pay_method="card"], #pos-finalize, .pos-total { background: var(--frame) !important; border-color: var(--frame) !important; }
+}
+@media (min-width: 1200px) and (max-width: 1439px) {
+    .pos-form-actions .col-md-12 { gap: 6px !important; }
+    .pos-form-actions .btn { padding: 0 10px !important; font-size: 13px; }
+    .pos-form-actions .pos-total { padding: 0 14px; }
+}

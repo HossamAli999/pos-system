@@ -268,7 +268,13 @@ class ProductController extends Controller
                     return $product;
                 })
                 ->editColumn('image', function ($row) {
-                    return '<div style="display: flex;"><img src="'.$row->image_url.'" alt="Product image" class="product-thumbnail-small"></div>';
+                    $initial = e(mb_strtoupper(mb_substr(trim($row->product), 0, 1)));
+                    $tint = crc32($row->product) % 6;
+
+                    // the lettered tile shows when the photo is missing or fails to load
+                    return '<span class="product-thumb" data-tint="'.$tint.'"><span class="product-thumb__initial">'.$initial.'</span>'
+                        .(! empty($row->image) ? '<img src="'.e($row->image_url).'" alt="" loading="lazy" onerror="this.remove()">' : '')
+                        .'</span>';
                 })
                 ->editColumn('type', '@lang("lang_v1." . $type)')
                 ->addColumn('mass_delete', function ($row) {

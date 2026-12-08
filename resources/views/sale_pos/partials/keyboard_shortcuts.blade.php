@@ -129,5 +129,36 @@
 				$('button#weighing_scale_btn').trigger('click');
 			});
 		@endif
+
+		// show each shortcut on the control it triggers (hidden on touch screens by CSS)
+		var pos_shortcut_targets = {
+			express_checkout: 'button.pos-express-finalize[data-pay_method="cash"]',
+			pay_n_ckeckout: '#pos-finalize',
+			draft: '#pos-draft',
+			cancel: '#pos-cancel',
+			edit_discount: '#pos-edit-discount',
+			edit_order_tax: '#pos-edit-tax',
+		};
+		var pos_shortcuts = @json($shortcuts['pos'] ?? []);
+		var format_shortcut = function(combo) {
+			return String(combo).split('+').map(function(k) {
+				return k.length == 1 ? k.toUpperCase() : k.charAt(0).toUpperCase() + k.slice(1);
+			}).join('+');
+		};
+		$.each(pos_shortcut_targets, function(name, selector) {
+			if (!pos_shortcuts[name]) {
+				return;
+			}
+			var $target = $(selector).first();
+			var label = format_shortcut(pos_shortcuts[name]);
+			$target.attr('title', ($target.attr('title') ? $target.attr('title') + ' — ' : '') + label);
+			// only the checkout bar buttons get a visible badge; the totals row has no room
+			if ($target.closest('.pos-form-actions').length) {
+				$target.append(' <kbd class="pos-kbd">' + label + '</kbd>');
+			}
+		});
+		if (pos_shortcuts.add_new_product) {
+			$('input#search_product').attr('title', format_shortcut(pos_shortcuts.add_new_product));
+		}
 	});
 </script>

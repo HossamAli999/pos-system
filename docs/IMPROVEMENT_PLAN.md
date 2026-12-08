@@ -41,8 +41,8 @@
 | 7 | **الـ CI فاشل في كل push** من سبتمبر (PHP 8.0 + مفيش `.env.example` + مفيش `storage/` + مفيش migrations) | CI على PHP 8.1 و 8.3 + MySQL + migrate + seed، و `.env.example` | نفس خطوات الـ CI على clone نضيف ⇐ الاختبارات ناجحة |
 
 **لاحظتها ومحتاجة قرارك:**
-- صفحة **قوالب الإشعارات** (Notification Templates): الـ route واللينك اتشالوا في commit سابق بتاعك، بس الـ controller والـ view لسه موجودين. نرجّعها ولا نشيل الباقي؟
-- تحميل الفاتورة PDF (`/download-sells/{id}/pdf`) متقفل من الإعدادات، ولو اتفتح هيقع لأن الـ template `sale_pos/receipts/download_pdf` مش موجود. ⇐ اتضاف للمرحلة 2.
+- صفحة **قوالب الإشعارات** (Notification Templates): الـ route واللينك اتشالوا في commit سابق بتاعك، بس الـ controller والـ view لسه موجودين. ✅ اتشال الباقي (commit `08bb7aa`).
+- تحميل الفاتورة PDF (`/download-sells/{id}/pdf`) متقفل من الإعدادات، ولو اتفتح هيقع لأن الـ template `sale_pos/receipts/download_pdf` مش موجود. ✅ الـ template اتعمل (عربي وإنجليزي، A4)، والتحميل لسه متقفل من `enable_download_pdf` في `config/constants.php` لحد ما تقرر تفتحه.
 
 ## المرحلة 1 — الترجمة العربية الكاملة ✅ (اتنفذت)
 

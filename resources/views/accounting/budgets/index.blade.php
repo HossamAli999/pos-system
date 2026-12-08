@@ -43,7 +43,7 @@
             columns: [
                 { data: 'name', name: 'name' },
                 { data: 'fiscal_year', name: 'fiscal_year' },
-                { data: 'lines_count', name: 'lines_count' },
+                { data: 'lines_count', name: 'lines_count', searchable: false },
                 { data: 'is_active', name: 'is_active' },
                 { data: 'action', name: 'action', orderable: false, searchable: false },
             ],

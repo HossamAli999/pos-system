@@ -37,7 +37,9 @@ class BudgetController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         if (request()->ajax()) {
-            $budgets = Budget::where('business_id', $business_id)->withCount('lines')->select(['id', 'name', 'fiscal_year', 'is_active', 'lines_count']);
+            $budgets = Budget::where('business_id', $business_id)
+                ->select(['id', 'name', 'fiscal_year', 'is_active'])
+                ->withCount('lines');
 
             return DataTables::of($budgets)
                 ->editColumn('is_active', function ($row) {

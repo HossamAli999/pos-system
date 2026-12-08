@@ -34,8 +34,8 @@ class ApprovalWorkflowController extends Controller
 
         if (request()->ajax()) {
             $workflows = ApprovalWorkflow::where('business_id', $business_id)
-                ->withCount('steps')
-                ->select(['id', 'name', 'module', 'is_active', 'steps_count']);
+                ->select(['id', 'name', 'module', 'is_active'])
+                ->withCount('steps');
 
             return DataTables::of($workflows)
                 ->addColumn('action', function ($row) {

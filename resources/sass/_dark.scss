@@ -1,0 +1,218 @@
+// =====================================================================
+// Dark mode: html[data-theme="dark"], set from the header toggle
+// (public/js/common.js) and before first paint by layouts/app.blade.php.
+//
+// Loads after _modern.scss. Most of the app reads the --ink-*/--brand-*/
+// status tokens, so the bulk of the work is re-pointing them; the rules
+// below cover surfaces that are hard-coded white in our layers or in the
+// vendor CSS (Bootstrap 3, AdminLTE, Select2, DataTables, daterangepicker).
+// =====================================================================
+
+// screen only: receipts and invoices always print light
+@media screen {
+    html[data-theme="dark"] {
+        color-scheme: dark;
+
+        --surface: #161f33;          // cards, modals, inputs
+        --surface-raised: #1c263d;   // hover rows, dropdowns
+        --page: #0e1526;             // behind the cards
+
+        --ink-900: #eef1f6;
+        --ink-800: #dce1ea;
+        --ink-700: #c3cad7;
+        --ink-600: #a6afc1;
+        --ink-500: #8b96ac;
+        --ink-400: #6c788f;
+        --ink-300: #46526b;
+        --ink-200: #2d3850;
+        --ink-100: #232d43;
+        --ink-50:  #1a2338;
+
+        --brand-50:  rgba(95, 140, 255, .14);
+        --brand-100: rgba(95, 140, 255, .22);
+        --brand-600: #4775f5;
+        --brand-700: #5f8cff;
+
+        --ok: #3cc58a;
+        --ok-bg: rgba(60, 197, 138, .14);
+        --warn: #e6a23c;
+        --warn-bg: rgba(230, 162, 60, .14);
+        --bad: #f06a6a;
+        --bad-bg: rgba(240, 106, 106, .14);
+        --info: #4ba8ea;
+        --info-bg: rgba(75, 168, 234, .14);
+
+        --frame: #0b1120;
+        --frame-raised: #151e33;
+        --frame-line: #1d2740;
+
+        --shadow-sm: none;
+        --shadow: 0 1px 0 rgba(255, 255, 255, .02), 0 8px 20px rgba(0, 0, 0, .25);
+        --shadow-lg: 0 18px 40px rgba(0, 0, 0, .45);
+    }
+
+    $surfaces: '.box, .info-box, .small-box, .stat-card, .modal-content, .panel, .well, .nav-tabs-custom, .nav-tabs-custom > .tab-content, .list-group-item, .popover, .dropdown-menu, .callout, .content-header-custom';
+
+    html[data-theme="dark"] {
+        body, .content-wrapper, .wrapper, .right-side, .main-footer { background: var(--page) !important; color: var(--ink-800); }
+
+        #{$surfaces} {
+            background: var(--surface) !important;
+            border-color: var(--ink-200) !important;
+            color: var(--ink-800);
+        }
+        .box > .box-header, .box-footer, .modal-header, .panel-heading, .panel-footer {
+            background: transparent !important;
+            border-color: var(--ink-100) !important;
+            color: var(--ink-900);
+        }
+        .modal-footer { background: var(--ink-50) !important; border-color: var(--ink-100) !important; }
+        .box-title, .modal-title, h1, h2, h3, h4, h5, h6, .content-header > h1, label, strong, b, th { color: var(--ink-900); }
+        a { color: var(--brand-700); }
+        hr { border-color: var(--ink-200); }
+        .text-muted, .help-block, small { color: var(--ink-500); }
+        .close { color: var(--ink-700); text-shadow: none; opacity: .7; }
+
+        // header (translucent white in the light theme)
+        body[class*="skin-"] .main-header,
+        body[class*="skin-"] .main-header .navbar,
+        body[class*="skin-"] .main-header .logo {
+            background: rgba(14, 21, 38, .9) !important;
+            border-color: var(--ink-100) !important;
+        }
+        .main-header .logo, .header-brand, .main-header .navbar .nav > li > a, .main-header .user-menu .hidden-xs { color: var(--ink-900) !important; }
+        .header-icon-btn { color: var(--ink-600); }
+        .header-icon-btn:hover { background: var(--ink-50); color: var(--ink-900); }
+
+        // forms
+        .form-control, .input-group-addon, .select2-container--default .select2-selection--single,
+        .select2-container--default .select2-selection--multiple, .select2-dropdown,
+        .select2-search__field, .note-editor, .bootstrap-tagsinput, textarea, select, input[type="text"],
+        input[type="number"], input[type="email"], input[type="password"], input[type="search"], input[type="date"] {
+            background-color: var(--surface) !important;
+            border-color: var(--ink-200) !important;
+            color: var(--ink-900) !important;
+        }
+        .form-control[readonly], .form-control[disabled], fieldset[disabled] .form-control { background-color: var(--ink-50) !important; color: var(--ink-600) !important; }
+        .form-control::placeholder { color: var(--ink-400); }
+        .input-group-addon { color: var(--ink-500) !important; }
+        .select2-container--default .select2-selection--single .select2-selection__rendered { color: var(--ink-900); }
+        .select2-container--default .select2-selection--multiple .select2-selection__choice { background: var(--ink-50); border-color: var(--ink-200); color: var(--ink-800); }
+        .select2-container--default .select2-results__option[aria-selected="true"] { background: var(--ink-50); }
+        .select2-container--default .select2-results__option[aria-disabled="true"] { color: var(--ink-400); }
+        .icheckbox_square-blue, .iradio_square-blue { filter: invert(.85) hue-rotate(180deg); }
+
+        // buttons
+        .btn-default, .dt-buttons .btn, .btn-white, .dash-toolbar__date {
+            background: var(--surface) !important;
+            border-color: var(--ink-200) !important;
+            color: var(--ink-800) !important;
+        }
+        .btn-default:hover, .btn-default:focus, .dt-buttons .btn:hover { background: var(--surface-raised) !important; color: var(--ink-900) !important; }
+        .btn-link { color: var(--brand-700); }
+
+        // tables
+        .table, .dataTable { color: var(--ink-800); }
+        .table > thead > tr > th, .table > tbody > tr > td, .table > tfoot > tr > td, .table > tfoot > tr > th,
+        .table > tbody > tr > th, .table-bordered, .table-bordered > thead > tr > th, .table-bordered > tbody > tr > td,
+        .table-bordered > tfoot > tr > td, .table-bordered > tfoot > tr > th {
+            border-color: var(--ink-100) !important;
+        }
+        .table > thead > tr > th, table.dataTable thead th, .dataTables_scrollHead { background: var(--ink-50) !important; color: var(--ink-600) !important; }
+        .table-striped > tbody > tr:nth-of-type(odd), .table > tbody > tr, table.dataTable tbody tr { background: transparent !important; }
+        .table > tbody > tr:hover > td, .table-hover > tbody > tr:hover { background: var(--surface-raised) !important; }
+        .table > tfoot > tr, .footer-total, tr.footer-total, .bg-gray { background: var(--ink-50) !important; color: var(--ink-900) !important; }
+        .dataTables_wrapper .dataTables_paginate .paginate_button, .pagination > li > a, .pagination > li > span {
+            background: var(--surface) !important;
+            border-color: var(--ink-200) !important;
+            color: var(--ink-700) !important;
+        }
+        .pagination > .active > a, .pagination > .active > span, .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+            background: var(--brand-600) !important;
+            border-color: var(--brand-600) !important;
+            color: #fff !important;
+        }
+        .dataTables_processing { background: var(--surface-raised) !important; color: var(--ink-800) !important; border-color: var(--ink-200) !important; }
+        div.dt-button-collection { background: var(--surface) !important; border-color: var(--ink-200) !important; }
+
+        // tabs, dropdowns, popovers, tooltips
+        .nav-tabs, .nav-tabs-custom > .nav-tabs { border-color: var(--ink-100) !important; background: transparent !important; }
+        .nav-tabs > li > a, .nav-tabs-custom > .nav-tabs > li > a { color: var(--ink-600) !important; }
+        .nav-tabs > li.active > a, .nav-tabs-custom > .nav-tabs > li.active > a,
+        .nav-tabs > li.active > a:hover, .nav-tabs-custom > .nav-tabs > li.active > a:hover {
+            background: var(--surface) !important;
+            color: var(--ink-900) !important;
+            border-color: var(--ink-200) var(--ink-200) transparent !important;
+        }
+        .dropdown-menu > li > a { color: var(--ink-800); }
+        .dropdown-menu > li > a:hover { background: var(--surface-raised); color: var(--ink-900); }
+        .dropdown-menu .divider { background: var(--ink-100); }
+        .popover-title { background: var(--ink-50); border-color: var(--ink-100); color: var(--ink-900); }
+        .popover.bottom > .arrow::after { border-bottom-color: var(--surface); }
+        .popover.top > .arrow::after { border-top-color: var(--surface); }
+
+        // date range picker, calendar, editors
+        .daterangepicker, .daterangepicker .calendar-table, .daterangepicker .ranges li,
+        .bootstrap-datetimepicker-widget, .datepicker {
+            background: var(--surface) !important;
+            border-color: var(--ink-200) !important;
+            color: var(--ink-800) !important;
+        }
+        .daterangepicker td.off, .daterangepicker td.off.in-range { background: transparent !important; color: var(--ink-400) !important; }
+        .daterangepicker td.in-range { background: var(--brand-50) !important; color: var(--ink-900) !important; }
+        .daterangepicker td.available:hover, .daterangepicker th.available:hover, .daterangepicker .ranges li:hover { background: var(--surface-raised) !important; }
+        .daterangepicker .ranges li.active, .daterangepicker td.active { background: var(--brand-600) !important; color: #fff !important; }
+        .fc-unthemed td, .fc-unthemed th, .fc-unthemed .fc-content, .fc-unthemed thead, .fc-unthemed .fc-divider { border-color: var(--ink-100) !important; }
+        .fc-unthemed .fc-today { background: var(--brand-50) !important; }
+        .note-toolbar, .note-statusbar, .mce-container, .mce-panel { background: var(--ink-50) !important; border-color: var(--ink-200) !important; }
+
+        // alerts and labels keep their hue, darker ground
+        .alert-success { color: #9fe3c4; }
+        .alert-danger, .alert-error { color: #f6b0b0; }
+        .alert-warning { color: #f3d39c; }
+        .alert-info { color: #a9d6f5; }
+        .label-default, .badge { background: var(--ink-200); color: var(--ink-900); }
+
+        // pinned save bar and sticky table headers
+        .form-actions-bar--sticky { background: rgba(22, 31, 51, .92) !important; border-color: var(--ink-200) !important; }
+
+        // POS screen
+        .pos-tab-content, .pos_product_div, #pos_table, .pos_form_totals, .product_box,
+        .pos-form-actions, .pos-express-finalize, .product_list .product_box { border-color: var(--ink-200) !important; }
+        .product_box, .pos_form_totals, .pos-form-actions, #pos_table tbody tr { background: var(--surface) !important; color: var(--ink-800) !important; }
+        .product_box:hover { background: var(--surface-raised) !important; }
+
+        .pos-header, .pos-products-pane { background: var(--page) !important; border-color: var(--ink-100) !important; }
+        .pos-header .text-muted, .pos-header__location { color: var(--ink-500) !important; }
+        #pos-draft, #pos-quotation, #recent-transactions,
+        .pos-form-actions .btn.bg-red, .pos-form-actions .btn.bg-purple {
+            background: var(--surface) !important;
+            border-color: var(--ink-200) !important;
+        }
+
+        // lettered product tiles and list thumbnails: same hues, dark ground
+        .image-container--tile, .product-thumb { background: rgba(95, 140, 255, .14) !important; }
+        .image-container--tile[data-tint="1"], .product-thumb[data-tint="1"] { background: rgba(60, 197, 138, .14) !important; }
+        .image-container--tile[data-tint="2"], .product-thumb[data-tint="2"] { background: rgba(230, 162, 60, .14) !important; }
+        .image-container--tile[data-tint="3"], .product-thumb[data-tint="3"] { background: rgba(150, 110, 240, .16) !important; }
+        .image-container--tile[data-tint="4"], .product-thumb[data-tint="4"] { background: rgba(75, 168, 234, .14) !important; }
+        .image-container--tile[data-tint="5"], .product-thumb[data-tint="5"] { background: rgba(232, 90, 130, .14) !important; }
+        .image-container--tile .image-container__initial { filter: brightness(1.35); }
+
+        // dashboard
+        .crm-board-column { background: var(--ink-50); border-color: var(--ink-100); }
+        .crm-board-card, .crm-board-column__count { background: var(--surface); border-color: var(--ink-200); }
+
+        // the toggle shows a sun in dark mode
+        #theme_toggle { color: #f3c969; }
+
+        // images and charts on white keep their own ground
+        .highcharts-background { fill: transparent; }
+        .highcharts-yaxis-grid .highcharts-grid-line { stroke: var(--ink-100); }
+        .highcharts-contextbutton .highcharts-button-box { fill: transparent; }
+        .highcharts-menu { background: var(--surface) !important; border-color: var(--ink-200) !important; }
+        .highcharts-menu-item { color: var(--ink-800) !important; }
+        .highcharts-axis-labels text, .highcharts-legend-item text, .highcharts-axis-title { fill: var(--ink-500) !important; color: var(--ink-500) !important; }
+        .highcharts-button-symbol { stroke: var(--ink-500); }
+    }
+}

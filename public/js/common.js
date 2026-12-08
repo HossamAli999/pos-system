@@ -722,3 +722,33 @@ if (typeof Highcharts !== 'undefined') {
     credits: { enabled: false },
 });
 }
+
+// Dark mode toggle in the header. The choice lives in localStorage and is
+// applied by an inline script in layouts/app.blade.php before first paint.
+$(document).on('click', '#theme_toggle', function() {
+    var dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+    if (dark) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+        document.documentElement.removeAttribute('data-theme');
+    }
+    try {
+        localStorage.setItem('pos-theme', dark ? 'dark' : 'light');
+    } catch (e) {}
+    sync_theme_toggle();
+});
+function sync_theme_toggle() {
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    $('#theme_toggle')
+        .attr('aria-pressed', dark ? 'true' : 'false')
+        .find('i')
+        .toggleClass('fa-moon', !dark)
+        .toggleClass('fa-sun', dark);
+}
+$(document).ready(sync_theme_toggle);
+
+// Rich text editors follow dark mode (applies to editors created after page
+// load; an open editor keeps its look until the next page load).
+if (typeof tinymce !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark') {
+    tinymce.overrideDefaults({ skin: 'oxide-dark', content_css: 'dark' });
+}

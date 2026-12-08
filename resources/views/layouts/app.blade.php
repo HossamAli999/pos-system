@@ -27,6 +27,16 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>@yield('title') - {{ Session::get('business.name') }}</title>
+
+        {{-- dark mode (header toggle, kept in this browser); set before the
+             stylesheets load so the page never flashes white --}}
+        <script>
+            try {
+                if (localStorage.getItem('pos-theme') === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        </script>
         
         @include('layouts.partials.css')
 

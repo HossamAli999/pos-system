@@ -1647,4 +1647,5 @@ return [
     'view_all' => 'View all',
     'vs_previous_period' => 'vs previous period',
     'units_sold' => ':qty sold',
+    'dark_mode' => 'Dark mode',
 ];

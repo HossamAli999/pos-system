@@ -120,6 +120,11 @@
             <div class="header-toolbar__date hidden-xs">{{ @format_date('now') }}</div>
 
             <ul class="nav navbar-nav header-toolbar__end">
+              <li class="header-theme-toggle">
+                <button type="button" id="theme_toggle" class="header-icon-btn" title="@lang('lang_v1.dark_mode')" aria-pressed="false">
+                  <i class="fas fa-moon" aria-hidden="true"></i>
+                </button>
+              </li>
               @include('layouts.partials.header-notifications')
               <!-- User Account Menu -->
               <li class="dropdown user user-menu">

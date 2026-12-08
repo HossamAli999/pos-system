@@ -1630,4 +1630,5 @@ return [
     'view_all' => 'عرض الكل',
     'vs_previous_period' => 'مقارنة بالفترة السابقة',
     'units_sold' => 'تم بيع :qty',
+    'dark_mode' => 'الوضع الداكن',
 ];

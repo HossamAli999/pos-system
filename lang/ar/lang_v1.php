@@ -1620,4 +1620,5 @@ return [
     'register_and_get_started' => 'سجّل وابدأ خلال دقائق',
     'only_browser_printer_in_demo' => 'في النسخة التجريبية خيار الطباعة من المتصفح فقط هو المتاح.',
     'toggle_navigation' => 'إظهار/إخفاء القائمة',
+    'invoice' => 'فاتورة',
 ];

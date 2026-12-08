@@ -25,3 +25,6 @@ npm-debug.log
 .scribe
 /public/docs
 /public/js/skins/
+# Playwright output
+/test-results/
+/playwright-report/

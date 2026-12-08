@@ -1637,4 +1637,5 @@ return [
     'register_and_get_started' => 'Register and Get Started in minutes',
     'only_browser_printer_in_demo' => 'Only Browser based option is enabled in demo.',
     'toggle_navigation' => 'Toggle navigation',
+    'invoice' => 'Invoice',
 ];

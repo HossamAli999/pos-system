@@ -385,7 +385,7 @@ $(document).ready(function() {
             { data: 'balance', name: 'balance', searchable: false },
             { data: 'created_at', name: 'contacts.created_at' },
             { data: 'address', name: 'address', orderable: false },
-            { data: 'mobile', name: 'mobile' },
+            { data: 'mobile', name: 'mobile', className: 'ltr-cell' },
             { data: 'due', searchable: false, orderable: false },
             { data: 'return_due', searchable: false, orderable: false },
             { data: 'custom_field1', name: 'custom_field1'},
@@ -419,7 +419,7 @@ $(document).ready(function() {
         }
         Array.prototype.push.apply(columns, [{ data: 'customer_group', name: 'cg.name' },
             { data: 'address', name: 'address', orderable: false },
-            { data: 'mobile', name: 'mobile' },
+            { data: 'mobile', name: 'mobile', className: 'ltr-cell' },
             { data: 'due', searchable: false, orderable: false },
             { data: 'return_due', searchable: false, orderable: false },
             { data: 'custom_field1', name: 'custom_field1'},

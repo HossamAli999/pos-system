@@ -435,3 +435,13 @@ body.lockscreen .pos-products-pane { margin-inline-start: 0; }
 @media screen {
     #receipt_section.print_section { display: none; }
 }
+
+// Phone numbers in RTL tables: with no strong-direction characters the bidi
+// algorithm reorders "(378) 400-1234" into "400- (378) 1234". Columns that
+// hold them carry className 'ltr-cell' (DataTables column option).
+html[dir="rtl"] td.ltr-cell {
+    direction: ltr;
+    text-align: right;
+    unicode-bidi: isolate;
+    white-space: nowrap;
+}

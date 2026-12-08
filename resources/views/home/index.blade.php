@@ -530,7 +530,7 @@
               { data: 'transaction_date', name: 'transaction_date'  },
               { data: 'invoice_no', name: 'invoice_no'},
               { data: 'conatct_name', name: 'conatct_name'},
-              { data: 'mobile', name: 'contacts.mobile'},
+              { data: 'mobile', name: 'contacts.mobile', className: 'ltr-cell'},
               { data: 'business_location', name: 'bl.name'},
               { data: 'status', name: 'status'},
               { data: 'shipping_status', name: 'shipping_status'},
@@ -700,7 +700,7 @@
                 { data: 'transaction_date', name: 'transaction_date'  },
                 { data: 'invoice_no', name: 'invoice_no'},
                 { data: 'conatct_name', name: 'conatct_name'},
-                { data: 'mobile', name: 'contacts.mobile'},
+                { data: 'mobile', name: 'contacts.mobile', className: 'ltr-cell'},
                 { data: 'business_location', name: 'bl.name'},
                 { data: 'shipping_status', name: 'shipping_status'},
                 @if(!empty($custom_labels['shipping']['custom_field_1']))

@@ -670,3 +670,42 @@ kbd.pos-kbd {
     .pos_form_totals td { display: block; padding: 0 !important; border: 0 !important; width: auto !important; }
     .pos_form_totals td.hide { display: none !important; }
 }
+
+// ---------- app header on phones: one compact row ----------
+@media (max-width: 767px) {
+    .main-header { position: sticky; top: 0; z-index: 1030; }
+    .main-header .navbar { display: flex; align-items: center; min-height: 56px; }
+    .main-header .sidebar-toggle { flex: 0 0 auto; padding: 0 14px !important; height: 56px; display: flex !important; align-items: center; }
+    .main-header .navbar-custom-menu { flex: 1 1 auto; min-width: 0; }
+    .header-toolbar {
+        flex-wrap: nowrap !important;
+        height: 56px !important;
+        padding: 0 10px 0 0 !important;
+        gap: 6px;
+    }
+    html[dir="rtl"] .header-toolbar { padding: 0 0 0 10px !important; }
+    .header-brand { min-width: 0; border: 0; padding: 0; margin: 0; flex: 1 1 auto; }
+    .header-brand__name { overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+    .header-online-indicator { display: none; }
+    .header-toolbar__group { border: 0; padding: 0; margin: 0; gap: 2px; }
+    // the quick-add, calculator and profit buttons are desk tools; keep POS + register
+    #header_shortcut_dropdown, #btnCalculator, #view_todays_profit { display: none !important; }
+    .header-pos-btn { padding: 8px 11px; font-size: 0; gap: 0; i { font-size: 14px; } }
+    .header-toolbar__end { margin-inline-start: 0 !important; flex: 0 0 auto; }
+    .header-user-toggle span:not(.header-user-toggle__avatar), .header-user-toggle__caret { display: none; }
+    .header-user-toggle { padding: 4px !important; }
+}
+
+// DataTables export buttons: one scrollable row on phones instead of two
+@media (max-width: 767px) {
+    .dataTables_wrapper .dt-buttons {
+        display: flex !important;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        margin: 8px 0;
+        float: none !important;
+        &::-webkit-scrollbar { display: none; }
+        .btn { flex: 0 0 auto; }
+    }
+}

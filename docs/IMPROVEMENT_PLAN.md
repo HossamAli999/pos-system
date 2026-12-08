@@ -199,8 +199,10 @@ npx playwright test
 
 الـ CSS والـ JS متبنيين ومتسجلين في الريبو، فمفيش أي خطوة npm على السيرفر.
 
+### سطر Powered by Masar ERP في الفواتير ✅
+بيظهر في آخر كل الفواتير والإيصالات (كل التصميمات: classic و slim و elegant و detailed و columnize، والـ PDF)، بخط صغير رمادي تحت لوجو المحل وبياناته. النص بيتغير من `.env` بـ `INVOICE_POWERED_BY="..."`، ولو اتساب فاضي (`INVOICE_POWERED_BY=`) السطر بيختفي. الكود في `sale_pos/receipts/partial/powered_by.blade.php`.
+
 ### لسه محتاج قرار
-- **لوجو الفواتير والإيصالات**: حاليًا بيطلع لوجو المحل نفسه (من إعدادات المحل). لو عايز لوجو مسار يظهر كمان (مثلاً سطر صغير "Powered by Masar ERP") يتعمل بسهولة.
 - **الموديولات المدفوعة** (Superadmin، Essentials، Repair، Manufacturing، WooCommerce): مش موجودة في الريبو، فمتجربتش مع Laravel 13 والتصميم الجديد. أي موديول هيتضاف محتاج يتجرب قبل النشر.
 
 ---

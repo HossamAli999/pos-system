@@ -79,6 +79,8 @@ return [
     ], //List of MIME type: https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/MIME_types/Common_types
     'show_report_606' => false,
     'show_report_607' => false,
+    // credit line printed at the end of every invoice/receipt; INVOICE_POWERED_BY= (empty) hides it
+    'invoice_powered_by' => env('INVOICE_POWERED_BY', 'Powered by Masar ERP'),
     'whatsapp_base_url' => 'https://wa.me',
     'enable_crm_call_log' => false,
     'enable_product_bulk_edit' => false,  //Will be depreciated in future

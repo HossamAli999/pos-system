@@ -714,7 +714,7 @@
 					{!! $receipt_details->footer_text !!}
 				</p>
 			@endif
-			
+			@include('sale_pos.receipts.partial.powered_by')
         </div>
         <!-- <button id="btnPrint" class="hidden-print">Print</button>
         <script src="script.js"></script> -->

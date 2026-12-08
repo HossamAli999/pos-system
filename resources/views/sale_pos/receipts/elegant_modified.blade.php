@@ -374,6 +374,7 @@
 	</div>
 @endif
 
+@include('sale_pos.receipts.partial.powered_by')
 			</td>
 		</tr>
 	</tbody>

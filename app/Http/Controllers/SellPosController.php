@@ -32,6 +32,7 @@ use App\Brands;
 use App\BusinessLocation;
 use App\Category;
 use App\Contact;
+use App\Events\TransactionPaymentAdded;
 use App\CustomerGroup;
 use App\InvoiceLayout;
 use App\InvoiceScheme;
@@ -749,17 +750,6 @@ class SellPosController extends Controller
         }
 
         return $output;
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
     }
 
     /**
@@ -2095,7 +2085,7 @@ class SellPosController extends Controller
     public function confirmPayment($id, Request $request)
     {
         try {
-            $transaction = Transaction::with(['business'])->find($id);
+            $transaction = Transaction::with(['business'])->findOrFail($id);
 
             $transaction_before = $transaction->replicate();
 
@@ -2103,6 +2093,11 @@ class SellPosController extends Controller
 
             $paid_amount = $this->transactionUtil->getTotalPaid($transaction->id);
             $total_payable = $transaction->final_total - $paid_amount;
+
+            //the gateway name picks the method below, so only the two real gateways
+            if (! in_array($request->gateway, ['razorpay', 'stripe']) || $total_payable <= 0) {
+                return redirect($payment_link)->with('status', ['success' => 0, 'msg' => __('messages.something_went_wrong')]);
+            }
 
             $pay_function = 'pay_'.$request->gateway;
 
@@ -2127,6 +2122,9 @@ class SellPosController extends Controller
                 ];
 
                 $tp = TransactionPayment::create($data);
+
+                //posts the journal entry like any other payment
+                event(new TransactionPaymentAdded($tp, array_merge($data, ['transaction_type' => $transaction->type])));
 
                 $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
                 $transaction->payment_status = $payment_status;

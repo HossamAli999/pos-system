@@ -103,17 +103,6 @@ class ExpenseCategoryController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  \App\ExpenseCategory  $expenseCategory
-     * @return \Illuminate\Http\Response
-     */
-    public function show(ExpenseCategory $expenseCategory)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
      * @param  int  $id

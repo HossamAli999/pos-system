@@ -117,17 +117,6 @@ class SellingPriceGroupController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  \App\SellingPriceGroup  $sellingPriceGroup
-     * @return \Illuminate\Http\Response
-     */
-    public function show(SellingPriceGroup $sellingPriceGroup)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
      * @param  \App\SellingPriceGroup  $sellingPriceGroup

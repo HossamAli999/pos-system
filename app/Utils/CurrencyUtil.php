@@ -55,10 +55,4 @@ class CurrencyUtil extends Util
         return $query->orderBy('effective_date', 'desc')->value('rate');
     }
 
-    public function convertToBase($amount, $business_id, $currency_id, $as_of_date = null)
-    {
-        $rate = $this->getLatestRate($business_id, $currency_id, $as_of_date);
-
-        return $rate === null ? null : $amount * $rate;
-    }
 }

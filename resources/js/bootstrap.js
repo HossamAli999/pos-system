@@ -22,7 +22,7 @@ window.Highcharts = require('highcharts');
 require('highcharts/modules/exporting')(Highcharts);
 
 // Chart theme (mirrors the tokens in resources/sass/_modern.scss) — every report/dashboard chart goes through the
-// ConsoleTVs\Charts Highcharts driver (resources/views/vendor/charts/highcharts/*),
+// ConsoleTVs\Charts Highcharts driver (vendor/consoletvs/charts/src/Views/highcharts/*),
 // which just calls `new Highcharts.Chart({...})` with no color options set, so
 // Highcharts.setOptions() here is the one place that reaches all of them.
 Highcharts.setOptions({

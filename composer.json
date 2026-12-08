@@ -19,11 +19,7 @@
     "require": {
         "php": "^8.3",
         "aloha/twilio": "^4.0|^5.0",
-        "automattic/woocommerce": "^3.0",
-        "barryvdh/laravel-dompdf": "^3.1",
-        "composer/semver": "^3.0",
         "consoletvs/charts": "^6.11",
-        "giggsey/libphonenumber-for-php": "^8.12",
         "guzzlehttp/guzzle": "^7.2",
         "laravel/framework": "^13.0",
         "laravel/passport": "^13.0",
@@ -35,7 +31,6 @@
         "mpdf/mpdf": "^8.1",
         "nwidart/laravel-menus": "@dev",
         "nwidart/laravel-modules": "^13.0",
-        "openai-php/laravel": "^0.22",
         "pusher/pusher-php-server": "^5.0|^7.0",
         "razorpay/razorpay": "2.*",
         "rdx/laravelcollective-html": "^6.10",
@@ -43,7 +38,6 @@
         "spatie/laravel-activitylog": "^4.10",
         "spatie/laravel-backup": "^9.0|^10.0",
         "spatie/laravel-permission": "^6.0",
-        "srmklive/paypal": "^3.0",
         "stripe/stripe-php": "^7.122",
         "yajra/laravel-datatables-oracle": "^13.0"
     },

@@ -2,7 +2,6 @@
 
 namespace App\Utils;
 
-use App\Employee;
 use App\EmployeeLeaveBalance;
 use App\LeaveRequest;
 use App\LeaveType;
@@ -31,7 +30,7 @@ class LeaveUtil extends Util
                 'year' => $year,
                 'allocated_days' => $leave_type->days_allowed_per_year,
                 'used_days' => 0,
-                'carried_forward_days' => 0,
+                'carried_forward_days' => $this->carriedForwardDays($employee_id, $leave_type, $year),
             ]);
         }
 
@@ -145,52 +144,28 @@ class LeaveUtil extends Util
     }
 
     /**
-     * Allocates each active employee's yearly leave balance for every leave type,
-     * carrying forward unused days from the previous year where the leave type
-     * allows it (capped at max_carry_forward_days). Idempotent — skips any
-     * employee/leave-type/year combination that already has a balance row.
+     * Unused days of the previous year that move into $year, for leave types
+     * with carry_forward on, capped at max_carry_forward_days when set.
      */
-    public function allocateYearlyLeave($business_id, $year)
+    private function carriedForwardDays($employee_id, LeaveType $leave_type, $year)
     {
-        $employees = Employee::where('business_id', $business_id)->where('status', 'active')->get();
-        $leave_types = LeaveType::where('business_id', $business_id)->get();
-
-        foreach ($employees as $employee) {
-            foreach ($leave_types as $leave_type) {
-                $exists = EmployeeLeaveBalance::where('employee_id', $employee->id)
-                    ->where('leave_type_id', $leave_type->id)
-                    ->where('year', $year)
-                    ->exists();
-
-                if ($exists) {
-                    continue;
-                }
-
-                $carried = 0;
-                if ($leave_type->carry_forward) {
-                    $prev = EmployeeLeaveBalance::where('employee_id', $employee->id)
-                        ->where('leave_type_id', $leave_type->id)
-                        ->where('year', $year - 1)
-                        ->first();
-
-                    if (! empty($prev)) {
-                        $remaining = $prev->allocated_days + $prev->carried_forward_days - $prev->used_days;
-                        $carried = max(0, $remaining);
-                        if (! empty($leave_type->max_carry_forward_days)) {
-                            $carried = min($carried, $leave_type->max_carry_forward_days);
-                        }
-                    }
-                }
-
-                EmployeeLeaveBalance::create([
-                    'employee_id' => $employee->id,
-                    'leave_type_id' => $leave_type->id,
-                    'year' => $year,
-                    'allocated_days' => $leave_type->days_allowed_per_year,
-                    'used_days' => 0,
-                    'carried_forward_days' => $carried,
-                ]);
-            }
+        if (! $leave_type->carry_forward) {
+            return 0;
         }
+
+        $prev = EmployeeLeaveBalance::where('employee_id', $employee_id)
+            ->where('leave_type_id', $leave_type->id)
+            ->where('year', $year - 1)
+            ->first();
+        if (empty($prev)) {
+            return 0;
+        }
+
+        $carried = max(0, $prev->allocated_days + $prev->carried_forward_days - $prev->used_days);
+        if (! empty($leave_type->max_carry_forward_days)) {
+            $carried = min($carried, $leave_type->max_carry_forward_days);
+        }
+
+        return $carried;
     }
 }

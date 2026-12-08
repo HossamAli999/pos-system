@@ -225,4 +225,6 @@ return [
     'unpaid_absence_deduction' => 'Unpaid absence deduction',
     'payroll_for' => 'Payroll for',
     'month_year' => 'Month / year',
+    'shift' => 'Shift',
+    'shift_help' => 'Clocking in after the shift start plus its grace period marks the day as late.',
 ];

@@ -386,28 +386,6 @@ class BusinessUtil extends Util
     }
 
     /**
-     * Return the date range for which editing of transaction for a business is allowed.
-     *
-     * @param  int  $business_id
-     * @param  char  $edit_transaction_period
-     * @return array
-     */
-    public function editTransactionDateRange($business_id, $edit_transaction_period)
-    {
-        if (is_numeric($edit_transaction_period)) {
-            return ['start' => \Carbon::today()
-                ->subDays($edit_transaction_period),
-                'end' => \Carbon::today(),
-            ];
-        } elseif ($edit_transaction_period == 'fy') {
-            //Editing allowed for current financial year
-            return $this->getCurrentFinancialYear($business_id);
-        }
-
-        return false;
-    }
-
-    /**
      * Return the default setting for the pos screen.
      *
      * @return array

@@ -125,17 +125,6 @@ class TypesOfServiceController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  \App\TypesOfService  $typesOfService
-     * @return \Illuminate\Http\Response
-     */
-    public function show(TypesOfService $typesOfService)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
      * @param  \App\TypesOfService  $typesOfService

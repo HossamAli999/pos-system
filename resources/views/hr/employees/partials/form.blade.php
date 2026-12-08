@@ -83,6 +83,15 @@
     </div>
 </div>
 <div class="row">
+    <div class="col-md-4">
+        <div class="form-group">
+            {!! Form::label('attendance_shift_id', __('hr.shift').':') !!}
+            {!! Form::select('attendance_shift_id', $shifts, ! empty($employee) ? optional($employee->currentShift())->id : null, ['class' => 'form-control select2', 'style' => 'width:100%', 'placeholder' => __('lang_v1.none')]); !!}
+            <p class="help-block">@lang('hr.shift_help')</p>
+        </div>
+    </div>
+</div>
+<div class="row">
     <div class="col-md-12"><h4>@lang('hr.bank_details')</h4></div>
     <div class="col-md-4">
         <div class="form-group">

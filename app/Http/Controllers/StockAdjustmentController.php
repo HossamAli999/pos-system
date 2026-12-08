@@ -273,29 +273,6 @@ class StockAdjustmentController extends Controller
     }
 
     /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  \App\Transaction  $stockAdjustment
-     * @return \Illuminate\Http\Response
-     */
-    public function edit(Transaction $stockAdjustment)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Transaction  $stockAdjustment
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, Transaction $stockAdjustment)
-    {
-        //
-    }
-
-    /**
      * Remove the specified resource from storage.
      *
      * @param  int  $id

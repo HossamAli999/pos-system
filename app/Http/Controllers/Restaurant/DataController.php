@@ -71,21 +71,4 @@ class DataController extends Controller
                     ->with(compact('tables', 'waiters', 'view_data', 'waiters_enabled', 'tables_enabled', 'is_service_staff_required'));
         }
     }
-
-    /**
-     * Save the pos screen details.
-     *
-     * @return null
-     */
-    public function sellPosStore($input)
-    {
-        $table_id = request()->get('res_table_id');
-        $res_waiter_id = request()->get('res_waiter_id');
-
-        Transaction::where('id', $input['transaction_id'])
-            ->where('type', 'sell')
-            ->where('business_id', $input['business_id'])
-            ->update(['res_table_id' => $table_id,
-                'res_waiter_id' => $res_waiter_id, ]);
-    }
 }

@@ -51,7 +51,7 @@ Asset cache-busting is automatic: `$asset_v` (set in `AppServiceProvider`) is `c
 
 **Business logic lives in `app/Utils/*` service classes** (`BusinessUtil`, `ProductUtil`, `TransactionUtil`, `ContactUtil`, `CashRegisterUtil`, `TaxUtil`, `ModuleUtil`, `NotificationUtil`, `AccountTransactionUtil`, `RestaurantUtil`, `InstallUtil`), all extending a base `Util`. Controllers pull these in via constructor injection rather than calling Eloquent directly for anything non-trivial — follow that pattern for new business logic instead of putting it inline in a controller.
 
-**Views**: Blade + AdminLTE 2 + Bootstrap 3, jQuery, DataTables (server-side processing), Select2 — no SPA framework in real use despite Vue being installed. Layouts, by purpose:
+**Views**: Blade + AdminLTE 2 + Bootstrap 3, jQuery, DataTables (server-side processing), Select2 — no SPA framework (Vue was removed in December 2026; `resources/js/app.js` only loads `bootstrap.js`). Layouts, by purpose:
 - `layouts.app` — the authenticated shell (sidebar + header), used by nearly every internal page.
 - `layouts.auth2` — split-screen shell shared by login, password reset, and the business-registration wizard.
 - `layouts.home` — the public landing page.

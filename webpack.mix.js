@@ -21,7 +21,7 @@ mix.webpackConfig({
     ],
 });
 
-mix.js('resources/js/app.js', 'public/js/init.js').vue()
+mix.js('resources/js/app.js', 'public/js/init.js')
     .sass('resources/sass/app.scss', 'public/css/init.css')
     .combine([
       'public/js/init.js',

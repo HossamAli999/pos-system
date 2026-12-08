@@ -33,26 +33,6 @@ class TransactionPaymentController extends Controller
     }
 
     /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function index()
-    {
-        //
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
      * Store a newly created resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request
@@ -661,80 +641,4 @@ class TransactionPaymentController extends Controller
         }
     }
 
-    /**
-     * Retrieves list of all opening balance payments.
-     *
-     * @param  int  $contact_id
-     * @return \Illuminate\Http\Response
-     */
-    public function getOpeningBalancePayments($contact_id)
-    {
-        if (! (auth()->user()->can('sell.payments') ||
-                auth()->user()->can('purchase.payments') ||
-                auth()->user()->can('edit_sell_payment') ||
-                auth()->user()->can('delete_sell_payment') ||
-                auth()->user()->can('edit_purchase_payment') ||
-                auth()->user()->can('delete_purchase_payment')
-            )) {
-            abort(403, 'Unauthorized action.');
-        }
-
-        $business_id = request()->session()->get('business.id');
-        if (request()->ajax()) {
-            $query = TransactionPayment::leftjoin('transactions as t', 'transaction_payments.transaction_id', '=', 't.id')
-                ->where('t.business_id', $business_id)
-                ->where('t.type', 'opening_balance')
-                ->where('t.contact_id', $contact_id)
-                ->where('transaction_payments.business_id', $business_id)
-                ->select(
-                    'transaction_payments.amount',
-                    'method',
-                    'paid_on',
-                    'transaction_payments.payment_ref_no',
-                    'transaction_payments.document',
-                    'transaction_payments.id',
-                    'cheque_number',
-                    'card_transaction_number',
-                    'bank_account_number'
-                )
-                ->groupBy('transaction_payments.id');
-
-            $permitted_locations = auth()->user()->permitted_locations();
-            if ($permitted_locations != 'all') {
-                $query->whereIn('t.location_id', $permitted_locations);
-            }
-
-            return Datatables::of($query)
-                ->editColumn('paid_on', '{{@format_datetime($paid_on)}}')
-                ->editColumn('method', function ($row) {
-                    $method = __('lang_v1.'.$row->method);
-                    if ($row->method == 'cheque') {
-                        $method .= '<br>('.__('lang_v1.cheque_no').': '.$row->cheque_number.')';
-                    } elseif ($row->method == 'card') {
-                        $method .= '<br>('.__('lang_v1.card_transaction_no').': '.$row->card_transaction_number.')';
-                    } elseif ($row->method == 'bank_transfer') {
-                        $method .= '<br>('.__('lang_v1.bank_account_no').': '.$row->bank_account_number.')';
-                    } elseif ($row->method == 'custom_pay_1') {
-                        $method = __('lang_v1.custom_payment_1').'<br>('.__('lang_v1.transaction_no').': '.$row->transaction_no.')';
-                    } elseif ($row->method == 'custom_pay_2') {
-                        $method = __('lang_v1.custom_payment_2').'<br>('.__('lang_v1.transaction_no').': '.$row->transaction_no.')';
-                    } elseif ($row->method == 'custom_pay_3') {
-                        $method = __('lang_v1.custom_payment_3').'<br>('.__('lang_v1.transaction_no').': '.$row->transaction_no.')';
-                    }
-
-                    return $method;
-                })
-                ->editColumn('amount', function ($row) {
-                    return '<span class="display_currency paid-amount" data-orig-value="'.$row->amount.'" data-currency_symbol = true>'.$row->amount.'</span>';
-                })
-                ->addColumn('action', '<button type="button" class="btn btn-primary btn-xs view_payment" data-href="{{ action([\App\Http\Controllers\TransactionPaymentController::class, \'viewPayment\'], [$id]) }}"><i class="fas fa-eye"></i> @lang("messages.view")
-                    </button> <button type="button" class="btn btn-info btn-xs edit_payment" 
-                    data-href="{{action([\App\Http\Controllers\TransactionPaymentController::class, \'edit\'], [$id]) }}"><i class="glyphicon glyphicon-edit"></i> @lang("messages.edit")</button>
-                    &nbsp; <button type="button" class="btn btn-danger btn-xs delete_payment" 
-                    data-href="{{ action([\App\Http\Controllers\TransactionPaymentController::class, \'destroy\'], [$id]) }}"
-                    ><i class="fa fa-trash" aria-hidden="true"></i> @lang("messages.delete")</button> @if(!empty($document))<a href="{{asset("/uploads/documents/" . $document)}}" class="btn btn-success btn-xs" download=""><i class="fa fa-download"></i> @lang("purchase.download_document")</a>@endif')
-                ->rawColumns(['amount', 'method', 'action'])
-                ->make(true);
-        }
-    }
 }

@@ -3870,40 +3870,6 @@ class TransactionUtil extends Util
         return $output;
     }
 
-    /**
-     * Add Sell transaction
-     *
-     * @param  int  $business_id
-     * @param  array  $input
-     * @param  float  $invoice_total
-     * @param  int  $user_id
-     * @return bool
-     */
-    public function createSellReturnTransaction($business_id, $input, $invoice_total, $user_id)
-    {
-        $transaction = Transaction::create([
-            'business_id' => $business_id,
-            'location_id' => $input['location_id'],
-            'type' => 'sell_return',
-            'status' => 'final',
-            'contact_id' => $input['contact_id'],
-            'customer_group_id' => $input['customer_group_id'],
-            'ref_no' => $input['ref_no'],
-            'total_before_tax' => $invoice_total['total_before_tax'],
-            'transaction_date' => $input['transaction_date'],
-            'tax_id' => null,
-            'discount_type' => $input['discount_type'],
-            'discount_amount' => $this->num_uf($input['discount_amount']),
-            'tax_amount' => $invoice_total['tax'],
-            'final_total' => $this->num_uf($input['final_total']),
-            'additional_notes' => ! empty($input['additional_notes']) ? $input['additional_notes'] : null,
-            'created_by' => $user_id,
-            'is_quotation' => isset($input['is_quotation']) ? $input['is_quotation'] : 0,
-        ]);
-
-        return $transaction;
-    }
-
     public function groupTaxDetails($tax, $amount)
     {
         if (! is_object($tax)) {
@@ -4851,63 +4817,6 @@ class TransactionUtil extends Util
         return $purchases;
     }
 
-        /**
-     * common function to get
-     * list expenses
-     *
-     * @param  int  $business_id
-     * @return object
-     */
-    public function getListExpenses($business_id)
-    {
-        $expenses = Transaction::leftJoin('expense_categories AS ec', 'transactions.expense_category_id', '=', 'ec.id')
-            ->leftJoin('expense_categories AS esc', 'transactions.expense_sub_category_id', '=', 'esc.id')
-            ->join(
-                'business_locations AS bl',
-                'transactions.location_id',
-                '=',
-                'bl.id'
-            )
-            ->leftJoin('tax_rates as tr', 'transactions.tax_id', '=', 'tr.id')
-            ->leftJoin('users AS U', 'transactions.expense_for', '=', 'U.id')
-            ->leftJoin('users AS usr', 'transactions.created_by', '=', 'usr.id')
-            ->leftJoin('contacts AS c', 'transactions.contact_id', '=', 'c.id')
-            ->leftJoin(
-                'transaction_payments AS TP',
-                'transactions.id',
-                '=',
-                'TP.transaction_id'
-            )
-            ->where('transactions.business_id', $business_id)
-            ->whereIn('transactions.type', ['expense', 'expense_refund'])
-            ->select(
-                'transactions.id',
-                'transactions.document',
-                'transaction_date',
-                'ref_no',
-                'ec.name as category',
-                'esc.name as sub_category',
-                'payment_status',
-                'additional_notes',
-                'final_total',
-                'transactions.is_recurring',
-                'transactions.recur_interval',
-                'transactions.recur_interval_type',
-                'transactions.recur_repetitions',
-                'transactions.subscription_repeat_on',
-                'bl.name as location_name',
-                DB::raw("CONCAT(COALESCE(U.surname, ''),' ',COALESCE(U.first_name, ''),' ',COALESCE(U.last_name,'')) as expense_for"),
-                DB::raw("CONCAT(tr.name ,' (', tr.amount ,' )') as tax"),
-                DB::raw('SUM(TP.amount) as amount_paid'),
-                DB::raw("CONCAT(COALESCE(usr.surname, ''),' ',COALESCE(usr.first_name, ''),' ',COALESCE(usr.last_name,'')) as added_by"),
-                'transactions.recur_parent_id',
-                'c.name as contact_name',
-                'transactions.type'
-            )
-            ->with(['recurring_parent'])
-            ->groupBy('transactions.id');
-        return $expenses;
-    }
     /**
      * common function to get
      * list sell
@@ -6114,25 +6023,6 @@ class TransactionUtil extends Util
             $sales_order->status = $status;
             $sales_order->save();
         }
-    }
-
-    public function getUserTotalSales($business_id, $user_id, $start_date, $end_date)
-    {
-        $totals = Transaction::where('business_id', $business_id)
-                                ->where('commission_agent', $user_id)
-                                ->where('type', 'sell')
-                                ->where('status', 'final')
-                                ->whereBetween(DB::raw('transaction_date'), [$start_date, $end_date])
-                                ->select(
-                                    DB::raw('SUM(final_total) as total_sales'),
-                                    DB::raw('SUM(total_before_tax - shipping_charges - (SELECT SUM(item_tax*quantity) FROM transaction_sell_lines as tsl WHERE tsl.transaction_id=transactions.id) ) as total_sales_without_tax')
-                                )
-                                ->first();
-
-        return [
-            'total_sales' => $totals->total_sales ?? 0,
-            'total_sales_without_tax' => $totals->total_sales_without_tax ?? 0,
-        ];
     }
 
     public function getSources($business_id)

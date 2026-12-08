@@ -848,11 +848,6 @@ class ReportController extends Controller
                     ->with(compact('chart', 'categories', 'brands', 'units', 'business_locations'));
     }
 
-    public function getTrendingProductsAjax()
-    {
-        $business_id = request()->session()->get('user.business_id');
-    }
-
     /**
      * Shows expense report of a business
      *

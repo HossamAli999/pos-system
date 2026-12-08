@@ -244,38 +244,6 @@ class Util
     }
 
     /**
-     * Converts time in business format to mysql format
-     *
-     * @param  string  $time
-     * @return strin
-     */
-    public function uf_time($time)
-    {
-        $time_format = 'H:i';
-        if (session('business.time_format') == 12) {
-            $time_format = 'h:i A';
-        }
-
-        return ! empty($time_format) ? \Carbon::createFromFormat($time_format, $time)->format('H:i') : null;
-    }
-
-    /**
-     * Converts time in business format to mysql format
-     *
-     * @param  string  $time
-     * @return strin
-     */
-    public function format_time($time)
-    {
-        $time_format = 'H:i';
-        if (session('business.time_format') == 12) {
-            $time_format = 'h:i A';
-        }
-
-        return ! empty($time) ? \Carbon::createFromFormat('H:i:s', $time)->format($time_format) : null;
-    }
-
-    /**
      * Converts date in mysql format to business format
      *
      * @param  string  $date
@@ -1045,29 +1013,6 @@ class Util
     }
 
     /**
-     * Checks whether mail is configured or not
-     *
-     * @return bool
-     */
-    public function IsMailConfigured()
-    {
-        $is_mail_configured = false;
-
-        if (
-            ! empty(env('MAIL_MAILER')) &&
-            ! empty(env('MAIL_HOST')) &&
-            ! empty(env('MAIL_PORT')) &&
-            ! empty(env('MAIL_USERNAME')) &&
-            ! empty(env('MAIL_PASSWORD')) &&
-            ! empty(env('MAIL_FROM_ADDRESS'))
-        ) {
-            $is_mail_configured = true;
-        }
-
-        return $is_mail_configured;
-    }
-
-    /**
      * Returns the list of barcode types
      *
      * @return array
@@ -1108,31 +1053,6 @@ class Util
         }
 
         return $role_name;
-    }
-
-    /**
-     * Retrieves all admins of a business
-     *
-     * @param  int  $business_id
-     * @return obj
-     */
-    public function get_admins($business_id)
-    {
-        $admins = User::role('Admin#'.$business_id)->get();
-
-        return $admins;
-    }
-
-    /**
-     * Retrieves IP address of the user
-     *
-     * @return string
-     */
-    public function getUserIpAddr()
-    {
-        // Client-IP / X-Forwarded-For are set by the client and can be forged;
-        // request()->ip() only honours them from proxies trusted in TrustProxies.
-        return request()->ip();
     }
 
     /**
@@ -1241,19 +1161,6 @@ class Util
         $due = $contact_payments->total_invoice + $contact_payments->total_purchase - $contact_payments->total_paid - $contact_payments->purchase_paid + $contact_payments->opening_balance - $contact_payments->opening_balance_paid;
 
         return $due;
-    }
-
-    public function getDays()
-    {
-        return [
-            'sunday' => __('lang_v1.sunday'),
-            'monday' => __('lang_v1.monday'),
-            'tuesday' => __('lang_v1.tuesday'),
-            'wednesday' => __('lang_v1.wednesday'),
-            'thursday' => __('lang_v1.thursday'),
-            'friday' => __('lang_v1.friday'),
-            'saturday' => __('lang_v1.saturday'),
-        ];
     }
 
     public function parseNotifications($notifications)

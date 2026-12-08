@@ -4,7 +4,6 @@ namespace App\Utils;
 
 use App\Account;
 use App\System;
-use Composer\Semver\Comparator;
 use Module;
 
 class ModuleUtil extends Util
@@ -71,28 +70,6 @@ class ModuleUtil extends Util
         return $data;
     }
 
-    /**
-     * Checks if a module is defined
-     *
-     * @param  string  $module_name
-     * @return bool
-     */
-    public function isModuleDefined($module_name)
-    {
-        $is_installed = $this->isModuleInstalled($module_name);
-
-        $check_for_enable = [];
-
-        $output = ! empty($is_installed) ? true : false;
-
-        if (in_array($module_name, $check_for_enable) &&
-            ! $this->isModuleEnabled(strtolower($module_name))) {
-            $output = false;
-        }
-
-        return $output;
-    }
-
     public function accountsDropdown($business_id, $prepend_none = false, $closed = false, $show_balance = false)
     {
         $dropdown = [];
@@ -125,35 +102,6 @@ class ModuleUtil extends Util
         }
 
         return $form_fields;
-    }
-
-    /**
-     * This function returns the installed version, available version
-     * and uses comparator to check if update is available or not.
-     *
-     * @param  string  $module_name (Exact module name, with first letter capital)
-     * @return array
-     */
-    public function getModuleVersionInfo($module_name)
-    {
-        $output = ['installed_version' => null,
-            'available_version' => null,
-            'is_update_available' => null,
-        ];
-
-        $is_available = Module::has($module_name);
-
-        if ($is_available) {
-            //Check if installed by checking the system table {module_name}_version
-            $module_version = System::getProperty(strtolower($module_name).'_version');
-
-            $output['installed_version'] = $module_version;
-            $output['available_version'] = config(strtolower($module_name).'.module_version');
-
-            $output['is_update_available'] = Comparator::greaterThan($output['available_version'], $output['installed_version']);
-        }
-
-        return $output;
     }
 
     public function availableModules()

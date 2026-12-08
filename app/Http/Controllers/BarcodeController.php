@@ -118,17 +118,6 @@ class BarcodeController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  \App\Barcode  $barcode
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Barcode $barcode)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
      * @param  int  $id

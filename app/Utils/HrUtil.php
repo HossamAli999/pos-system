@@ -4,6 +4,7 @@ namespace App\Utils;
 
 use App\Employee;
 use App\EmployeeSalaryStructure;
+use App\EmployeeShiftAssignment;
 use App\SalaryStructureComponent;
 
 class HrUtil extends Util
@@ -49,6 +50,32 @@ class HrUtil extends Util
         $employee->save();
 
         return $employee;
+    }
+
+    /**
+     * Puts the employee on $shift_id from today. Earlier assignments stay as
+     * history (a clock-in is judged against the shift in effect that day);
+     * an empty $shift_id takes the employee off shifts altogether.
+     */
+    public function assignShift(Employee $employee, $shift_id, $business_id)
+    {
+        if (empty($shift_id)) {
+            EmployeeShiftAssignment::where('employee_id', $employee->id)->delete();
+
+            return;
+        }
+
+        $this->assertBelongsToBusiness($business_id, ['attendance_shifts' => $shift_id]);
+
+        $current = $employee->currentShift();
+        if (! empty($current) && $current->id == $shift_id) {
+            return;
+        }
+
+        EmployeeShiftAssignment::updateOrCreate(
+            ['employee_id' => $employee->id, 'effective_from' => \Carbon::now()->toDateString()],
+            ['attendance_shift_id' => $shift_id]
+        );
     }
 
     public function terminateEmployee($employee_id, $business_id, $termination_date, $reason, $status = 'terminated')

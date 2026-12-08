@@ -8,16 +8,6 @@ use Illuminate\Http\Request;
 class AccountTypeController extends Controller
 {
     /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function index()
-    {
-        //
-    }
-
-    /**
      * Show the form for creating a new resource.
      *
      * @return \Illuminate\Http\Response
@@ -67,17 +57,6 @@ class AccountTypeController extends Controller
         }
 
         return redirect()->back()->with('status', $output);
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param  \App\AccountType  $accountType
-     * @return \Illuminate\Http\Response
-     */
-    public function show(AccountType $accountType)
-    {
-        //
     }
 
     /**

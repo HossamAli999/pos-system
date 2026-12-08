@@ -109,7 +109,8 @@ Route::middleware(['setData'])->group(function () {
         return view('welcome');
     });
 
-    Auth::routes();
+    // users join through business/register or are added by an admin, so no generic sign-up
+    Auth::routes(['register' => false, 'confirm' => false, 'verify' => false]);
 
     Route::get('/business/register', [BusinessController::class, 'getRegister'])->name('business.getRegister');
     Route::post('/business/register', [BusinessController::class, 'postRegister'])->name('business.postRegister');
@@ -296,12 +297,12 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/user/update', [UserController::class, 'updateProfile'])->name('user.updateProfile');
     Route::post('/user/update-password', [UserController::class, 'updatePassword'])->name('user.updatePassword');
 
-    Route::resource('brands', BrandController::class);
+    Route::resource('brands', BrandController::class)->except(['show']);
 
 
-    Route::resource('tax-rates', TaxRateController::class);
+    Route::resource('tax-rates', TaxRateController::class)->except(['show']);
 
-    Route::resource('units', UnitController::class);
+    Route::resource('units', UnitController::class)->except(['show']);
 
     Route::resource('ledger-discount', LedgerDiscountController::class)->only('edit', 'destroy', 'store', 'update');
 
@@ -320,9 +321,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('contacts', ContactController::class);
 
     Route::get('taxonomies-ajax-index-page', [TaxonomyController::class, 'getTaxonomyIndexPage']);
-    Route::resource('taxonomies', TaxonomyController::class);
+    Route::resource('taxonomies', TaxonomyController::class)->except(['show']);
 
-    Route::resource('variation-templates', VariationTemplateController::class);
+    Route::resource('variation-templates', VariationTemplateController::class)->except(['show']);
 
     Route::get('/products/download-excel', [ProductController::class, 'downloadExcel']);
 
@@ -374,7 +375,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/convert-to-proforma/{id}', [SellPosController::class, 'convertToProforma']);
     Route::get('/sells/quotations', [SellController::class, 'getQuotations']);
     Route::get('/sells/draft-dt', [SellController::class, 'getDraftDatables']);
-    Route::resource('sells', SellController::class)->except(['show', 'update', 'destroy']);
+    Route::resource('sells', SellController::class)->except(['store', 'show', 'update', 'destroy']);
 
     Route::get('/import-sales', [ImportSalesController::class, 'index']);
     Route::post('/import-sales/preview', [ImportSalesController::class, 'preview']);
@@ -389,16 +390,16 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/pos/get-featured-products/{location_id}', [SellPosController::class, 'getFeaturedProducts']);
     Route::get('/reset-mapping', [SellController::class, 'resetMapping']);
 
-    Route::resource('pos', SellPosController::class);
+    Route::resource('pos', SellPosController::class)->except(['show']);
 
-    Route::resource('roles', RoleController::class);
+    Route::resource('roles', RoleController::class)->except(['show']);
 
     Route::resource('users', ManageUserController::class);
 
-    Route::resource('group-taxes', GroupTaxController::class);
+    Route::resource('group-taxes', GroupTaxController::class)->except(['show']);
 
     Route::get('/barcodes/set_default/{id}', [BarcodeController::class, 'setDefault']);
-    Route::resource('barcodes', BarcodeController::class);
+    Route::resource('barcodes', BarcodeController::class)->except(['show']);
 
     //Invoice schemes..
     Route::get('/invoice-schemes/set_default/{id}', [InvoiceSchemeController::class, 'setDefault']);
@@ -459,34 +460,33 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     //Business Locations...
     Route::post('business-location/check-location-id', [BusinessLocationController::class, 'checkLocationId']);
-    Route::resource('business-location', BusinessLocationController::class);
+    Route::resource('business-location', BusinessLocationController::class)->except(['show', 'destroy']);
 
     //Invoice layouts..
-    Route::resource('invoice-layouts', InvoiceLayoutController::class)->except(['destroy']);
+    Route::resource('invoice-layouts', InvoiceLayoutController::class)->except(['index', 'show', 'destroy']);
 
     Route::post('get-expense-sub-categories', [ExpenseCategoryController::class, 'getSubCategories']);
 
     //Expense Categories...
-    Route::resource('expense-categories', ExpenseCategoryController::class);
+    Route::resource('expense-categories', ExpenseCategoryController::class)->except(['show']);
 
     //Expenses...
-    Route::resource('expenses', ExpenseController::class);
+    Route::resource('expenses', ExpenseController::class)->except(['show']);
 
     //Transaction payments...
-    // Route::get('/payments/opening-balance/{contact_id}', 'TransactionPaymentController@getOpeningBalancePayments');
     Route::get('/payments/show-child-payments/{payment_id}', [TransactionPaymentController::class, 'showChildPayments']);
     Route::get('/payments/view-payment/{payment_id}', [TransactionPaymentController::class, 'viewPayment']);
     Route::get('/payments/add_payment/{transaction_id}', [TransactionPaymentController::class, 'addPayment']);
     Route::get('/payments/pay-contact-due/{contact_id}', [TransactionPaymentController::class, 'getPayContactDue']);
     Route::post('/payments/pay-contact-due', [TransactionPaymentController::class, 'postPayContactDue']);
-    Route::resource('payments', TransactionPaymentController::class);
+    Route::resource('payments', TransactionPaymentController::class)->except(['index', 'create']);
 
     //Printers...
-    Route::resource('printers', PrinterController::class);
+    Route::resource('printers', PrinterController::class)->except(['show']);
 
     Route::get('/stock-adjustments/remove-expired-stock/{purchase_line_id}', [StockAdjustmentController::class, 'removeExpiredStock']);
     Route::post('/stock-adjustments/get_product_row', [StockAdjustmentController::class, 'getProductRow']);
-    Route::resource('stock-adjustments', StockAdjustmentController::class);
+    Route::resource('stock-adjustments', StockAdjustmentController::class)->except(['edit', 'update']);
 
     Route::get('/cash-register/register-details', [CashRegisterController::class, 'getRegisterDetails']);
     Route::get('/cash-register/close-register/{id?}', [CashRegisterController::class, 'getCloseRegister']);
@@ -538,7 +538,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('export-product-price', [SellingPriceGroupController::class, 'export']);
     Route::post('import-product-price', [SellingPriceGroupController::class, 'import']);
 
-    Route::resource('selling-price-group', SellingPriceGroupController::class);
+    Route::resource('selling-price-group', SellingPriceGroupController::class)->except(['show']);
 
     Route::get('notification/get-template/{transaction_id}/{template_for}', [NotificationController::class, 'getTemplate']);
     Route::post('notification/send', [NotificationController::class, 'send']);
@@ -575,7 +575,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('/cash-flow', [AccountController::class, 'cashFlow']);
     });
 
-    Route::resource('account-types', AccountTypeController::class);
+    Route::resource('account-types', AccountTypeController::class)->except(['index', 'show']);
 
     //Restaurant module
     Route::prefix('modules')->group(function () {
@@ -602,14 +602,14 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     });
 
     Route::get('bookings/get-todays-bookings', [Restaurant\BookingController::class, 'getTodaysBookings']);
-    Route::resource('bookings', Restaurant\BookingController::class);
+    Route::resource('bookings', Restaurant\BookingController::class)->except(['create', 'edit']);
 
-    Route::resource('types-of-service', TypesOfServiceController::class);
+    Route::resource('types-of-service', TypesOfServiceController::class)->except(['show']);
     Route::get('sells/edit-shipping/{id}', [SellController::class, 'editShipping']);
     Route::put('sells/update-shipping/{id}', [SellController::class, 'updateShipping']);
     Route::get('shipments', [SellController::class, 'shipments']);
 
-    Route::resource('warranties', WarrantyController::class);
+    Route::resource('warranties', WarrantyController::class)->except(['show', 'destroy']);
 
     Route::resource('dashboard-configurator', DashboardConfiguratorController::class)
     ->only(['edit', 'update']);

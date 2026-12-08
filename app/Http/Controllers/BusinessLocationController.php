@@ -185,17 +185,6 @@ class BusinessLocationController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  \App\StoreFront  $storeFront
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
      * @param  \App\StoreFront  $storeFront
@@ -280,17 +269,6 @@ class BusinessLocationController extends Controller
         }
 
         return $output;
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  \App\StoreFront  $storeFront
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        //
     }
 
     /**

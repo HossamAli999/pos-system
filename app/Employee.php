@@ -50,6 +50,28 @@ class Employee extends Model
         return $this->hasMany(\App\EmployeeSalaryStructure::class, 'employee_id')->orderByDesc('effective_from');
     }
 
+    public function shift_assignments()
+    {
+        return $this->hasMany(\App\EmployeeShiftAssignment::class, 'employee_id')->orderByDesc('effective_from');
+    }
+
+    /**
+     * The attendance shift in effect as of $date (default: today), or null.
+     */
+    public function currentShift($date = null)
+    {
+        $date = $date ?? \Carbon::now()->toDateString();
+
+        $assignment = $this->shift_assignments()
+            ->where('effective_from', '<=', $date)
+            ->orderByDesc('effective_from')
+            ->orderByDesc('id')
+            ->with('shift')
+            ->first();
+
+        return $assignment->shift ?? null;
+    }
+
     /**
      * The salary structure in effect as of $date (default: today).
      */

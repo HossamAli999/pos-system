@@ -103,17 +103,6 @@ class VariationTemplateController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  \App\VariationTemplate  $variationTemplate
-     * @return \Illuminate\Http\Response
-     */
-    public function show(VariationTemplate $variationTemplate)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
      * @param  int  $id

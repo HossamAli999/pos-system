@@ -23,7 +23,6 @@ sells/quotations
 business/settings
 business-location
 invoice-schemes
-invoice-layouts
 barcodes
 printers
 tax-rates

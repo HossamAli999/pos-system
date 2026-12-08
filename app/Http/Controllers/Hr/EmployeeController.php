@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Hr;
 
+use App\AttendanceShift;
 use App\BusinessLocation;
 use App\Employee;
 use App\HrDepartment;
@@ -122,6 +123,7 @@ class EmployeeController extends Controller
 
             DB::beginTransaction();
             $employee = $this->hrUtil->createEmployee($input, $business_id, $user_id);
+            $this->hrUtil->assignShift($employee, $request->input('attendance_shift_id'), $business_id);
             DB::commit();
 
             $output = ['success' => true, 'msg' => __('hr.employee_added_success')];
@@ -202,10 +204,14 @@ class EmployeeController extends Controller
                 'personal_email', 'bank_name', 'bank_account_number', 'bank_ifsc', 'national_id_number',
             ]);
 
-            $this->hrUtil->updateEmployee($id, $input, $business_id);
+            DB::beginTransaction();
+            $employee = $this->hrUtil->updateEmployee($id, $input, $business_id);
+            $this->hrUtil->assignShift($employee, $request->input('attendance_shift_id'), $business_id);
+            DB::commit();
 
             $output = ['success' => true, 'msg' => __('hr.employee_updated_success')];
         } catch (\Exception $e) {
+            DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
@@ -342,6 +348,8 @@ class EmployeeController extends Controller
 
         $payroll_components = PayrollComponent::where('business_id', $business_id)->get();
 
-        return compact('departments', 'designations', 'business_locations', 'employees', 'payroll_components');
+        $shifts = AttendanceShift::forDropdown($business_id);
+
+        return compact('departments', 'designations', 'business_locations', 'employees', 'payroll_components', 'shifts');
     }
 }

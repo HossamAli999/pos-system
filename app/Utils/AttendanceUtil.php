@@ -32,10 +32,29 @@ class AttendanceUtil extends Util
         $log->location_id = $location_id;
         $log->clock_in = \Carbon::now();
         $log->source = 'web';
-        $log->status = 'present';
+        $log->status = $this->isLate($employee_id, $log->clock_in) ? 'late' : 'present';
         $log->save();
 
         return $log;
+    }
+
+    /**
+     * Late = clocked in after the start of the employee's shift plus its grace
+     * minutes. Employees without a shift are never late.
+     */
+    public function isLate($employee_id, $clock_in)
+    {
+        $clock_in = \Carbon::parse($clock_in);
+        $employee = \App\Employee::find($employee_id);
+        $shift = ! empty($employee) ? $employee->currentShift($clock_in->toDateString()) : null;
+        if (empty($shift)) {
+            return false;
+        }
+
+        $latest_on_time = \Carbon::parse($clock_in->toDateString().' '.$shift->start_time)
+            ->addMinutes((int) $shift->grace_minutes);
+
+        return $clock_in->gt($latest_on_time);
     }
 
     public function clockOut($employee_id)
@@ -60,21 +79,6 @@ class AttendanceUtil extends Util
         $log->save();
 
         return $log;
-    }
-
-    public function getMonthlyAttendanceSummary($business_id, $month, $year, $employee_id = null)
-    {
-        $query = AttendanceLog::where('business_id', $business_id)
-            ->whereMonth('attendance_date', $month)
-            ->whereYear('attendance_date', $year);
-
-        if (! empty($employee_id)) {
-            $query->where('employee_id', $employee_id);
-        }
-
-        return $query->selectRaw('employee_id, status, count(*) as total_days, sum(total_hours) as total_hours')
-            ->groupBy('employee_id', 'status')
-            ->get();
     }
 
     /**

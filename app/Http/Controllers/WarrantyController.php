@@ -78,17 +78,6 @@ class WarrantyController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  \App\Warranty  $warranty
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Warranty $warranty)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
      * @param  \App\Warranty  $warranty
@@ -140,14 +129,4 @@ class WarrantyController extends Controller
         }
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  \App\Warranty  $warranty
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(Warranty $warranty)
-    {
-        //
-    }
 }

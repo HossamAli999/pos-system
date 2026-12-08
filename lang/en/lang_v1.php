@@ -1648,4 +1648,5 @@ return [
     'vs_previous_period' => 'vs previous period',
     'units_sold' => ':qty sold',
     'dark_mode' => 'Dark mode',
+    'invalid_reference' => "One of the selected items doesn't belong to this business.",
 ];

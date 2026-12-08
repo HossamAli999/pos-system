@@ -82,6 +82,10 @@ class DepartmentController extends Controller
         try {
             $input = $request->only(['name', 'parent_id', 'manager_id']);
             $input['business_id'] = $request->session()->get('user.business_id');
+            app(\App\Utils\Util::class)->assertBelongsToBusiness($input['business_id'], [
+                'hr_departments' => $input['parent_id'] ?? null,
+                'users' => $input['manager_id'] ?? null,
+            ]);
 
             HrDepartment::create($input);
 
@@ -135,6 +139,10 @@ class DepartmentController extends Controller
             $business_id = $request->session()->get('user.business_id');
 
             $department = HrDepartment::where('business_id', $business_id)->findOrFail($id);
+            app(\App\Utils\Util::class)->assertBelongsToBusiness($business_id, [
+                'hr_departments' => $request->input('parent_id'),
+                'users' => $request->input('manager_id'),
+            ]);
             $department->fill($request->only(['name', 'parent_id', 'manager_id']));
             $department->save();
 

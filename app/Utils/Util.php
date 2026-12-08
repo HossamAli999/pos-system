@@ -1727,4 +1727,52 @@ class Util
             }
         }
     }
+
+    /**
+     * Ensure ids submitted in a form belong to the given business before they
+     * are saved, since tenancy is enforced by hand (there is no global scope).
+     *
+     * $refs maps a table to an id or a list of ids, e.g.
+     * ['contacts' => $input['contact_id'] ?? null, 'users' => $input['assigned_to'] ?? null].
+     * Empty values are skipped. Tables without a business_id column are checked
+     * through their owning table (see $through).
+     *
+     * @throws \App\Exceptions\CrossBusinessReferenceException
+     */
+    public function assertBelongsToBusiness($business_id, array $refs)
+    {
+        // table => [owner table, foreign key on table]
+        $through = [
+            'crm_pipeline_stages' => ['crm_pipelines', 'crm_pipeline_id'],
+            'variations' => ['products', 'product_id'],
+            'product_variations' => ['products', 'product_id'],
+        ];
+
+        foreach ($refs as $table => $ids) {
+            $ids = array_values(array_unique(array_filter((array) $ids, function ($id) {
+                return $id !== null && $id !== '';
+            })));
+            if (empty($ids)) {
+                continue;
+            }
+
+            if (isset($through[$table])) {
+                [$owner, $fk] = $through[$table];
+                $found = DB::table($table)
+                    ->join($owner, "{$owner}.id", '=', "{$table}.{$fk}")
+                    ->where("{$owner}.business_id", $business_id)
+                    ->whereIn("{$table}.id", $ids)
+                    ->count();
+            } else {
+                $found = DB::table($table)
+                    ->where('business_id', $business_id)
+                    ->whereIn('id', $ids)
+                    ->count();
+            }
+
+            if ($found != count($ids)) {
+                throw new \App\Exceptions\CrossBusinessReferenceException();
+            }
+        }
+    }
 }

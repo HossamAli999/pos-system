@@ -95,6 +95,10 @@ class ChartOfAccountController extends Controller
 
             $input = $request->only(['code', 'name', 'account_category', 'account_subcategory', 'parent_id', 'linked_account_id', 'opening_balance_date']);
             $input['business_id'] = $business_id;
+            $this->commonUtil->assertBelongsToBusiness($business_id, [
+                'chart_of_accounts' => $input['parent_id'] ?? null,
+                'accounts' => $input['linked_account_id'] ?? null,
+            ]);
             $input['is_active'] = $request->boolean('is_active', true);
             $input['opening_balance'] = ! empty($request->input('opening_balance')) ? $this->commonUtil->num_uf($request->input('opening_balance')) : 0;
 
@@ -144,6 +148,10 @@ class ChartOfAccountController extends Controller
         try {
             $business_id = $request->session()->get('user.business_id');
             $account = ChartOfAccount::where('business_id', $business_id)->findOrFail($id);
+            $this->commonUtil->assertBelongsToBusiness($business_id, [
+                'chart_of_accounts' => $request->input('parent_id'),
+                'accounts' => $request->input('linked_account_id'),
+            ]);
 
             $account->fill($request->only(['code', 'name', 'account_category', 'account_subcategory', 'parent_id', 'linked_account_id', 'opening_balance_date']));
             $account->is_active = $request->boolean('is_active', true);

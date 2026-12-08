@@ -416,6 +416,7 @@ class AttendanceController extends Controller
             $input = $request->only(['name', 'date', 'location_id']);
             $input['business_id'] = $request->session()->get('user.business_id');
             $input['is_recurring_yearly'] = $request->boolean('is_recurring_yearly');
+            $this->commonUtil->assertBelongsToBusiness($input['business_id'], ['business_locations' => $input['location_id'] ?? null]);
 
             Holiday::create($input);
 

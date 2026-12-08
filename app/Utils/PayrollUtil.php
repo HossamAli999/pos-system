@@ -27,6 +27,11 @@ class PayrollUtil extends Util
      */
     public function generatePayrollRun($business_id, $location_id, $pay_period_start, $pay_period_end, $pay_date, $user_id, $employee_ids = null)
     {
+        $this->assertBelongsToBusiness($business_id, [
+            'business_locations' => $location_id,
+            'employees' => $employee_ids,
+        ]);
+
         DB::beginTransaction();
         try {
             $payroll_run = PayrollRun::create([
@@ -162,6 +167,7 @@ class PayrollUtil extends Util
     public function postPayrollRunToLedger($payroll_run_id, $business_id, $account_id, $user_id)
     {
         $payroll_run = PayrollRun::where('business_id', $business_id)->with('payslips')->findOrFail($payroll_run_id);
+        $this->assertBelongsToBusiness($business_id, ['accounts' => $account_id]);
 
         if (! empty($payroll_run->transaction_id)) {
             throw new \Exception(__('hr.payroll_already_posted'));

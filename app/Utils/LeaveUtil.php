@@ -46,6 +46,11 @@ class LeaveUtil extends Util
      */
     public function requestLeave($business_id, $employee_id, $leave_type_id, $start_date, $end_date, $reason, $user_id)
     {
+        $this->assertBelongsToBusiness($business_id, [
+            'employees' => $employee_id,
+            'leave_types' => $leave_type_id,
+        ]);
+
         $start = \Carbon::parse($start_date);
         $end = \Carbon::parse($end_date);
         $days_requested = $start->diffInDays($end) + 1;

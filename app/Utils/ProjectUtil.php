@@ -11,6 +11,8 @@ class ProjectUtil extends Util
 {
     public function createProject(array $input, $business_id, $user_id)
     {
+        $this->assertBelongsToBusiness($business_id, ['contacts' => $input['contact_id'] ?? null]);
+
         return Project::create([
             'business_id' => $business_id,
             'name' => $input['name'],
@@ -26,6 +28,7 @@ class ProjectUtil extends Util
     public function updateProject($project_id, array $input, $business_id)
     {
         $project = Project::where('business_id', $business_id)->findOrFail($project_id);
+        $this->assertBelongsToBusiness($business_id, ['contacts' => $input['contact_id'] ?? null]);
         $project->fill([
             'name' => $input['name'],
             'description' => $input['description'] ?? null,
@@ -41,6 +44,12 @@ class ProjectUtil extends Util
 
     public function createTask(array $input, $project_id, $user_id)
     {
+        $project = \App\Project::findOrFail($project_id);
+        $this->assertBelongsToBusiness($project->business_id, ['users' => $input['assigned_to'] ?? null]);
+        if (! empty($input['parent_task_id']) && ! ProjectTask::where('project_id', $project_id)->where('id', $input['parent_task_id'])->exists()) {
+            throw new \App\Exceptions\CrossBusinessReferenceException();
+        }
+
         return ProjectTask::create([
             'project_id' => $project_id,
             'parent_task_id' => $input['parent_task_id'] ?? null,
@@ -53,9 +62,20 @@ class ProjectUtil extends Util
         ]);
     }
 
-    public function updateTaskStatus($task_id, $status)
+    /**
+     * A task of one of this business's projects (tasks have no business_id
+     * of their own).
+     */
+    public function findTask($task_id, $business_id)
     {
-        $task = ProjectTask::findOrFail($task_id);
+        return ProjectTask::whereHas('project', function ($q) use ($business_id) {
+            $q->where('business_id', $business_id);
+        })->findOrFail($task_id);
+    }
+
+    public function updateTaskStatus($task_id, $status, $business_id)
+    {
+        $task = $this->findTask($task_id, $business_id);
         $task->status = $status;
         $task->save();
 

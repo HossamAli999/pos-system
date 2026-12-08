@@ -75,6 +75,13 @@ class ApprovalUtil extends Util
         $current_step = $approval_request->current_step;
         $user = User::findOrFail($user_id);
 
+        // A step's approver can be "anyone with permission X", which is not
+        // tenant-specific: without this, a user of another business holding
+        // that permission could decide this business's requests.
+        if ($approval_request->business_id != $user->business_id) {
+            throw new \Exception(__('approval.not_authorized_to_decide'));
+        }
+
         if (empty($current_step) || ! $current_step->canBeActedOnBy($user)) {
             throw new \Exception(__('approval.not_authorized_to_decide'));
         }

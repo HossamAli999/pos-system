@@ -161,6 +161,13 @@ class VanSalesUtil extends Util
      */
     public function startTrip($business_id, $created_by_user_id, array $data)
     {
+        $this->assertBelongsToBusiness($business_id, [
+            'users' => $data['rep_id'] ?? null,
+            'business_locations' => $data['source_location_id'] ?? null,
+            'products' => array_column($data['products'] ?? [], 'product_id'),
+            'variations' => array_column($data['products'] ?? [], 'variation_id'),
+        ]);
+
         if ($this->repHasOpenRegister($data['rep_id'])) {
             throw new \Exception(__('van_sales.rep_has_open_register'));
         }
@@ -262,6 +269,11 @@ class VanSalesUtil extends Util
         if ($trip->status !== 'out') {
             throw new \Exception(__('van_sales.trip_not_open'));
         }
+
+        $this->assertBelongsToBusiness($trip->business_id, [
+            'products' => array_column($return_lines, 'product_id'),
+            'variations' => array_column($return_lines, 'variation_id'),
+        ]);
 
         return DB::transaction(function () use ($trip, $counted_cash, $return_lines, $rep_note) {
             $trip->return_lines()->delete();

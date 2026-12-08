@@ -55,7 +55,7 @@ class LedgerDiscountController extends Controller
             $business_id = $request->session()->get('user.business_id');
             $input = $request->only(['date', 'amount', 'note', 'contact_id']);
 
-            $contact = Contact::find($input['contact_id']);
+            $contact = Contact::where('business_id', $business_id)->findOrFail($input['contact_id']);
 
             $sub_type = 'sell_discount';
             if ($contact->type == 'customer') {
@@ -121,9 +121,9 @@ class LedgerDiscountController extends Controller
 
         $discount = Transaction::where('business_id', $business_id)
                     ->where('type', 'ledger_discount')
-                    ->find($id);
+                    ->findOrFail($id);
 
-        $contact = Contact::find($discount->contact_id);
+        $contact = Contact::where('business_id', $business_id)->find($discount->contact_id);
 
         return view('ledger_discount.edit')->with(compact('discount', 'contact'));
     }
@@ -137,6 +137,10 @@ class LedgerDiscountController extends Controller
      */
     public function update(Request $request, $id)
     {
+        if (! $this->commonUtil->is_admin(auth()->user())) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
             $business_id = $request->session()->get('user.business_id');
             $input = $request->only(['date', 'amount', 'note', 'contact_id']);

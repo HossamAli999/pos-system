@@ -107,6 +107,11 @@ class FixedAssetCategoryController extends Controller
         try {
             $business_id = $request->session()->get('user.business_id');
             $category = FixedAssetCategory::where('business_id', $business_id)->findOrFail($id);
+            $this->fixedAssetUtil->assertBelongsToBusiness($business_id, ['chart_of_accounts' => [
+                $request->input('default_asset_account_id'),
+                $request->input('default_depreciation_account_id'),
+                $request->input('default_accumulated_depreciation_account_id'),
+            ]]);
             $category->fill($request->only([
                 'name', 'default_asset_account_id', 'default_depreciation_account_id', 'default_accumulated_depreciation_account_id',
             ]));

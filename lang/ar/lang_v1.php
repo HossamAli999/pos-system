@@ -1631,4 +1631,5 @@ return [
     'vs_previous_period' => 'مقارنة بالفترة السابقة',
     'units_sold' => 'تم بيع :qty',
     'dark_mode' => 'الوضع الداكن',
+    'invalid_reference' => "أحد العناصر المختارة لا يخص هذا النشاط التجاري.",
 ];

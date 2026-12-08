@@ -70,6 +70,11 @@ class JournalUtil extends Util
      */
     public function postEntry($business_id, array $lines, $entry_date, $entry_type, $source = null, $narration = null, $created_by = null, $location_id = null)
     {
+        $this->assertBelongsToBusiness($business_id, [
+            'chart_of_accounts' => array_column($lines, 'chart_of_account_id'),
+            'business_locations' => $location_id,
+        ]);
+
         $total_debit = 0;
         $total_credit = 0;
         foreach ($lines as $line) {

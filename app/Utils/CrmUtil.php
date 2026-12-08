@@ -28,6 +28,14 @@ class CrmUtil extends Util
 
     public function createLead(array $input, $business_id, $user_id)
     {
+        $this->assertBelongsToBusiness($business_id, [
+            'crm_pipelines' => $input['pipeline_id'] ?? null,
+            'crm_lead_sources' => $input['source_id'] ?? null,
+            'users' => $input['assigned_to'] ?? null,
+            'products' => array_column($input['products'] ?? [], 'product_id'),
+            'variations' => array_column($input['products'] ?? [], 'variation_id'),
+        ]);
+
         $pipeline_id = $input['pipeline_id'] ?? null;
         if (empty($pipeline_id)) {
             $pipeline = CrmPipeline::defaultFor($business_id);
@@ -37,6 +45,10 @@ class CrmUtil extends Util
         $stage_id = $input['stage_id'] ?? null;
         if (empty($stage_id) && ! empty($pipeline_id)) {
             $stage_id = CrmPipelineStage::where('crm_pipeline_id', $pipeline_id)->orderBy('stage_order', 'asc')->value('id');
+        }
+
+        if (! empty($stage_id) && ! CrmPipelineStage::where('crm_pipeline_id', $pipeline_id)->where('id', $stage_id)->exists()) {
+            throw new \App\Exceptions\CrossBusinessReferenceException();
         }
 
         if (empty($pipeline_id) || empty($stage_id)) {
@@ -85,6 +97,10 @@ class CrmUtil extends Util
     public function updateLead($lead_id, array $input, $business_id)
     {
         $lead = CrmLead::where('business_id', $business_id)->findOrFail($lead_id);
+        $this->assertBelongsToBusiness($business_id, [
+            'crm_lead_sources' => $input['source_id'] ?? null,
+            'users' => $input['assigned_to'] ?? null,
+        ]);
         $lead->fill([
             'name' => $input['name'],
             'company_name' => $input['company_name'] ?? null,
@@ -108,7 +124,8 @@ class CrmUtil extends Util
     public function moveStage($lead_id, $new_stage_id, $business_id, $user_id)
     {
         $lead = CrmLead::where('business_id', $business_id)->findOrFail($lead_id);
-        $new_stage = CrmPipelineStage::findOrFail($new_stage_id);
+        // Only a stage of the lead's own pipeline (which belongs to this business).
+        $new_stage = CrmPipelineStage::where('crm_pipeline_id', $lead->pipeline_id)->findOrFail($new_stage_id);
 
         DB::beginTransaction();
         try {
@@ -143,6 +160,12 @@ class CrmUtil extends Util
 
     public function logActivity(array $input, $business_id, $user_id)
     {
+        $this->assertBelongsToBusiness($business_id, [
+            'crm_leads' => $input['crm_lead_id'] ?? null,
+            'contacts' => $input['contact_id'] ?? null,
+            'users' => $input['assigned_to'] ?? null,
+        ]);
+
         return CrmActivity::create([
             'business_id' => $business_id,
             'crm_lead_id' => $input['crm_lead_id'] ?? null,
@@ -230,6 +253,7 @@ class CrmUtil extends Util
     public function convertLeadToQuotation($lead_id, $business_id, $location_id, $user_id)
     {
         $lead = CrmLead::where('business_id', $business_id)->with('lead_products')->findOrFail($lead_id);
+        $this->assertBelongsToBusiness($business_id, ['business_locations' => $location_id]);
 
         if (empty($lead->contact_id)) {
             $this->convertLeadToCustomer($lead_id, $business_id, $user_id);

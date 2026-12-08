@@ -18,6 +18,11 @@ class FixedAssetUtil extends Util
 
     public function createCategory(array $input, $business_id)
     {
+        $this->assertBelongsToBusiness($business_id, ['chart_of_accounts' => [
+            $input['default_asset_account_id'] ?? null,
+            $input['default_depreciation_account_id'] ?? null,
+            $input['default_accumulated_depreciation_account_id'] ?? null,
+        ]]);
         return FixedAssetCategory::create([
             'business_id' => $business_id,
             'name' => $input['name'],
@@ -29,6 +34,15 @@ class FixedAssetUtil extends Util
 
     public function createAsset(array $input, $business_id, $user_id)
     {
+        $this->assertBelongsToBusiness($business_id, [
+            'business_locations' => $input['location_id'] ?? null,
+            'fixed_asset_categories' => $input['fixed_asset_category_id'] ?? null,
+            'chart_of_accounts' => [
+                $input['asset_account_id'] ?? null,
+                $input['depreciation_account_id'] ?? null,
+                $input['accumulated_depreciation_account_id'] ?? null,
+            ],
+        ]);
         return FixedAsset::create([
             'business_id' => $business_id,
             'location_id' => $input['location_id'] ?? null,
@@ -51,6 +65,15 @@ class FixedAssetUtil extends Util
     public function updateAsset($asset_id, array $input, $business_id)
     {
         $asset = FixedAsset::where('business_id', $business_id)->findOrFail($asset_id);
+        $this->assertBelongsToBusiness($business_id, [
+            'business_locations' => $input['location_id'] ?? null,
+            'fixed_asset_categories' => $input['fixed_asset_category_id'] ?? null,
+            'chart_of_accounts' => [
+                $input['asset_account_id'] ?? null,
+                $input['depreciation_account_id'] ?? null,
+                $input['accumulated_depreciation_account_id'] ?? null,
+            ],
+        ]);
         $asset->fill([
             'location_id' => $input['location_id'] ?? null,
             'fixed_asset_category_id' => $input['fixed_asset_category_id'] ?? null,

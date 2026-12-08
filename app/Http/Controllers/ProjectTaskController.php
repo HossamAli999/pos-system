@@ -61,7 +61,7 @@ class ProjectTaskController extends Controller
         }
 
         try {
-            $task = $this->projectUtil->updateTaskStatus($id, $request->input('status'));
+            $task = $this->projectUtil->updateTaskStatus($id, $request->input('status'), $request->session()->get('user.business_id'));
 
             $output = ['success' => true, 'msg' => __('project.task_status_updated_success')];
         } catch (\Exception $e) {
@@ -82,7 +82,7 @@ class ProjectTaskController extends Controller
 
         try {
             $user_id = $request->session()->get('user.id');
-            $task = ProjectTask::findOrFail($id);
+            $task = $this->projectUtil->findTask($id, $request->session()->get('user.business_id'));
 
             $this->projectUtil->addComment($id, $request->input('comment'), $user_id);
 
@@ -107,6 +107,7 @@ class ProjectTaskController extends Controller
 
         try {
             $user_id = $request->session()->get('user.id');
+            $this->projectUtil->findTask($id, $request->session()->get('user.business_id'));
 
             $this->projectUtil->logTime($id, $user_id, $request->input('log_date'), $this->commonUtil->num_uf($request->input('hours')), $request->input('notes'));
 
@@ -133,7 +134,7 @@ class ProjectTaskController extends Controller
         }
 
         try {
-            $task = ProjectTask::findOrFail($id);
+            $task = $this->projectUtil->findTask($id, request()->session()->get('user.business_id'));
             $project_id = $task->project_id;
             $task->delete();
 

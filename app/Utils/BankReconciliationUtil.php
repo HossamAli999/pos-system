@@ -12,6 +12,8 @@ class BankReconciliationUtil extends Util
 {
     public function importCsv($file, $account_id, $business_id, $user_id)
     {
+        $this->assertBelongsToBusiness($business_id, ['accounts' => $account_id]);
+
         $parsed_array = Excel::toArray([], $file);
         $rows = array_splice($parsed_array[0], 1);
 

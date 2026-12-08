@@ -18,6 +18,8 @@ class BudgetUtil extends Util
 
     public function createBudget(array $input, $business_id, $user_id)
     {
+        $this->assertLinesBelongToBusiness($input['lines'] ?? [], $business_id);
+
         DB::beginTransaction();
         try {
             $budget = Budget::create([
@@ -44,6 +46,7 @@ class BudgetUtil extends Util
         DB::beginTransaction();
         try {
             $budget = Budget::where('business_id', $business_id)->findOrFail($budget_id);
+            $this->assertLinesBelongToBusiness($input['lines'] ?? [], $business_id);
             $budget->name = $input['name'];
             $budget->fiscal_year = $input['fiscal_year'];
             $budget->is_active = ! empty($input['is_active']) ? 1 : 0;
@@ -59,6 +62,14 @@ class BudgetUtil extends Util
         }
 
         return $budget->fresh('lines');
+    }
+
+    protected function assertLinesBelongToBusiness(array $lines, $business_id)
+    {
+        $this->assertBelongsToBusiness($business_id, [
+            'chart_of_accounts' => array_column($lines, 'chart_of_account_id'),
+            'hr_departments' => array_column($lines, 'department_id'),
+        ]);
     }
 
     protected function saveLines(Budget $budget, array $lines)

@@ -17,6 +17,13 @@ class HrUtil extends Util
 
     public function createEmployee(array $input, $business_id, $user_id)
     {
+        $this->assertBelongsToBusiness($business_id, [
+            'hr_departments' => $input['department_id'] ?? null,
+            'hr_designations' => $input['designation_id'] ?? null,
+            'business_locations' => $input['location_id'] ?? null,
+            'employees' => $input['reporting_to'] ?? null,
+            'users' => $input['user_id'] ?? null,
+        ]);
         $input['business_id'] = $business_id;
         $input['created_by'] = $user_id;
         $input['status'] = $input['status'] ?? 'active';
@@ -31,6 +38,13 @@ class HrUtil extends Util
     public function updateEmployee($employee_id, array $input, $business_id)
     {
         $employee = Employee::where('business_id', $business_id)->findOrFail($employee_id);
+        $this->assertBelongsToBusiness($business_id, [
+            'hr_departments' => $input['department_id'] ?? null,
+            'hr_designations' => $input['designation_id'] ?? null,
+            'business_locations' => $input['location_id'] ?? null,
+            'employees' => $input['reporting_to'] ?? null,
+            'users' => $input['user_id'] ?? null,
+        ]);
         $employee->fill($input);
         $employee->save();
 

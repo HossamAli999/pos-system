@@ -292,6 +292,9 @@ class EmployeeController extends Controller
 
             //Ensure the employee belongs to this business before touching their salary.
             Employee::where('business_id', $business_id)->findOrFail($id);
+            $this->commonUtil->assertBelongsToBusiness($business_id, [
+                'payroll_components' => array_column($request->input('components', []), 'payroll_component_id'),
+            ]);
 
             $components = [];
             foreach ($request->input('components', []) as $component) {

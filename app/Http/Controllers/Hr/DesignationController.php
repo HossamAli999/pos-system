@@ -74,6 +74,7 @@ class DesignationController extends Controller
         try {
             $input = $request->only(['name', 'department_id']);
             $input['business_id'] = $request->session()->get('user.business_id');
+            app(\App\Utils\Util::class)->assertBelongsToBusiness($input['business_id'], ['hr_departments' => $input['department_id'] ?? null]);
 
             HrDesignation::create($input);
 
@@ -126,6 +127,7 @@ class DesignationController extends Controller
             $business_id = $request->session()->get('user.business_id');
 
             $designation = HrDesignation::where('business_id', $business_id)->findOrFail($id);
+            app(\App\Utils\Util::class)->assertBelongsToBusiness($business_id, ['hr_departments' => $request->input('department_id')]);
             $designation->fill($request->only(['name', 'department_id']));
             $designation->save();
 

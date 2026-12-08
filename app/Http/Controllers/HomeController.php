@@ -10,6 +10,7 @@ use App\Transaction;
 use App\User;
 use App\Utils\BusinessUtil;
 use App\Utils\ModuleUtil;
+use App\Utils\ProductUtil;
 use App\Utils\RestaurantUtil;
 use App\Utils\TransactionUtil;
 use App\Utils\Util;
@@ -34,6 +35,8 @@ class HomeController extends Controller
 
     protected $restUtil;
 
+    protected $productUtil;
+
     /**
      * Create a new controller instance.
      *
@@ -44,13 +47,15 @@ class HomeController extends Controller
         TransactionUtil $transactionUtil,
         ModuleUtil $moduleUtil,
         Util $commonUtil,
-        RestaurantUtil $restUtil
+        RestaurantUtil $restUtil,
+        ProductUtil $productUtil
     ) {
         $this->businessUtil = $businessUtil;
         $this->transactionUtil = $transactionUtil;
         $this->moduleUtil = $moduleUtil;
         $this->commonUtil = $commonUtil;
         $this->restUtil = $restUtil;
+        $this->productUtil = $productUtil;
     }
 
     /**
@@ -76,8 +81,12 @@ class HomeController extends Controller
         $fy = $this->businessUtil->getCurrentFinancialYear($business_id);
 
         $currency = Currency::where('id', request()->session()->get('business.currency_id'))->first();
-        //ensure start date starts from at least 30 days before to get sells last 30 days
-        $least_30_days = \Carbon::parse($fy['start'])->subDays(30)->format('Y-m-d');
+        //ensure start date reaches back far enough for the last 30 days and
+        //the 30 days before them (the chart's comparison line)
+        $least_30_days = min(
+            \Carbon::parse($fy['start'])->subDays(30)->format('Y-m-d'),
+            \Carbon::now()->subDays(59)->format('Y-m-d')
+        );
 
         //get all sells
         $sells_this_fy = $this->transactionUtil->getSellsCurrentFy($business_id, $least_30_days, $fy['end']);
@@ -92,7 +101,7 @@ class HomeController extends Controller
             $date = \Carbon::now()->subDays($i)->format('Y-m-d');
             $dates[] = $date;
 
-            $labels[] = date('j M Y', strtotime($date));
+            $labels[] = date('j M', strtotime($date));
 
             $total_sell_on_date = $sells_this_fy->where('date', $date)->sum('total_sells');
 
@@ -126,7 +135,9 @@ class HomeController extends Controller
                         ->options($this->__chartOptions(__(
                             'home.total_sells',
                             ['currency' => $currency->code]
-                            )));
+                            )))
+                        //a label every 3 days instead of 30 rotated ones
+                        ->options(['xAxis' => ['tickInterval' => 3, 'labels' => ['rotation' => 0]]]);
 
         if (! empty($location_sells)) {
             foreach ($location_sells as $location_sell) {
@@ -136,6 +147,31 @@ class HomeController extends Controller
 
         if (count($all_locations) > 1) {
             $sells_chart_1->dataset(__('report.all_locations'), 'line', $all_sell_values);
+        }
+
+        //the 30 days before, all locations together, as a muted dashed line
+        $previous_sell_values = [];
+        for ($i = 59; $i >= 30; $i--) {
+            $previous_sell_values[] = (float) $sells_this_fy->where('date', \Carbon::now()->subDays($i)->format('Y-m-d'))->sum('total_sells');
+        }
+        if (array_sum($previous_sell_values) > 0) {
+            $sells_chart_1->dataset(__('lang_v1.previous_30_days'), 'line', $previous_sell_values)
+                ->options(['dashStyle' => 'ShortDash', 'color' => '#a3aec4', 'marker' => ['enabled' => false]]);
+        }
+
+        //dashboard insights: best sellers of the last 30 days and the stock alert summary
+        $top_products = $this->productUtil->getTrendingProducts($business_id, [
+            'start_date' => \Carbon::now()->subDays(29)->format('Y-m-d'),
+            'end_date' => \Carbon::now()->format('Y-m-d'),
+            'limit' => 5,
+            'order_by' => 'amount',
+        ]);
+        $stock_alert_count = 0;
+        $stock_alert_items = collect();
+        if (auth()->user()->can('stock_report.view')) {
+            $stock_alert_query = $this->productUtil->getStockAlertQuery($business_id);
+            $stock_alert_count = \DB::query()->fromSub($stock_alert_query, 'alerts')->count();
+            $stock_alert_items = $stock_alert_query->limit(5)->get();
         }
 
         $labels = [];
@@ -205,7 +241,7 @@ class HomeController extends Controller
 
         $common_settings = ! empty(session('business.common_settings')) ? session('business.common_settings') : [];
 
-        return view('home.index', compact('sells_chart_1', 'sells_chart_2', 'widgets', 'all_locations', 'common_settings', 'is_admin'));
+        return view('home.index', compact('sells_chart_1', 'sells_chart_2', 'widgets', 'all_locations', 'common_settings', 'is_admin', 'top_products', 'stock_alert_count', 'stock_alert_items'));
     }
 
     /**
@@ -276,61 +312,7 @@ class HomeController extends Controller
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
 
-            $query = VariationLocationDetails::join(
-                'product_variations as pv',
-                'variation_location_details.product_variation_id',
-                '=',
-                'pv.id'
-            )
-                    ->join(
-                        'variations as v',
-                        'variation_location_details.variation_id',
-                        '=',
-                        'v.id'
-                    )
-                    ->join(
-                        'products as p',
-                        'variation_location_details.product_id',
-                        '=',
-                        'p.id'
-                    )
-                    ->leftjoin(
-                        'business_locations as l',
-                        'variation_location_details.location_id',
-                        '=',
-                        'l.id'
-                    )
-                    ->leftjoin('units as u', 'p.unit_id', '=', 'u.id')
-                    ->where('p.business_id', $business_id)
-                    ->where('p.enable_stock', 1)
-                    ->where('p.is_inactive', 0)
-                    ->whereNull('v.deleted_at')
-                    ->whereNotNull('p.alert_quantity')
-                    ->whereRaw('variation_location_details.qty_available <= p.alert_quantity');
-
-            //Check for permitted locations of a user
-            $permitted_locations = auth()->user()->permitted_locations();
-            if ($permitted_locations != 'all') {
-                $query->whereIn('variation_location_details.location_id', $permitted_locations);
-            }
-
-            if (! empty(request()->input('location_id'))) {
-                $query->where('variation_location_details.location_id', request()->input('location_id'));
-            }
-
-            $products = $query->select(
-                'p.name as product',
-                'p.type',
-                'p.sku',
-                'pv.name as product_variation',
-                'v.name as variation',
-                'v.sub_sku',
-                'l.name as location',
-                'variation_location_details.qty_available as stock',
-                'u.short_name as unit'
-            )
-                    ->groupBy('variation_location_details.id')
-                    ->orderBy('stock', 'asc');
+            $products = $this->productUtil->getStockAlertQuery($business_id, request()->input('location_id'));
 
             return Datatables::of($products)
                 ->editColumn('product', function ($row) {

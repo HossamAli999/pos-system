@@ -29,7 +29,7 @@
 <section class="content content-custom no-print">
     @if(auth()->user()->can('dashboard.data'))
         @if($is_admin)
-            <div class="stat-grid">
+            <div class="stat-grid" data-vs-previous="{{ __('lang_v1.vs_previous_period') }}">
                 <div class="stat-card">
                     <span class="stat-card__icon stat-card__icon--info"><i class="fas fa-shopping-cart"></i></span>
                     <div class="stat-card__body">
@@ -103,6 +103,57 @@
                     {!! $widget !!}
                 @endforeach
             @endif
+
+            {{-- best sellers and stock alerts, before the charts --}}
+            <div class="dash-insights">
+                @component('components.widget', ['class' => 'box-solid dash-panel', 'title' => __('lang_v1.top_products_30_days')])
+                    @if($top_products->isEmpty())
+                        @include('components.empty_state', ['icon' => 'fas fa-chart-bar', 'text' => __('lang_v1.no_sales_last_30_days')])
+                    @else
+                        @php($top_amount = max($top_products->max('total_sold_amount'), 1))
+                        <ol class="rank-list">
+                            @foreach($top_products as $item)
+                                <li class="rank-list__item">
+                                    <span class="rank-list__pos">{{ $loop->iteration }}</span>
+                                    <div class="rank-list__main">
+                                        <div class="rank-list__row">
+                                            <span class="rank-list__name" title="{{ $item->product }}">{{ $item->product }}</span>
+                                            <span class="rank-list__amount display_currency" data-currency_symbol="true">{{ $item->total_sold_amount }}</span>
+                                        </div>
+                                        <div class="rank-list__bar"><i style="width: {{ round($item->total_sold_amount / $top_amount * 100) }}%"></i></div>
+                                        <span class="rank-list__meta">{!! __('lang_v1.units_sold', ['qty' => '<bdi dir="ltr">' . e(@format_quantity($item->total_unit_sold) . ' ' . $item->unit) . '</bdi>']) !!}</span>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ol>
+                    @endif
+                @endcomponent
+
+                @can('stock_report.view')
+                    @component('components.widget', ['class' => 'box-solid dash-panel', 'title' => __('lang_v1.low_stock_items')])
+                        @if($stock_alert_count == 0)
+                            @include('components.empty_state', ['icon' => 'fas fa-check-circle', 'text' => __('lang_v1.stock_all_good')])
+                        @else
+                            <div class="stock-summary">
+                                <span class="stock-summary__count">{{ $stock_alert_count }}</span>
+                                <span class="stock-summary__label">{{ __('lang_v1.items_at_or_below_alert') }}</span>
+                            </div>
+                            <ul class="stock-list">
+                                @foreach($stock_alert_items as $item)
+                                    <li>
+                                        <div class="stock-list__name">
+                                            <span title="{{ $item->product }}">{{ $item->product }}@if($item->type == 'variable') <span class="text-muted">{{ $item->product_variation }} {{ $item->variation }}</span>@endif</span>
+                                            <small class="text-muted">{{ $item->location }}</small>
+                                        </div>
+                                        <span class="stock-list__qty" dir="ltr">{{ @format_quantity($item->stock) }} <small>/ {{ @format_quantity($item->alert_quantity) }} {{ $item->unit }}</small></span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                            <a href="#stock_alert_box" class="stock-summary__link">{{ __('lang_v1.view_all') }} <i class="fas fa-arrow-down"></i></a>
+                        @endif
+                    @endcomponent
+                @endcan
+            </div>
         @endif
         <!-- end is_admin check -->
          @if(auth()->user()->can('sell.view') || auth()->user()->can('direct_sell.view'))
@@ -203,7 +254,7 @@
             @endcan
         </div>
         @can('stock_report.view')
-            <div class="row">
+            <div class="row" id="stock_alert_box">
                 <div class="@if((session('business.enable_product_expiry') != 1) && auth()->user()->can('stock_report.view')) col-sm-12 @else col-sm-6 @endif">
                     @component('components.widget', ['class' => 'box-warning'])
                       @slot('icon')

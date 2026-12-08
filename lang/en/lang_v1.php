@@ -1638,4 +1638,13 @@ return [
     'only_browser_printer_in_demo' => 'Only Browser based option is enabled in demo.',
     'toggle_navigation' => 'Toggle navigation',
     'invoice' => 'Invoice',
+    'previous_30_days' => 'Previous 30 days',
+    'top_products_30_days' => 'Best sellers, last 30 days',
+    'no_sales_last_30_days' => 'No sales in the last 30 days yet.',
+    'low_stock_items' => 'Low stock',
+    'items_at_or_below_alert' => 'items at or below their alert quantity',
+    'stock_all_good' => 'Every product is above its alert quantity.',
+    'view_all' => 'View all',
+    'vs_previous_period' => 'vs previous period',
+    'units_sold' => ':qty sold',
 ];

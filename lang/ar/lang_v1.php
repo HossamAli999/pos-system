@@ -1621,4 +1621,13 @@ return [
     'only_browser_printer_in_demo' => 'في النسخة التجريبية خيار الطباعة من المتصفح فقط هو المتاح.',
     'toggle_navigation' => 'إظهار/إخفاء القائمة',
     'invoice' => 'فاتورة',
+    'previous_30_days' => 'الـ 30 يوماً السابقة',
+    'top_products_30_days' => 'الأكثر مبيعاً خلال آخر 30 يوماً',
+    'no_sales_last_30_days' => 'لا توجد مبيعات خلال آخر 30 يوماً بعد.',
+    'low_stock_items' => 'مخزون منخفض',
+    'items_at_or_below_alert' => 'صنف وصل لحد التنبيه أو أقل',
+    'stock_all_good' => 'كل المنتجات فوق حد التنبيه.',
+    'view_all' => 'عرض الكل',
+    'vs_previous_period' => 'مقارنة بالفترة السابقة',
+    'units_sold' => 'تم بيع :qty',
 ];

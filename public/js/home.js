@@ -174,6 +174,7 @@ function update_statistics(start, end) {
         location_id = $('#dashboard_location').val();
     }
     var data = { start: start, end: end, location_id: location_id };
+    var data_req = data;
     //get purchase details
     var loader = '<i class="fas fa-sync fa-spin fa-fw margin-bottom"></i>';
     $('.total_purchase').html(loader);
@@ -208,6 +209,57 @@ function update_statistics(start, end) {
             $('.total_pr').html(__currency_trans_from_en(data.total_purchase_return, true));
             $('.total_prp').html(__currency_trans_from_en(data.total_purchase_return_paid, true));
             $('.net').html(__currency_trans_from_en(data.net, true));
+
+            show_period_comparison(start, end, data_req, data);
+        },
+    });
+}
+
+// Each stat card gets a "+12% vs previous period" chip: the same totals for
+// the period of equal length that ends the day before `start`.
+var period_comparison_request = 0;
+function show_period_comparison(start, end, params, current) {
+    $('.stat-card__delta').remove();
+    if (!$('.stat-grid').length) {
+        return;
+    }
+    var days = moment(end).diff(moment(start), 'days') + 1;
+    var prev = $.extend({}, params, {
+        start: moment(start).subtract(days, 'days').format('YYYY-MM-DD'),
+        end: moment(start).subtract(1, 'days').format('YYYY-MM-DD'),
+    });
+    var request_id = ++period_comparison_request;
+    var label = $('<div>').text($('.stat-grid').data('vs-previous') || '').html();
+    // value class => key in the totals, and whether a rise is good news
+    var metrics = { total_sell: true, net: true, total_purchase: null, total_expense: false };
+
+    $.ajax({
+        method: 'get',
+        url: '/home/get-totals',
+        dataType: 'json',
+        data: prev,
+        success: function(previous) {
+            if (request_id !== period_comparison_request) {
+                return; // a newer date range was picked meanwhile
+            }
+            $.each(metrics, function(key, rise_is_good) {
+                var now = parseFloat(current[key]) || 0;
+                var before = parseFloat(previous[key]) || 0;
+                if (before === 0) {
+                    return; // no baseline: a percentage would mean nothing
+                }
+                var change = ((now - before) / Math.abs(before)) * 100;
+                var tone = 'flat';
+                if (Math.abs(change) >= 0.5 && rise_is_good !== null) {
+                    tone = (change > 0) === rise_is_good ? 'good' : 'bad';
+                }
+                var arrow = change > 0 ? 'fa-arrow-up' : (change < 0 ? 'fa-arrow-down' : 'fa-minus');
+                var text = (change > 0 ? '+' : '') + __number_f(change, false, false, 0) + '%';
+                $('.stat-card__value.' + key).after(
+                    '<span class="stat-card__delta stat-card__delta--' + tone + '" title="' + label + '">' +
+                    '<i class="fas ' + arrow + '"></i> <b dir="ltr">' + text + '</b> ' + label + '</span>'
+                );
+            });
         },
     });
 }

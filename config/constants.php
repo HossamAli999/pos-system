@@ -33,7 +33,7 @@ return [
     'document_size_limit' => '5000000', //in Bytes,
     'image_size_limit' => '5000000', //in Bytes
 
-    'asset_version' => 538,
+    'asset_version' => 539,
 
     'disable_purchase_in_other_currency' => false,
 

@@ -763,15 +763,65 @@ class ProductUtil extends Util
 
         $products = $query->select(
             DB::raw('(SUM(tsl.quantity) - COALESCE(SUM(tsl.quantity_returned), 0)) as total_unit_sold'),
+            DB::raw('SUM((tsl.quantity - COALESCE(tsl.quantity_returned, 0)) * tsl.unit_price_inc_tax) as total_sold_amount'),
             'p.name as product',
             'u.short_name as unit',
             'p.sku'
         )->whereNull('tsl.parent_sell_line_id')
                         ->groupBy('tsl.product_id')
-                        ->orderBy('total_unit_sold', 'desc')
+                        ->orderBy(($filters['order_by'] ?? '') == 'amount' ? 'total_sold_amount' : 'total_unit_sold', 'desc')
                         ->get();
 
         return $products;
+    }
+
+    /**
+     * Stock rows (one per variation and location) at or below the product's
+     * alert quantity, lowest stock first. Shared by the dashboard's stock
+     * alert table and its summary card.
+     *
+     * @param  int  $business_id
+     * @param  int|null  $location_id
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function getStockAlertQuery($business_id, $location_id = null)
+    {
+        $query = VariationLocationDetails::join('product_variations as pv', 'variation_location_details.product_variation_id', '=', 'pv.id')
+                    ->join('variations as v', 'variation_location_details.variation_id', '=', 'v.id')
+                    ->join('products as p', 'variation_location_details.product_id', '=', 'p.id')
+                    ->leftjoin('business_locations as l', 'variation_location_details.location_id', '=', 'l.id')
+                    ->leftjoin('units as u', 'p.unit_id', '=', 'u.id')
+                    ->where('p.business_id', $business_id)
+                    ->where('p.enable_stock', 1)
+                    ->where('p.is_inactive', 0)
+                    ->whereNull('v.deleted_at')
+                    ->whereNotNull('p.alert_quantity')
+                    ->whereRaw('variation_location_details.qty_available <= p.alert_quantity');
+
+        //Check for permitted locations of a user
+        $permitted_locations = auth()->user()->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $query->whereIn('variation_location_details.location_id', $permitted_locations);
+        }
+
+        if (! empty($location_id)) {
+            $query->where('variation_location_details.location_id', $location_id);
+        }
+
+        return $query->select(
+            'p.name as product',
+            'p.type',
+            'p.sku',
+            'pv.name as product_variation',
+            'v.name as variation',
+            'v.sub_sku',
+            'l.name as location',
+            'variation_location_details.qty_available as stock',
+            'p.alert_quantity',
+            'u.short_name as unit'
+        )
+                ->groupBy('variation_location_details.id')
+                ->orderBy('stock', 'asc');
     }
 
     /**

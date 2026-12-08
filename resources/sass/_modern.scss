@@ -552,3 +552,121 @@ kbd.pos-kbd {
     .pos-form-actions .btn { padding: 0 10px !important; font-size: 13px; }
     .pos-form-actions .pos-total { padding: 0 14px; }
 }
+
+// ---------- POS on phones and small tablets ----------
+@media (max-width: 991px) {
+    // pay bar pinned to the bottom: one scrollable row, total + Cash first
+    .pos-form-actions {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: 1030;
+        background: #fff;
+        border-top: 1px solid var(--ink-100);
+        box-shadow: 0 -6px 20px rgba(18, 26, 44, .08);
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+
+        > .col-md-12 {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            gap: 8px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding: 0 !important;
+            &::-webkit-scrollbar { display: none; }
+        }
+        .btn, .pos-total, > .col-md-12 > .col-md-12 {
+            float: none !important;
+            width: auto !important;
+            flex: 0 0 auto;
+            margin: 0 !important;
+            white-space: nowrap;
+        }
+        .btn { height: 46px; padding: 0 14px !important; }
+
+        // the mobile view's own total (a plain line in the markup)
+        > .col-md-12 > .col-md-12 {
+            order: -2;
+            position: sticky;
+            inset-inline-start: 0;
+            z-index: 1;
+            display: flex !important;
+            flex-direction: column !important;
+            flex-wrap: nowrap !important; // _polish wraps every .col-md-12 in the bar
+            justify-content: center;
+            align-items: flex-start;
+            padding: 0 14px !important;
+            height: 46px;
+            border-radius: var(--radius);
+            background: var(--frame);
+            color: var(--frame-text);
+            font-size: 11px;
+            line-height: 1.2;
+            b { font-weight: 600; line-height: 1.2; }
+            #total_payable {
+                color: #fff !important;
+                line-height: 1.15;
+                font-size: 18px;
+                font-weight: 800;
+                margin: 0;
+                font-variant-numeric: tabular-nums;
+            }
+        }
+        .pos-total { order: -2; position: sticky; inset-inline-start: 0; z-index: 1; }
+        .pos-express-finalize[data-pay_method="cash"] { order: -1; min-width: 120px; justify-content: center; }
+        .pos-express-finalize[data-pay_method="card"], #pos-finalize { order: 0; }
+        #pos-draft, #pos-quotation, .pos-express-finalize[data-pay_method="suspend"],
+        .pos-express-finalize[data-pay_method="credit_sale"], #recent-transactions { order: 1; }
+        #pos-cancel, #pos-delete { order: 5; }
+    }
+    // room for the pinned bar under the last field
+    body.lockscreen .content { padding-bottom: 84px; }
+}
+
+@media (max-width: 767px) {
+    // cart rows as cards: name + remove on top, controls wrap underneath
+    #pos_table {
+        > thead { display: none; }
+        &, > tbody { display: block; width: 100%; }
+        > tbody > tr {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 10px;
+            padding: 12px 2px;
+            border-bottom: 1px solid var(--ink-100);
+        }
+        > tbody > tr > td {
+            display: block;
+            border: 0 !important;
+            padding: 0 !important;
+            flex: 1 1 100px;
+            min-width: 0;
+            order: 3;
+            background: transparent !important;
+        }
+        > tbody > tr > td.hide { display: none !important; }
+        > tbody > tr > td:first-child { flex: 1 1 calc(100% - 44px); order: 0; font-weight: 600; }
+        > tbody > tr > td:last-child { flex: 0 0 auto; order: 1; }
+        > tbody > tr > td:nth-child(2) { flex: 1 1 150px; order: 2; }
+        > tbody > tr > td:nth-last-child(2) {
+            text-align: end !important;
+            font-weight: 700;
+            color: var(--ink-900);
+            font-variant-numeric: tabular-nums;
+        }
+        .input_quantity { min-width: 52px; text-align: center; font-weight: 700; color: var(--ink-900); }
+    }
+    // pos.js gives the cart an inline fixed height sized for desktop
+    .pos_product_div { min-height: 0 !important; max-height: none !important; height: auto !important; overflow: visible !important; }
+    .pos_form_totals table, .pos_form_totals tbody { display: block; width: 100%; }
+    .pos_form_totals tr {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--ink-100);
+    }
+    .pos_form_totals td { display: block; padding: 0 !important; border: 0 !important; width: auto !important; }
+    .pos_form_totals td.hide { display: none !important; }
+}

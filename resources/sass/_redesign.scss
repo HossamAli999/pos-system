@@ -130,17 +130,19 @@ body[class*="skin-"] .main-header {
 body[class*="skin-"] .main-sidebar { background: #fff !important; }
 
 // the brand now lives inline in the header toolbar (not a separate fixed
-// AdminLTE logo column), so reclaim that column's width.
+// AdminLTE logo column), so reclaim that column's width (rtl.css offsets
+// the navbar by margin-right instead, so clear both sides).
 .main-header.main-header--no-logo .navbar {
     margin-left: 0 !important;
+    margin-right: 0 !important;
 }
 .header-brand {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding-right: 16px;
-    margin-right: 4px;
-    border-right: 1px solid var(--ink-100);
+    padding-inline-end: 16px;
+    margin-inline-end: 4px;
+    border-inline-end: 1px solid var(--ink-100);
     color: var(--ink-900) !important;
     font-weight: 700;
     font-size: 15px;
@@ -188,9 +190,9 @@ body[class*="skin-"] .main-sidebar { background: #fff !important; }
     display: flex;
     align-items: center;
     gap: 4px;
-    padding-right: 10px;
-    margin-right: 4px;
-    border-right: 1px solid var(--ink-100);
+    padding-inline-end: 10px;
+    margin-inline-end: 4px;
+    border-inline-end: 1px solid var(--ink-100);
 }
 .header-icon-btn {
     width: 36px;
@@ -230,7 +232,8 @@ body[class*="skin-"] .main-sidebar { background: #fff !important; }
     white-space: nowrap;
 }
 .header-toolbar__end {
-    margin-left: auto;
+    // logical, so the user menu sits at the far end in RTL (left) as in LTR (right)
+    margin-inline-start: auto;
     display: flex;
     align-items: center;
     gap: 4px;
@@ -279,7 +282,7 @@ body[class*="skin-"] .main-sidebar { background: #fff !important; }
         height: auto !important;
     }
     .header-toolbar { flex-wrap: wrap; height: auto; padding: 10px 12px; }
-    .header-toolbar__end { margin-left: 0; }
+    .header-toolbar__end { margin-inline-start: 0; }
 }
 
 // ---------- fixed app shell (desktop only) ----------
@@ -1539,6 +1542,17 @@ td.dataTables_empty {
 .navbar-nav > .notifications-menu > .dropdown-menu {
     left: auto;
     right: 0;
+}
+// in RTL these menus sit at the far left, so anchor them from the left
+html[dir="rtl"] .navbar-nav > .user-menu .dropdown-menu,
+html[dir="rtl"] .navbar-nav > .notifications-menu > .dropdown-menu {
+    left: 0;
+    right: auto;
+}
+// on phones custom.css slides the header right with the sidebar; in RTL the
+// sidebar opens from the right, so the header has to slide left instead
+@media (max-width: 767px) {
+    html[dir="rtl"] .sidebar-open .main-header { transform: translate(-230px, 0); }
 }
 
 .dataTables_wrapper .dataTables_info { color: var(--ink-500); }

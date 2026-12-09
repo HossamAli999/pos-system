@@ -36,12 +36,6 @@
                           <i class="fas fa-calendar-alt" aria-hidden="true"></i> @lang('lang_v1.calendar')
                       </a></li>
                     @endif
-                    <!-- Help Button -->
-                    @if(auth()->user()->hasRole('Admin#' . auth()->user()->business_id))
-                      <li><a id="start_tour" href="#">
-                          <i class="fas fa-question-circle" aria-hidden="true"></i> @lang('lang_v1.application_tour')
-                      </a></li>
-                    @endif
                   </ul>
                 </div>
 

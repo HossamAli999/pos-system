@@ -107,7 +107,7 @@ class AdminSidebarMenu
                             );
                         }
                     },
-                    ['icon' => 'fa fas fa-address-book', 'id' => 'tour_step4']
+                    ['icon' => 'fa fas fa-address-book']
                 )->order(15);
             }
 
@@ -203,7 +203,7 @@ class AdminSidebarMenu
                             ['icon' => 'fa fas fa-shield-alt', 'active' => request()->segment(1) == 'warranties']
                         );
                     },
-                    ['icon' => 'fa fas fa-cubes', 'id' => 'tour_step5']
+                    ['icon' => 'fa fas fa-cubes']
                 )->order(20);
             }
 
@@ -249,7 +249,7 @@ class AdminSidebarMenu
                             );
                         }
                     },
-                    ['icon' => 'fa fas fa-arrow-circle-down', 'id' => 'tour_step6']
+                    ['icon' => 'fa fas fa-arrow-circle-down']
                 )->order(25);
             }
             //Sell dropdown
@@ -365,7 +365,7 @@ class AdminSidebarMenu
                             );
                         }
                     },
-                    ['icon' => 'fa fas fa-arrow-circle-up', 'id' => 'tour_step7']
+                    ['icon' => 'fa fas fa-arrow-circle-up']
                 )->order(30);
             }
 
@@ -984,7 +984,7 @@ class AdminSidebarMenu
                             );
                         }
                     },
-                    ['icon' => 'fa fas fa-chart-bar', 'id' => 'tour_step8']
+                    ['icon' => 'fa fas fa-chart-bar']
                 )->order(55);
             }
 
@@ -1016,7 +1016,7 @@ class AdminSidebarMenu
                             );
                         }
                     },
-                    ['icon' => 'fa fas fa-plug', 'id' => 'tour_step_integrations']
+                    ['icon' => 'fa fas fa-plug']
                 )->order(54);
             }
 
@@ -1050,7 +1050,7 @@ class AdminSidebarMenu
                             $sub->url(
                                 action([\App\Http\Controllers\BusinessController::class, 'getBusinessSettings']),
                                 __('business.business_settings'),
-                                ['icon' => 'fa fas fa-cogs', 'active' => request()->segment(1) == 'business', 'id' => 'tour_step2']
+                                ['icon' => 'fa fas fa-cogs', 'active' => request()->segment(1) == 'business']
                             );
                             $sub->url(
                                 action([\App\Http\Controllers\BusinessLocationController::class, 'index']),
@@ -1120,7 +1120,7 @@ class AdminSidebarMenu
                             );
                         }
                     },
-                    ['icon' => 'fa fas fa-cog', 'id' => 'tour_step3']
+                    ['icon' => 'fa fas fa-cog']
                 )->order(85);
             }
         });

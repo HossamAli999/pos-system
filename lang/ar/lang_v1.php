@@ -96,7 +96,6 @@ return [
     'sell_line_description_help' => 'إضافة منتج IMEI أو رقم تسلسلي أو أي معلومات أخرى هنا.',
     'unit_cost_before_discount' => 'تكلفة الوحدة (قبل الخصم)',
     'discount_percent' => 'نسبة الخصم',
-    'application_tour' => 'جولة حول البرنامج',
     'profile' => 'البيانات الشخصية',
     'sign_out' => 'تسجيل الخروج',
     'my_profile' => 'ملفي الشخصي',

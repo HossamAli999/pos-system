@@ -98,7 +98,6 @@ return [
     'discount_percent' => 'Discount Percent %',
     'profit_margin' => 'Profit Margin %',
     'discount_percent' => 'Discount Percent',
-    'application_tour' => 'Application Tour',
     'profile' => 'Profile',
     'sign_out' => 'Sign Out',
     'my_profile' => 'My Profile',

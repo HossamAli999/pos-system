@@ -1,11 +1,13 @@
 {
-    "name": "laravel/laravel",
-    "description": "The Laravel Framework.",
+    "name": "hossamali/masar-erp",
+    "description": "Masar ERP: multi-tenant POS, inventory and accounting system.",
     "keywords": [
-        "framework",
-        "laravel"
+        "pos",
+        "erp",
+        "inventory",
+        "accounting"
     ],
-    "license": "MIT",
+    "license": "proprietary",
     "type": "project",
     "repositories": [
         {

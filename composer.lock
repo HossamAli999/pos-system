@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "04f57b0db8396bf1e64e14c6820b8c22",
+    "content-hash": "b931d5f107872b74214ecd7913985a94",
     "packages": [
         {
             "name": "aloha/twilio",

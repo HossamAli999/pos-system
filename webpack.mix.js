@@ -17,7 +17,7 @@ const webpack = require('webpack');
 // (config/constants.php 'langs'; English is built in).
 mix.webpackConfig({
     plugins: [
-        new webpack.ContextReplacementPlugin(/moment[\/\\]locale$/, /^\.\/(ar|de|es|fr|hi|id|lo|nl|pt|ro|sq|tr|vi)$/),
+        new webpack.ContextReplacementPlugin(/moment[\/\\]locale$/, /^\.\/ar$/),
     ],
 });
 
@@ -81,7 +81,7 @@ mix.js('resources/js/app.js', 'public/js/init.js')
     // every other page skipped downloading
     .combine([
         'resources/plugins/fullcalendar/fullcalendar.min.js',
-        'resources/plugins/fullcalendar/locale-all.js'
+        'resources/plugins/fullcalendar/locale/ar.js'
     ], 'public/js/fullcalendar.js')
     .combine([
         'resources/plugins/AdminLTE/css/AdminLTE.rtl.min.css',

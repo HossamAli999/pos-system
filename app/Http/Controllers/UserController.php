@@ -74,6 +74,9 @@ class UserController extends Controller
                 'guardian_name', 'custom_field_1', 'custom_field_2',
                 'custom_field_3', 'custom_field_4', 'id_proof_name', 'id_proof_number', 'gender', 'family_number', 'alt_number', ]);
 
+            if (! array_key_exists($input['language'] ?? '', config('constants.langs'))) {
+                unset($input['language']);
+            }
             if (! empty($request->input('dob'))) {
                 $input['dob'] = $this->moduleUtil->uf_date($request->input('dob'));
             }

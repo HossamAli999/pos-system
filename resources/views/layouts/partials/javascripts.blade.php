@@ -73,10 +73,6 @@
         start: moment('{{ Session::get("financial_year.start") }}'),
         end: moment('{{ Session::get("financial_year.end") }}'),
     }
-    @if(file_exists(public_path('AdminLTE/plugins/select2/lang/' . session()->get('user.language', config('app.locale')) . '.js')))
-    //Default setting for select2
-    $.fn.select2.defaults.set("language", "{{session()->get('user.language', config('app.locale'))}}");
-    @endif
 
     var datepicker_date_format = "{{$datepicker_date_format}}";
     var moment_date_format = "{{$moment_date_format}}";
@@ -107,16 +103,6 @@
 <script src="{{ asset('js/help-tour.js?v=' . $asset_v) }}"></script>
 <script src="{{ asset('js/documents_and_note.js?v=' . $asset_v) }}"></script>
 
-<!-- TODO -->
-@if(file_exists(public_path('AdminLTE/plugins/select2/lang/' . session()->get('user.language', config('app.locale')) . '.js')))
-    <script src="{{ asset('AdminLTE/plugins/select2/lang/' . session()->get('user.language', config('app.locale') ) . '.js?v=' . $asset_v) }}"></script>
-@endif
-@php
-    $validation_lang_file = 'messages_' . session()->get('user.language', config('app.locale') ) . '.js';
-@endphp
-@if(file_exists(public_path() . '/js/jquery-validation-1.16.0/src/localization/' . $validation_lang_file))
-    <script src="{{ asset('js/jquery-validation-1.16.0/src/localization/' . $validation_lang_file . '?v=' . $asset_v) }}"></script>
-@endif
 
 @if(!empty($__system_settings['additional_js']))
     {!! $__system_settings['additional_js'] !!}

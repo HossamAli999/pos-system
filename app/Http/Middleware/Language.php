@@ -17,8 +17,9 @@ class Language
     public function handle($request, Closure $next)
     {
         $locale = config('app.locale');
-        if ($request->session()->has('user.language')) {
-            $locale = $request->session()->get('user.language');
+        $language = $request->session()->get('user.language');
+        if (! empty($language) && array_key_exists($language, config('constants.langs'))) {
+            $locale = $language;
         }
         App::setLocale($locale);
 

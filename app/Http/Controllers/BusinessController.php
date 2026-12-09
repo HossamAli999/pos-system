@@ -165,7 +165,7 @@ class BusinessController extends Controller
             //Create owner.
             $owner_details = $request->only(['surname', 'first_name', 'last_name', 'username', 'email', 'password', 'language']);
 
-            $owner_details['language'] = empty($owner_details['language']) ? config('app.locale') : $owner_details['language'];
+            $owner_details['language'] = array_key_exists($owner_details['language'] ?? '', config('constants.langs')) ? $owner_details['language'] : config('app.locale');
 
             $user = User::create_user($owner_details);
 

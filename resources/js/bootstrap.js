@@ -56,32 +56,76 @@ window.PerfectScrollbar = require('perfect-scrollbar').default;
 window.screenfull = require('screenfull');
 
 import jkanban from 'jkanban/dist/jkanban.min.js';
-import tinymce from 'tinymce/tinymce';
-import 'tinymce/themes/silver';
-import 'tinymce/plugins/paste';
-import 'tinymce/plugins/link';
-import 'tinymce/plugins/advlist';
-import 'tinymce/plugins/autolink';
-import 'tinymce/plugins/image';
-import 'tinymce/plugins/lists';
-import 'tinymce/plugins/charmap';
-import 'tinymce/plugins/print';
-import 'tinymce/plugins/preview';
-import 'tinymce/plugins/hr';
-import 'tinymce/plugins/anchor';
-import 'tinymce/plugins/pagebreak';
-import 'tinymce/plugins/searchreplace';
-import 'tinymce/plugins/wordcount';
-import 'tinymce/plugins/visualblocks';
-import 'tinymce/plugins/visualchars';
-import 'tinymce/plugins/code';
-import 'tinymce/plugins/fullscreen';
-import 'tinymce/plugins/insertdatetime';
-import 'tinymce/plugins/media';
-import 'tinymce/plugins/nonbreaking';
-import 'tinymce/plugins/table';
-import 'tinymce/plugins/template';
-import 'tinymce/plugins/help';
+// TinyMCE (~1.2MB, a third of all the JS) is public/js/tinymce.js, loaded the
+// first time an editor opens (product description, invoice header/footer,
+// notification and note bodies). Until then window.tinymce is this stand-in:
+// init() queues the editor and loads the real one, which replaces the
+// stand-in and picks up the queued editors and defaults.
+(function () {
+    // this file runs inside public/js/vendor.js: tinymce.js sits next to it
+    var script = (document.currentScript && document.currentScript.src) || '';
+    var dir = script.indexOf('/js/') !== -1
+        ? script.replace(/\/[^\/]*$/, '')
+        : (window.base_path || '') + '/js';
+    var src = dir + '/tinymce.js' + (script.match(/\?.*$/) || [''])[0];
+    var queued = [];
+    var defaults = {};
+    var loading = false;
+
+    function load() {
+        if (loading) {
+            return;
+        }
+        loading = true;
+        var tag = document.createElement('script');
+        tag.src = src;
+        tag.onload = function () {
+            var real = window.tinymce;
+            if (!real || real === stub) {
+                return;
+            }
+            real.overrideDefaults(defaults);
+            queued.forEach(function (settings) {
+                real.init(settings);
+            });
+            queued = [];
+        };
+        tag.onerror = function () {
+            loading = false; // the next editor tries again
+            window.tinymce = window.tinyMCE = stub;
+        };
+        document.head.appendChild(tag);
+    }
+
+    var stub = {
+        // TinyMCE reads these from an existing window.tinymce when it loads:
+        // where its skins/ and icons/ are, and to use their .min files
+        base: dir,
+        suffix: '.min',
+        activeEditor: null,
+        editors: [],
+        // TinyMCE replaces, not merges, its defaults on each call; merge here
+        // so the dark-theme skin doesn't drop the plugin/toolbar defaults.
+        overrideDefaults: function (settings) {
+            Object.assign(defaults, settings);
+        },
+        init: function (settings) {
+            queued.push(settings);
+            load();
+            return Promise.resolve([]);
+        },
+        remove: function (selector) {
+            queued = queued.filter(function (settings) {
+                return settings.selector !== selector;
+            });
+        },
+        triggerSave: function () {},
+        get: function () {
+            return null;
+        },
+    };
+    window.tinymce = window.tinyMCE = stub;
+})();
 
 window.PatternLock = require('patternlock/dist/patternlock.min.js');
 

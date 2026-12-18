@@ -81,6 +81,36 @@ mix.js('resources/js/app.js', 'public/js/init.js')
         'resources/plugins/fullcalendar/fullcalendar.min.js',
         'resources/plugins/fullcalendar/locale/ar.js'
     ], 'public/js/fullcalendar.js')
+    // TinyMCE loads on demand (see resources/js/bootstrap.js); the name must
+    // match TinyMCE's own /tinymce(.min)?.js/ so it finds skins/ and icons/ here
+    .combine([
+        'node_modules/tinymce/tinymce.min.js',
+        'node_modules/tinymce/themes/silver/theme.min.js',
+        'node_modules/tinymce/plugins/paste/plugin.min.js',
+        'node_modules/tinymce/plugins/link/plugin.min.js',
+        'node_modules/tinymce/plugins/advlist/plugin.min.js',
+        'node_modules/tinymce/plugins/autolink/plugin.min.js',
+        'node_modules/tinymce/plugins/image/plugin.min.js',
+        'node_modules/tinymce/plugins/lists/plugin.min.js',
+        'node_modules/tinymce/plugins/charmap/plugin.min.js',
+        'node_modules/tinymce/plugins/print/plugin.min.js',
+        'node_modules/tinymce/plugins/preview/plugin.min.js',
+        'node_modules/tinymce/plugins/hr/plugin.min.js',
+        'node_modules/tinymce/plugins/anchor/plugin.min.js',
+        'node_modules/tinymce/plugins/pagebreak/plugin.min.js',
+        'node_modules/tinymce/plugins/searchreplace/plugin.min.js',
+        'node_modules/tinymce/plugins/wordcount/plugin.min.js',
+        'node_modules/tinymce/plugins/visualblocks/plugin.min.js',
+        'node_modules/tinymce/plugins/visualchars/plugin.min.js',
+        'node_modules/tinymce/plugins/code/plugin.min.js',
+        'node_modules/tinymce/plugins/fullscreen/plugin.min.js',
+        'node_modules/tinymce/plugins/insertdatetime/plugin.min.js',
+        'node_modules/tinymce/plugins/media/plugin.min.js',
+        'node_modules/tinymce/plugins/nonbreaking/plugin.min.js',
+        'node_modules/tinymce/plugins/table/plugin.min.js',
+        'node_modules/tinymce/plugins/template/plugin.min.js',
+        'node_modules/tinymce/plugins/help/plugin.min.js',
+    ], 'public/js/tinymce.js')
     .combine([
         'resources/plugins/AdminLTE/css/AdminLTE.rtl.min.css',
         'resources/plugins/bootstrap/css/bootstrap.rtl.min.css'

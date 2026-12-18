@@ -1623,7 +1623,7 @@ class ProductUtil extends Util
      * @param  string  $search_type (like or exact)
      * @return object
      */
-    public function filterProduct($business_id, $search_term, $location_id = null, $not_for_selling = null, $price_group_id = null, $product_types = [], $search_fields = [], $check_qty = false, $search_type = 'like')
+    public function filterProduct($business_id, $search_term, $location_id = null, $not_for_selling = null, $price_group_id = null, $product_types = [], $search_fields = [], $check_qty = false, $search_type = 'like', $limit = null)
     {
         $query = Product::join('variations', 'products.id', '=', 'variations.product_id')
                 ->active()
@@ -1761,6 +1761,15 @@ class ProductUtil extends Util
         }
 
         $query->groupBy('variations.id');
+
+        // an exact name or SKU match first, so a limited list still holds it
+        if (! empty($search_term) && $search_type == 'like') {
+            $query->orderByRaw('(products.name = ? OR variations.sub_sku = ? OR products.sku = ?) DESC', [$search_term, $search_term, $search_term]);
+        }
+
+        if (! empty($limit)) {
+            $query->limit($limit);
+        }
 
         return $query->orderBy('VLD.qty_available', 'desc')
                         ->get();

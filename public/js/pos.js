@@ -152,7 +152,9 @@ $(document).ready(function() {
         //Add Product
         $('#search_product')
             .autocomplete({
-                delay: 1000,
+                // long enough not to search between keystrokes, short enough
+                // that a scanned barcode is looked up without a pause
+                delay: 400,
                 source: function(request, response) {
                     var price_group = '';
                     var search_fields = [];

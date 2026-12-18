@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Passport\ClientRepository;
+use Laravel\Passport\Passport;
+use Spatie\Permission\Models\Role;
 use Tests\Feature\Concerns\UsesDemoBusiness;
 use Tests\TestCase;
 
@@ -63,5 +65,70 @@ class ApiAuthTest extends TestCase
         $response->assertOk()->assertJsonStructure(['access_token']);
         $this->app['auth']->forgetGuards();
         $this->withToken($response->json('access_token'))->getJson('/api/user')->assertOk()->assertJson(['username' => 'admin']);
+    }
+
+    private function apiUserWithoutPermissions(): \App\User
+    {
+        $role = Role::create(['name' => 'ApiNoPerm#'.$this->business_id, 'guard_name' => 'web', 'business_id' => $this->business_id, 'is_default' => 0]);
+        $user = \App\User::create(['surname' => '', 'first_name' => 'Api', 'last_name' => 'NoPerm', 'username' => 'api_noperm',
+            'email' => 'api_noperm@example.invalid', 'password' => bcrypt('secret-123'), 'business_id' => $this->business_id,
+            'language' => 'en', 'allow_login' => 1, 'status' => 'active', 'user_type' => 'user', ]);
+        $user->assignRole($role->name);
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+        return $user;
+    }
+
+    public function test_every_endpoint_refuses_a_user_without_permissions()
+    {
+        Passport::actingAs($this->apiUserWithoutPermissions());
+
+        foreach (['/api/v1/products', '/api/v1/products/1', '/api/v1/contacts', '/api/v1/contacts/1', '/api/v1/sells', '/api/v1/sells/1'] as $url) {
+            $this->getJson($url)->assertForbidden();
+        }
+        $this->postJson('/api/v1/contacts', ['type' => 'customer', 'name' => 'X', 'mobile' => '1'])->assertForbidden();
+        $this->getJson('/api/user')->assertOk();
+    }
+
+    public function test_records_of_another_business_are_not_found()
+    {
+        Passport::actingAs($this->user);
+
+        $other = fn ($table, $extra = []) => DB::table($table)->where('business_id', '!=', $this->business_id)->where($extra)->value('id');
+        foreach (['products' => $other('products'), 'contacts' => $other('contacts'), 'sells' => $other('transactions', ['type' => 'sell'])] as $what => $id) {
+            if ($id) {
+                $this->getJson("/api/v1/{$what}/{$id}")->assertNotFound();
+            }
+        }
+
+        $ids = collect($this->getJson('/api/v1/contacts?per_page=100')->assertOk()->json('data'))->pluck('id');
+        $this->assertSame(0, DB::table('contacts')->whereIn('id', $ids)->where('business_id', '!=', $this->business_id)->count());
+    }
+
+    public function test_a_token_stops_working_once_the_user_is_deactivated()
+    {
+        $user = $this->apiUserWithoutPermissions();
+        Passport::actingAs($user);
+        $this->getJson('/api/user')->assertOk();
+
+        foreach ([['status' => 'inactive'], ['allow_login' => 0]] as $change) {
+            DB::table('users')->where('id', $user->id)->update($change);
+            Passport::actingAs($user->fresh());
+            $this->getJson('/api/user')->assertForbidden();
+            DB::table('users')->where('id', $user->id)->update(['status' => 'active', 'allow_login' => 1]);
+        }
+
+        DB::table('business')->where('id', $this->business_id)->update(['is_active' => 0]);
+        Passport::actingAs($user->fresh());
+        $this->getJson('/api/user')->assertForbidden();
+    }
+
+    public function test_the_password_grant_refuses_a_user_who_cannot_log_in()
+    {
+        $user = $this->apiUserWithoutPermissions();
+        DB::table('users')->where('id', $user->id)->update(['allow_login' => 0]);
+
+        $this->assertNull((new \App\User)->findForPassport('api_noperm'));
+        $this->assertNotNull((new \App\User)->findForPassport('admin'));
     }
 }

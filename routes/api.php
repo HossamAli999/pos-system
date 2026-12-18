@@ -13,14 +13,14 @@ use Illuminate\Http\Request;
 |
 */
 
-Route::middleware('auth:api')->get('/user', function (Request $request) {
+Route::middleware(['auth:api', 'ApiUserActive'])->get('/user', function (Request $request) {
     return $request->user();
 });
 
 // Authenticate with a personal access token (Bearer) created under Settings → API tokens.
 // The token acts as its user: same business, permissions and permitted locations.
 Route::prefix('v1')
-    ->middleware(['auth:api', 'CheckUserLogin'])
+    ->middleware(['auth:api', 'ApiUserActive'])
     ->group(function () {
         Route::get('products', [\App\Http\Controllers\Api\V1\ProductController::class, 'index']);
         Route::get('products/{id}', [\App\Http\Controllers\Api\V1\ProductController::class, 'show']);

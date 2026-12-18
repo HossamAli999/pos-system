@@ -308,7 +308,20 @@ class User extends Authenticatable
      */
     public function findForPassport($username)
     {
-        return $this->where('username', $username)->first();
+        $user = $this->where('username', $username)->first();
+
+        // the password grant gives a token only to someone who could log in on the web
+        return ! empty($user) && $user->canUseApi() ? $user : null;
+    }
+
+    /**
+     * The conditions LoginController::authenticated() puts on a web login:
+     * a staff user allowed to log in, active, in an active business.
+     */
+    public function canUseApi()
+    {
+        return $this->user_type == 'user' && $this->allow_login == 1 && $this->status == 'active'
+            && ! empty($this->business) && $this->business->is_active;
     }
 
     /**

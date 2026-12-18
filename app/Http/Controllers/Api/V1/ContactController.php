@@ -47,8 +47,13 @@ class ContactController extends ApiController
 
     public function show($id)
     {
+        $types = $this->viewableTypes();
+        if (empty($types)) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $contact = Contact::where('business_id', $this->businessId())
-            ->whereIn('type', $this->viewableTypes())
+            ->whereIn('type', $types)
             ->findOrFail($id);
 
         return response()->json(['data' => $this->formatContact($contact)]);

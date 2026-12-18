@@ -1653,4 +1653,11 @@ return [
     'sales_by_month' => 'Sales by month',
     'error_payment_amount' => 'Enter a payment amount greater than zero.',
     'error_reverse_exceeds_advance' => "The amount paid back is more than the contact's advance balance.",
+    'error_return_line_not_found' => "This line is not part of the document being returned.",
+    'error_return_qty_negative' => "Enter a return quantity greater than zero.",
+    'error_return_qty_more_than_sold' => "The return quantity is more than was sold.",
+    'error_return_qty_more_than_bought' => "The return quantity is more than was bought.",
+    'error_return_qty_more_than_stock' => "The return quantity is more than the stock at this location.",
+    'error_return_no_lines' => "Add at least one product to return.",
+    'error_return_price' => "The unit price cannot be negative.",
 ];

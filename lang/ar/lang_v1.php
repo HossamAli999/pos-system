@@ -1637,4 +1637,11 @@ return [
     'sales_by_month' => 'المبيعات بالشهر',
     'error_payment_amount' => 'أدخل مبلغ دفعة أكبر من صفر.',
     'error_reverse_exceeds_advance' => "المبلغ المردود أكبر من رصيد الدفعات المقدمة لجهة الاتصال.",
+    'error_return_line_not_found' => "هذا البند ليس جزءًا من المستند المراد إرجاعه.",
+    'error_return_qty_negative' => "أدخل كمية مرتجعة أكبر من صفر.",
+    'error_return_qty_more_than_sold' => "الكمية المرتجعة أكبر من الكمية المباعة.",
+    'error_return_qty_more_than_bought' => "الكمية المرتجعة أكبر من الكمية المشتراة.",
+    'error_return_qty_more_than_stock' => "الكمية المرتجعة أكبر من المخزون المتوفر في هذا الفرع.",
+    'error_return_no_lines' => "أضف منتجًا واحدًا على الأقل للإرجاع.",
+    'error_return_price' => "لا يمكن أن يكون سعر الوحدة سالبًا.",
 ];

@@ -5810,12 +5810,29 @@ class TransactionUtil extends Util
 
         $input['tax_id'] = $input['tax_id'] ?? null;
 
-        $invoice_total = $productUtil->calculateInvoiceTotal($input['products'], $input['tax_id'], $discount, $uf_number);
-
         //Get parent sale
         $sell = Transaction::where('business_id', $business_id)
+                        ->where('type', 'sell')
+                        ->where('status', 'final')
                         ->with(['sell_lines', 'sell_lines.sub_unit'])
-                        ->findOrFail($input['transaction_id']);
+                        ->find($input['transaction_id'] ?? null);
+        if (empty($sell)) {
+            throw new \InvalidArgumentException(__('lang_v1.error_return_line_not_found'));
+        }
+
+        // Quantities are checked against the sale and prices come from it,
+        // whatever the form sent.
+        $return_lines = (new ReturnUtil())->sellReturnLines($sell, $input['products'] ?? [], $uf_number);
+        $priced_products = [];
+        foreach ($return_lines as $sell_line_id => $return_line) {
+            $priced_products[] = ['quantity' => $return_line['quantity'], 'unit_price_inc_tax' => $return_line['unit_price_inc_tax']];
+        }
+        // the tax rate must be the sale's own (or one of this business)
+        if (! empty($input['tax_id']) && $input['tax_id'] != $sell->tax_id) {
+            $this->assertBelongsToBusiness($business_id, ['tax_rates' => $input['tax_id']]);
+        }
+        $discount['discount_amount'] = $uf_number ? $this->num_uf($discount['discount_amount']) : $discount['discount_amount'];
+        $invoice_total = $productUtil->calculateInvoiceTotal($priced_products, $input['tax_id'], $discount, false);
 
         //Check if any sell return exists for the sale
         $sell_return = Transaction::where('business_id', $business_id)
@@ -5826,7 +5843,7 @@ class TransactionUtil extends Util
         $sell_return_data = [
             'invoice_no' => $input['invoice_no'] ?? null,
             'discount_type' => $discount['discount_type'],
-            'discount_amount' => $uf_number ? $this->num_uf($discount['discount_amount']) : $discount['discount_amount'],
+            'discount_amount' => $discount['discount_amount'],
             'tax_id' => $input['tax_id'],
             'tax_amount' => $invoice_total['tax'],
             'total_before_tax' => $invoice_total['total_before_tax'],
@@ -5882,19 +5899,9 @@ class TransactionUtil extends Util
         $this->updatePaymentStatus($sell_return->id, $sell_return->final_total);
 
         //Update quantity returned in sell line
-        $returns = [];
-        $product_lines = $input['products'];
-        foreach ($product_lines as $product_line) {
-            $returns[$product_line['sell_line_id']] = $uf_number ? $this->num_uf($product_line['quantity']) : $product_line['quantity'];
-        }
         foreach ($sell->sell_lines as $sell_line) {
-            if (array_key_exists($sell_line->id, $returns)) {
-                $multiplier = 1;
-                if (! empty($sell_line->sub_unit)) {
-                    $multiplier = $sell_line->sub_unit->base_unit_multiplier;
-                }
-
-                $quantity = $returns[$sell_line->id] * $multiplier;
+            if (array_key_exists($sell_line->id, $return_lines)) {
+                $quantity = $return_lines[$sell_line->id]['base_quantity'];
 
                 $quantity_before = $sell_line->quantity_returned;
 

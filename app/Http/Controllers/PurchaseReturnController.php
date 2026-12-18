@@ -241,8 +241,9 @@ class PurchaseReturnController extends Controller
                         ->with(['purchase_lines', 'purchase_lines.sub_unit'])
                         ->findOrFail($request->input('transaction_id'));
 
-            $return_quantities = $request->input('returns');
+            $return_quantities = (array) $request->input('returns');
             $return_total = 0;
+            $returnUtil = new \App\Utils\ReturnUtil();
 
             DB::beginTransaction();
 
@@ -256,6 +257,8 @@ class PurchaseReturnController extends Controller
                     $multiplier = $purchase_line->sub_unit->base_unit_multiplier;
                     $return_quantity = $return_quantity * $multiplier;
                 }
+                // no more than was bought and than is still in stock
+                $returnUtil->checkPurchaseLineReturn($purchase_line, (float) $return_quantity, $purchase->location_id);
 
                 $purchase_line->quantity_returned = $return_quantity;
                 $purchase_line->save();
@@ -272,12 +275,14 @@ class PurchaseReturnController extends Controller
                     );
                 }
             }
-            $return_total_inc_tax = $return_total + $request->input('tax_amount');
+            // the purchase's own tax rate, not an amount from the form
+            $return_tax = $returnUtil->taxOn($business_id, $purchase->tax_id, $return_total);
+            $return_total_inc_tax = $return_total + $return_tax;
 
             $return_transaction_data = [
                 'total_before_tax' => $return_total,
                 'final_total' => $return_total_inc_tax,
-                'tax_amount' => $request->input('tax_amount'),
+                'tax_amount' => $return_tax,
                 'tax_id' => $purchase->tax_id,
             ];
 
@@ -323,6 +328,11 @@ class PurchaseReturnController extends Controller
             ];
 
             DB::commit();
+        } catch (\InvalidArgumentException|\App\Exceptions\CrossBusinessReferenceException $e) {
+            DB::rollBack();
+            $output = ['success' => 0, 'msg' => $e->getMessage()];
+
+            return redirect()->back()->withInput()->with('status', $output);
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

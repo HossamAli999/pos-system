@@ -84,7 +84,15 @@ class CombinedPurchaseReturnController extends Controller
             $input_data['business_id'] = $business_id;
             $input_data['created_by'] = $user_id;
             $input_data['transaction_date'] = $this->productUtil->uf_date($input_data['transaction_date'], true);
-            $input_data['total_before_tax'] = $input_data['final_total'] - $input_data['tax_amount'];
+
+            // location, supplier, products, quantities and stock are checked;
+            // the totals come from the lines, not from the form
+            $returnUtil = new \App\Utils\ReturnUtil();
+            $returnUtil->assertBelongsToBusiness($business_id, ['contacts' => $input_data['contact_id'] ?? null]);
+            $checked = $returnUtil->combinedReturnLines($business_id, $input_data['location_id'] ?? null, (array) $request->input('products'));
+            $input_data['total_before_tax'] = $checked['total_before_tax'];
+            $input_data['tax_amount'] = $returnUtil->taxOn($business_id, $input_data['tax_id'] ?? null, $checked['total_before_tax']);
+            $input_data['final_total'] = $input_data['total_before_tax'] + $input_data['tax_amount'];
 
             //Update reference count
             $ref_count = $this->productUtil->setAndGetReferenceCount('purchase_return');
@@ -96,13 +104,13 @@ class CombinedPurchaseReturnController extends Controller
             //upload document
             $input_data['document'] = $this->productUtil->uploadFile($request, 'document', 'documents');
 
-            $products = $request->input('products');
+            $products = $checked['lines'];
 
             if (! empty($products)) {
                 $product_data = [];
 
                 foreach ($products as $product) {
-                    $unit_price = $this->productUtil->num_uf($product['unit_price']);
+                    $unit_price = $product['unit_price'];
                     $return_line = [
                         'product_id' => $product['product_id'],
                         'variation_id' => $product['variation_id'],
@@ -110,7 +118,7 @@ class CombinedPurchaseReturnController extends Controller
                         'purchase_price' => $unit_price,
                         'pp_without_discount' => $unit_price,
                         'purchase_price_inc_tax' => $unit_price,
-                        'quantity_returned' => $this->productUtil->num_uf($product['quantity']),
+                        'quantity_returned' => $product['quantity'],
                         'lot_number' => ! empty($product['lot_number']) ? $product['lot_number'] : null,
                         'exp_date' => ! empty($product['exp_date']) ? $this->productUtil->uf_date($product['exp_date']) : null,
                     ];
@@ -122,7 +130,7 @@ class CombinedPurchaseReturnController extends Controller
                         $product['product_id'],
                         $product['variation_id'],
                         $input_data['location_id'],
-                        $this->productUtil->num_uf($product['quantity'])
+                        $product['quantity']
                     );
                 }
 
@@ -140,6 +148,10 @@ class CombinedPurchaseReturnController extends Controller
             ];
 
             DB::commit();
+        } catch (\InvalidArgumentException|\App\Exceptions\CrossBusinessReferenceException $e) {
+            DB::rollBack();
+
+            return redirect()->back()->withInput()->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -254,7 +266,6 @@ class CombinedPurchaseReturnController extends Controller
             }
 
             $input_data['transaction_date'] = $this->productUtil->uf_date($input_data['transaction_date'], true);
-            $input_data['total_before_tax'] = $input_data['final_total'] - $input_data['tax_amount'];
 
             //upload document
             $doc_name = $this->productUtil->uploadFile($request, 'document', 'documents');
@@ -263,29 +274,46 @@ class CombinedPurchaseReturnController extends Controller
                 $input_data['document'] = $doc_name;
             }
 
-            $products = $request->input('products');
             $purchase_return_id = $request->input('purchase_return_id');
             $purchase_return = Transaction::where('business_id', $business_id)
                                 ->where('type', 'purchase_return')
-                                ->find($purchase_return_id);
+                                ->whereNull('return_parent_id')
+                                ->findOrFail($purchase_return_id);
+
+            // the rows may only keep this return's own lines; totals come from the rows
+            $returnUtil = new \App\Utils\ReturnUtil();
+            $returnUtil->assertBelongsToBusiness($business_id, ['contacts' => $input_data['contact_id'] ?? null]);
+            $checked = $returnUtil->combinedReturnLines($business_id, $purchase_return->location_id, (array) $request->input('products'), $purchase_return);
+            $input_data['total_before_tax'] = $checked['total_before_tax'];
+            $input_data['tax_amount'] = $returnUtil->taxOn($business_id, $input_data['tax_id'] ?? null, $checked['total_before_tax']);
+            $input_data['final_total'] = $input_data['total_before_tax'] + $input_data['tax_amount'];
+            $products = $checked['lines'];
 
             if (! empty($products)) {
                 $product_data = [];
                 $updated_purchase_lines = [];
 
                 foreach ($products as $product) {
-                    $unit_price = $this->productUtil->num_uf($product['unit_price']);
-                    if (! empty($product['purchase_line_id'])) {
-                        $return_line = PurchaseLine::find($product['purchase_line_id']);
+                    $unit_price = $product['unit_price'];
+                    if (! empty($product['existing'])) {
+                        $return_line = $product['existing'];
                         $updated_purchase_lines[] = $return_line->id;
 
-                        $this->productUtil->decreaseProductQuantity(
-                            $product['product_id'],
-                            $product['variation_id'],
-                            $purchase_return->location_id,
-                            $this->productUtil->num_uf($product['quantity']),
-                            $return_line->quantity_returned
-                        );
+                        if ($return_line->variation_id != $product['variation_id']) {
+                            // the row now holds another product: give the old one back in full
+                            $this->productUtil->updateProductQuantity($purchase_return->location_id, $return_line->product_id, $return_line->variation_id, $return_line->quantity_returned, 0, null, false);
+                            $this->productUtil->decreaseProductQuantity($product['product_id'], $product['variation_id'], $purchase_return->location_id, $product['quantity']);
+                            $return_line->product_id = $product['product_id'];
+                            $return_line->variation_id = $product['variation_id'];
+                        } else {
+                            $this->productUtil->decreaseProductQuantity(
+                                $product['product_id'],
+                                $product['variation_id'],
+                                $purchase_return->location_id,
+                                $product['quantity'],
+                                $return_line->quantity_returned
+                            );
+                        }
                     } else {
                         $return_line = new PurchaseLine([
                             'product_id' => $product['product_id'],
@@ -298,13 +326,13 @@ class CombinedPurchaseReturnController extends Controller
                             $product['product_id'],
                             $product['variation_id'],
                             $purchase_return->location_id,
-                            $this->productUtil->num_uf($product['quantity'])
+                            $product['quantity']
                         );
                     }
                     $return_line->purchase_price = $unit_price;
                     $return_line->pp_without_discount = $unit_price;
                     $return_line->purchase_price_inc_tax = $unit_price;
-                    $return_line->quantity_returned = $this->productUtil->num_uf($product['quantity']);
+                    $return_line->quantity_returned = $product['quantity'];
                     $return_line->lot_number = ! empty($product['lot_number']) ? $product['lot_number'] : null;
                     $return_line->exp_date = ! empty($product['exp_date']) ? $this->productUtil->uf_date($product['exp_date']) : null;
                     $product_data[] = $return_line;
@@ -338,6 +366,10 @@ class CombinedPurchaseReturnController extends Controller
             ];
 
             DB::commit();
+        } catch (\InvalidArgumentException|\App\Exceptions\CrossBusinessReferenceException $e) {
+            DB::rollBack();
+
+            return redirect()->back()->withInput()->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
         } catch (\Exception $e) {
             DB::rollBack();
 

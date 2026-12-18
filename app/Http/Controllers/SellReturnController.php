@@ -212,8 +212,9 @@ class SellReturnController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         $sell = Transaction::where('business_id', $business_id)
+                            ->where('type', 'sell')
                             ->with(['sell_lines', 'location', 'return_parent', 'contact', 'tax', 'sell_lines.sub_unit', 'sell_lines.product', 'sell_lines.product.unit'])
-                            ->find($id);
+                            ->findOrFail($id);
 
         foreach ($sell->sell_lines as $key => $value) {
             if (! empty($value->sub_unit_id)) {
@@ -240,6 +241,7 @@ class SellReturnController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $output = ['success' => 0, 'msg' => __('lang_v1.error_return_no_lines')];
         try {
             $input = $request->except('_token');
 
@@ -264,7 +266,7 @@ class SellReturnController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
+            if ($e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \InvalidArgumentException || $e instanceof \App\Exceptions\CrossBusinessReferenceException) {
                 $msg = $e->getMessage();
             } else {
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -379,15 +381,15 @@ class SellReturnController extends Controller
                     ->with(['sell_lines', 'payment_lines']);
 
                 if (! auth()->user()->can('access_sell_return') && auth()->user()->can('access_own_sell_return')) {
-                    $sells->where('created_by', request()->session()->get('user.id'));
+                    $query->where('created_by', request()->session()->get('user.id'));
                 }
                 $sell_return = $query->first();
 
-                $sell_lines = TransactionSellLine::where('transaction_id',
+                if (! empty($sell_return)) {
+                    $sell_lines = TransactionSellLine::where('transaction_id',
                                             $sell_return->return_parent_id)
                                     ->get();
 
-                if (! empty($sell_return)) {
                     $transaction_payments = $sell_return->payment_lines;
 
                     foreach ($sell_lines as $sell_line) {
@@ -419,7 +421,7 @@ class SellReturnController extends Controller
             } catch (\Exception $e) {
                 DB::rollBack();
 
-                if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
+                if ($e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \InvalidArgumentException || $e instanceof \App\Exceptions\CrossBusinessReferenceException) {
                     $msg = $e->getMessage();
                 } else {
                     \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

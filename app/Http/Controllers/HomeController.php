@@ -18,7 +18,6 @@ use App\VariationLocationDetails;
 use Datatables;
 use DB;
 use Illuminate\Http\Request;
-use Illuminate\Notifications\DatabaseNotification;
 
 class HomeController extends Controller
 {
@@ -615,9 +614,7 @@ class HomeController extends Controller
 
     public function showNotification($id)
     {
-        $notification = DatabaseNotification::find($id);
-
-        $data = $notification->data;
+        $notification = auth()->user()->notifications()->findOrFail($id);
 
         $notification->markAsRead();
 
@@ -635,6 +632,13 @@ class HomeController extends Controller
                 $model_id = $request->input('model_id');
                 $model = $request->input('model_type');
                 $model_media_type = $request->input('model_media_type');
+
+                // only the shipping documents of a sale are uploaded this way
+                $is_admin = (new \App\Utils\BusinessUtil)->is_admin(auth()->user());
+                if ($model !== \App\Transaction::class
+                    || (! $is_admin && ! auth()->user()->hasAnyPermission(['access_shipping', 'access_own_shipping', 'access_commission_agent_shipping']))) {
+                    abort(403, 'Unauthorized action.');
+                }
 
                 DB::beginTransaction();
 

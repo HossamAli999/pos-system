@@ -34,6 +34,10 @@ class ModifierSetsController extends Controller
      */
     public function index()
     {
+        if (! (auth()->user()->can('product.view') || auth()->user()->can('product.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
 
@@ -158,16 +162,6 @@ class ModifierSetsController extends Controller
         }
 
         return $output;
-    }
-
-    /**
-     * Show the specified resource.
-     *
-     * @return Response
-     */
-    public function show()
-    {
-        return view('restaurant.modifier_sets.show');
     }
 
     /**

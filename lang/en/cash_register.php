@@ -37,4 +37,6 @@ return [
     'total_refund' => 'Total Refund',
     'refunds' => 'Refunds',
 
+    'no_open_register' => 'No open cash register was found.',
+
 ];

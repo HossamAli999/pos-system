@@ -16,6 +16,10 @@
  * Output: OPEN (GET answered 200 with a page), DONE (a write answered success),
  * or nothing for routes that refused (403, redirect to login/home, 404 on lookup).
  * Routes listed in $public are expected to be open to every logged-in user.
+ *
+ * --role="Cashier#1" probes as a user holding that existing role of business 1
+ * instead; its output then lists everything the role reaches, to compare with
+ * the permissions the role grants.
  */
 require getcwd().'/vendor/autoload.php';
 $app = require getcwd().'/bootstrap/app.php';
@@ -23,11 +27,17 @@ $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 use Illuminate\Support\Facades\DB;
 
-$filter = $argv[1] ?? '';
-$verbose = in_array('-v', $argv);
+$args = array_slice($argv, 1);
+$verbose = in_array('-v', $args);
+$as_role = null;
+foreach ($args as $a) {
+    if (str_starts_with($a, '--role=')) $as_role = substr($a, 7);
+}
+$filter = current(array_filter($args, fn ($a) => $a !== '-v' && ! str_starts_with($a, '--'))) ?: '';
 
 DB::beginTransaction();
-$role = Spatie\Permission\Models\Role::create(['name' => 'NoPerm#1', 'guard_name' => 'web', 'business_id' => 1, 'is_default' => 0]);
+$role = $as_role ? Spatie\Permission\Models\Role::where('name', $as_role)->firstOrFail()
+    : Spatie\Permission\Models\Role::create(['name' => 'NoPerm#1', 'guard_name' => 'web', 'business_id' => 1, 'is_default' => 0]);
 $user = App\User::create(['surname' => '', 'first_name' => 'No', 'last_name' => 'Perm', 'username' => 'noperm_probe', 'email' => 'noperm_probe@example.invalid',
     'password' => bcrypt('x'), 'business_id' => 1, 'language' => 'en', 'allow_login' => 1, 'status' => 'active', 'user_type' => 'user']);
 $user->assignRole($role->name);
@@ -64,6 +74,17 @@ function firstId($uri, $tables) {
 $body = ['name' => 'PROBE', 'title' => 'PROBE', 'first_name' => 'PROBE', 'amount' => 1, 'status' => 'final', 'type' => 'customer', 'date' => '2026-02-02',
     'transaction_date' => '01/02/2026 10:00', 'location_id' => 1, 'contact_id' => 1, 'products' => [], 'heading' => 'PROBE', 'description' => 'PROBE'];
 
+// the session a real login leaves (App\Http\Middleware\SetSessionData)
+$business = App\Business::findOrFail(1);
+$session_data = [
+    'user' => ['id' => $user->id, 'surname' => '', 'first_name' => $user->first_name, 'last_name' => $user->last_name,
+        'email' => $user->email, 'business_id' => 1, 'language' => 'en', ],
+    'business' => $business,
+    'currency' => ['id' => $business->currency->id, 'code' => $business->currency->code, 'symbol' => $business->currency->symbol,
+        'thousand_separator' => $business->currency->thousand_separator, 'decimal_separator' => $business->currency->decimal_separator, ],
+    'financial_year' => (new App\Utils\BusinessUtil)->getCurrentFinancialYear(1),
+];
+
 $open = []; $done = []; $n = 0;
 foreach (app('router')->getRoutes() as $r) {
     $uri = $r->uri();
@@ -77,7 +98,7 @@ foreach (app('router')->getRoutes() as $r) {
         DB::beginTransaction();
         $req = Illuminate\Http\Request::create($url, $m, $m === 'GET' ? [] : $body, [], [], ['HTTP_USER_AGENT' => 'Mozilla/5.0', 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_ACCEPT' => 'text/html']);
         $req->setLaravelSession($session = app('session')->driver());
-        $session->put(['user.business_id' => 1, 'user.id' => $user->id, 'business.id' => 1, 'user.location_id' => 1]);
+        $session->put($session_data);
         $app->instance('request', $req);
         $app['auth']->guard()->setUser($user);
         $level = DB::transactionLevel();

@@ -2,7 +2,7 @@
 
  return [
      'cash_register' => 'وردية',
-     'manage_your_cash_register' => 'ادارة الودريات',
+     'manage_your_cash_register' => 'إدارة الورديات',
      'all_your_cash_register' => 'كل الورديات',
      'cash_in_hand' => 'النقدية فى الدرج',
      'open_cash_register' => 'بدء وردية جديدة',
@@ -26,4 +26,6 @@
      'close' => 'غلق',
      'total_refund' => 'المجموع المسدد',
      'refunds' => 'المبالغ المستردة',
- ];
+     'no_open_register' => 'لا توجد وردية مفتوحة.',
+
+];

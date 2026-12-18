@@ -580,7 +580,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     //Restaurant module
     Route::prefix('modules')->group(function () {
         Route::resource('tables', Restaurant\TableController::class);
-        Route::resource('modifiers', Restaurant\ModifierSetsController::class);
+        Route::resource('modifiers', Restaurant\ModifierSetsController::class)->except(['show']);
 
         //Map modifier to products
         Route::get('/product-modifiers/{id}/edit', [Restaurant\ProductModifierSetController::class, 'edit']);

@@ -18,13 +18,17 @@ class ProductModifierSetController extends Controller
      */
     public function edit($id)
     {
+        if (! (auth()->user()->can('product.update'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
             $modifer_set = Product::where('business_id', $business_id)
                         ->where('type', 'modifier')
                         ->where('id', $id)
                         ->with(['modifier_products'])
-                        ->first();
+                        ->firstOrFail();
 
             return view('restaurant.product_modifier_set.edit')
                 ->with(compact('modifer_set'));
@@ -38,12 +42,16 @@ class ProductModifierSetController extends Controller
      */
     public function product_row($product_id)
     {
+        if (! (auth()->user()->can('product.update'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
 
             $product = Product::where('business_id', $business_id)
                         ->where('id', $product_id)
-                        ->first();
+                        ->firstOrFail();
 
             return view('restaurant.product_modifier_set.product_row')
                 ->with(compact('product'));
@@ -58,6 +66,10 @@ class ProductModifierSetController extends Controller
      */
     public function update($modifier_set_id, Request $request)
     {
+        if (! (auth()->user()->can('product.update'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
             DB::beginTransaction();
 
@@ -68,11 +80,14 @@ class ProductModifierSetController extends Controller
             $modifer_set = Product::where('business_id', $business_id)
                     ->where('id', $modifier_set_id)
                     ->where('type', 'modifier')
-                    ->first();
+                    ->firstOrFail();
 
             $products = [];
             if (! empty($input['products'])) {
-                $products = $input['products'];
+                $products = Product::where('business_id', $business_id)
+                    ->whereIn('id', (array) $input['products'])
+                    ->pluck('id')
+                    ->toArray();
             }
             $modifer_set->modifier_products()->sync($products);
 
@@ -98,7 +113,10 @@ class ProductModifierSetController extends Controller
 
         $quantity = $request->input('quantity', 1);
 
-        $modifiers = Variation::whereIn('id', $selected)
+        $modifiers = Variation::whereIn('id', (array) $selected)
+                        ->whereHas('product', function ($q) use ($business_id) {
+                            $q->where('business_id', $business_id);
+                        })
                         ->get();
 
         if (count($modifiers) > 0) {

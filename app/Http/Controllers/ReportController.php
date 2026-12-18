@@ -3107,6 +3107,10 @@ class ReportController extends Controller
      */
     public function itemsReport()
     {
+        if (! (auth()->user()->can('purchase_n_sell_report.view'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->session()->get('user.business_id');
 
         if (request()->ajax()) {

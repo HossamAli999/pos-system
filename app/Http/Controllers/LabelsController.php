@@ -38,6 +38,10 @@ class LabelsController extends Controller
      */
     public function show(Request $request)
     {
+        if (! (auth()->user()->can('product.view') || auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = $request->session()->get('user.business_id');
         $purchase_id = $request->get('purchase_id', false);
         $product_id = $request->get('product_id', false);
@@ -77,6 +81,10 @@ class LabelsController extends Controller
      */
     public function addProductRow(Request $request)
     {
+        if (! (auth()->user()->can('product.view') || auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if ($request->ajax()) {
             $product_id = $request->input('product_id');
             $variation_id = $request->input('variation_id');
@@ -103,6 +111,10 @@ class LabelsController extends Controller
      */
     public function preview(Request $request)
     {
+        if (! (auth()->user()->can('product.view') || auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
             $products = $request->get('products');
             $print = $request->get('print');

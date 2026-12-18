@@ -727,9 +727,12 @@ class SellController extends Controller
      */
     public function show($id)
     {
-        // if (!auth()->user()->can('sell.view') && !auth()->user()->can('direct_sell.access') && !auth()->user()->can('view_own_sell_only')) {
-        //     abort(403, 'Unauthorized action.');
-        // }
+        // every page that links to an invoice: sale lists, orders, shipments, customer ledgers
+        if (! auth()->user()->hasAnyPermission(['sell.view', 'sell.create', 'direct_sell.access', 'direct_sell.view', 'view_own_sell_only',
+            'view_commission_agent_sell', 'so.view_all', 'so.view_own', 'access_shipping', 'access_own_shipping', 'access_commission_agent_shipping',
+            'customer.view', 'customer.view_own', ]) && ! $this->businessUtil->is_admin(auth()->user())) {
+            abort(403, 'Unauthorized action.');
+        }
 
         $business_id = request()->session()->get('user.business_id');
         $taxes = TaxRate::where('business_id', $business_id)

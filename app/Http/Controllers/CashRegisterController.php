@@ -46,6 +46,10 @@ class CashRegisterController extends Controller
      */
     public function create()
     {
+        if (! auth()->user()->can('sell.create')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         //like:repair
         $sub_type = request()->get('sub_type');
 
@@ -67,6 +71,10 @@ class CashRegisterController extends Controller
      */
     public function store(Request $request)
     {
+        if (! auth()->user()->can('sell.create')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         //like:repair
         $sub_type = request()->get('sub_type');
 
@@ -114,7 +122,7 @@ class CashRegisterController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        $register_details = $this->cashRegisterUtil->getRegisterDetails($id);
+        $register_details = $this->registerDetailsFor($id);
         $user_id = $register_details->user_id;
         $open_time = $register_details['open_time'];
         $close_time = ! empty($register_details['closed_at']) ? $register_details['closed_at'] : \Carbon::now()->toDateTimeString();
@@ -140,7 +148,7 @@ class CashRegisterController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        $register_details = $this->cashRegisterUtil->getRegisterDetails();
+        $register_details = $this->registerDetailsFor(null);
 
         $user_id = auth()->user()->id;
         $open_time = $register_details['open_time'];
@@ -169,7 +177,7 @@ class CashRegisterController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-        $register_details = $this->cashRegisterUtil->getRegisterDetails($id);
+        $register_details = $this->registerDetailsFor($id);
 
         $user_id = $register_details->user_id;
         $open_time = $register_details['open_time'];
@@ -199,6 +207,8 @@ class CashRegisterController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $this->authorizeRegisterOf($request->input('user_id'));
+
         try {
             //Disable in demo
             if (config('app.env') == 'demo') {
@@ -216,7 +226,8 @@ class CashRegisterController extends Controller
             $input['status'] = 'close';
             $input['denominations'] = ! empty(request()->input('denominations')) ? json_encode(request()->input('denominations')) : null;
 
-            CashRegister::where('user_id', $user_id)
+            CashRegister::where('business_id', $request->session()->get('user.business_id'))
+                                ->where('user_id', $user_id)
                                 ->where('status', 'open')
                                 ->update($input);
             $output = ['success' => 1,
@@ -235,5 +246,35 @@ class CashRegisterController extends Controller
         }
 
         return redirect()->back()->with('status', $output);
+    }
+
+    /**
+     * A register of this business: the user's own open one when $id is empty.
+     * Someone else's register is for managers who see the register report.
+     */
+    private function registerDetailsFor($id)
+    {
+        $register_details = $this->cashRegisterUtil->getRegisterDetails($id);
+
+        // the query aggregates, so a missing register comes back as a row of nulls
+        if (empty($register_details) || empty($register_details->user_id)) {
+            abort(404, __('cash_register.no_open_register'));
+        }
+
+        $this->authorizeRegisterOf($register_details->user_id);
+
+        return $register_details;
+    }
+
+    private function authorizeRegisterOf($user_id)
+    {
+        $business_id = request()->session()->get('user.business_id');
+        if (! \App\User::where('business_id', $business_id)->where('id', $user_id)->exists()) {
+            abort(404);
+        }
+
+        if ($user_id != auth()->user()->id && ! auth()->user()->can('register_report.view')) {
+            abort(403, 'Unauthorized action.');
+        }
     }
 }

@@ -26,11 +26,13 @@ class PermissionsTest extends TestCase
         $this->setUpDemoBusiness();
     }
 
-    private function actAsUserWithoutPermissions(): User
+    private function actAsUserWithoutPermissions(?string $role_name = null): User
     {
-        $role = Role::create(['name' => 'NoPermTest#'.$this->business_id, 'guard_name' => 'web', 'business_id' => $this->business_id, 'is_default' => 0]);
-        $user = User::create(['surname' => '', 'first_name' => 'No', 'last_name' => 'Perm', 'username' => 'noperm_test',
-            'email' => 'noperm_test@example.invalid', 'password' => bcrypt('x'), 'business_id' => $this->business_id,
+        $role = $role_name ? Role::where('name', $role_name)->firstOrFail()
+            : Role::create(['name' => 'NoPermTest#'.$this->business_id, 'guard_name' => 'web', 'business_id' => $this->business_id, 'is_default' => 0]);
+        $username = 'perm_test_'.($role_name ? 'role' : 'none');
+        $user = User::create(['surname' => '', 'first_name' => 'No', 'last_name' => 'Perm', 'username' => $username,
+            'email' => $username.'@example.invalid', 'password' => bcrypt('x'), 'business_id' => $this->business_id,
             'language' => 'en', 'allow_login' => 1, 'status' => 'active', 'user_type' => 'user', ]);
         $user->assignRole($role->name);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -104,5 +106,55 @@ class PermissionsTest extends TestCase
         $response = $this->get("/contacts/stock-report/{$other_supplier}", $this->ajax);
         $response->assertOk();
         $this->assertSame(0, $response->json('recordsTotal') ?? 0);
+    }
+
+    public function test_a_cashier_sees_and_closes_only_their_own_register()
+    {
+        $admin_register = DB::table('cash_registers')->insertGetId([
+            'business_id' => $this->business_id, 'location_id' => $this->location_id, 'user_id' => $this->user->id,
+            'status' => 'open', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $cashier = $this->actAsUserWithoutPermissions('Cashier#'.$this->business_id);
+
+        $this->get("/cash-register/{$admin_register}", $this->ajax)->assertForbidden();
+        $this->get("/cash-register/close-register/{$admin_register}", $this->ajax)->assertForbidden();
+        $this->post('/cash-register/close-register', ['user_id' => $this->user->id, 'closing_amount' => 0])->assertForbidden();
+        $this->assertSame('open', DB::table('cash_registers')->where('id', $admin_register)->value('status'));
+
+        // with no register of their own the details modal says so instead of failing
+        $this->get('/cash-register/register-details', $this->ajax)->assertNotFound();
+
+        // the cashier still cannot open the items report (purchase prices and profit)
+        $this->get('/reports/items-report', $this->ajax)->assertForbidden();
+
+        // ...but opens, reads and closes their own
+        $this->post('/cash-register', ['location_id' => $this->location_id, 'amount' => 0])->assertRedirect();
+        $this->get('/cash-register/register-details', $this->ajax)->assertOk();
+        $this->post('/cash-register/close-register', ['user_id' => $cashier->id, 'closing_amount' => 0])
+            ->assertSessionHas('status.success', 1);
+        $this->assertSame('close', DB::table('cash_registers')->where('user_id', $cashier->id)->value('status'));
+    }
+
+    public function test_registers_of_another_business_stay_hidden_even_from_its_admin()
+    {
+        $other = DB::table('users')->where('business_id', '!=', $this->business_id)->value('id');
+        if (empty($other)) {
+            $this->markTestSkipped('No user in another business.');
+        }
+        $register = DB::table('cash_registers')->insertGetId([
+            'business_id' => DB::table('users')->where('id', $other)->value('business_id'), 'user_id' => $other,
+            'status' => 'open', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->get("/cash-register/{$register}", $this->ajax)->assertNotFound();
+        $this->post('/cash-register/close-register', ['user_id' => $other, 'closing_amount' => 0])->assertNotFound();
+        $this->assertSame('open', DB::table('cash_registers')->where('id', $register)->value('status'));
+    }
+
+    public function test_media_can_be_attached_only_to_a_sale()
+    {
+        $this->post('/attach-medias-to-model', ['model_id' => $this->user->id, 'model_type' => 'App\\User'], $this->ajax)
+            ->assertForbidden();
     }
 }

@@ -78,6 +78,11 @@ class CashRegisterController extends Controller
         //like:repair
         $sub_type = request()->get('sub_type');
 
+        // already open (a second tab, a double click): carry on with that register
+        if ($this->cashRegisterUtil->countOpenedRegister() != 0) {
+            return redirect()->action([\App\Http\Controllers\SellPosController::class, 'create'], ['sub_type' => $sub_type]);
+        }
+
         try {
             $initial_amount = 0;
             if (! empty($request->input('amount'))) {
@@ -86,11 +91,22 @@ class CashRegisterController extends Controller
             $user_id = $request->session()->get('user.id');
             $business_id = $request->session()->get('user.business_id');
 
+            // a location of this business that the user may work at, and no negative float
+            $location_id = $request->input('location_id');
+            $permitted = auth()->user()->permitted_locations($business_id);
+            if (! BusinessLocation::where('business_id', $business_id)->where('id', $location_id)->exists()
+                || ($permitted != 'all' && ! in_array($location_id, $permitted))) {
+                throw new \InvalidArgumentException(__('cash_register.error_location'));
+            }
+            if ($initial_amount < 0) {
+                throw new \InvalidArgumentException(__('cash_register.error_negative_amount'));
+            }
+
             $register = CashRegister::create([
                 'business_id' => $business_id,
                 'user_id' => $user_id,
                 'status' => 'open',
-                'location_id' => $request->input('location_id'),
+                'location_id' => $location_id,
                 'created_at' => \Carbon::now()->format('Y-m-d H:i:00'),
             ]);
             if (! empty($initial_amount)) {
@@ -101,6 +117,9 @@ class CashRegisterController extends Controller
                     'transaction_type' => 'initial',
                 ]);
             }
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->action([\App\Http\Controllers\CashRegisterController::class, 'create'], ['sub_type' => $sub_type])
+                ->with('status', ['success' => 0, 'msg' => $e->getMessage()]);
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
         }

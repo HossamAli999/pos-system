@@ -128,7 +128,10 @@ class PermissionsTest extends TestCase
         // the cashier still cannot open the items report (purchase prices and profit)
         $this->get('/reports/items-report', $this->ajax)->assertForbidden();
 
-        // ...but opens, reads and closes their own
+        // ...but opens, reads and closes their own, at a location they work at
+        \Spatie\Permission\Models\Permission::findOrCreate('location.'.$this->location_id, 'web');
+        $cashier->givePermissionTo('location.'.$this->location_id);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->post('/cash-register', ['location_id' => $this->location_id, 'amount' => 0])->assertRedirect();
         $this->get('/cash-register/register-details', $this->ajax)->assertOk();
         $this->post('/cash-register/close-register', ['user_id' => $cashier->id, 'closing_amount' => 0])

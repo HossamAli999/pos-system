@@ -38,6 +38,10 @@ class CashRegisterUtil extends Util
         $register = CashRegister::where('user_id', $user_id)
                                 ->where('status', 'open')
                                 ->first();
+        // nothing to record into (an expense added from elsewhere, a register closed meanwhile)
+        if (empty($register)) {
+            return false;
+        }
         $payments_formatted = [];
         foreach ($payments as $payment) {
             $payment_amount = (isset($payment['is_return']) && $payment['is_return'] == 1) ? (-1 * $this->num_uf($payment['amount'])) : $this->num_uf($payment['amount']);
@@ -77,6 +81,10 @@ class CashRegisterUtil extends Util
         $register = CashRegister::where('user_id', $user_id)
                                 ->where('status', 'open')
                                 ->first();
+        // nothing to record into (an expense added from elsewhere, a register closed meanwhile)
+        if (empty($register)) {
+            return false;
+        }
         //If draft -> final then add all
         //If final -> draft then refund all
         //If final -> final then update payments
@@ -166,6 +174,10 @@ class CashRegisterUtil extends Util
         $register = CashRegister::where('user_id', $user_id)
                                 ->where('status', 'open')
                                 ->first();
+        // nothing to record into (an expense added from elsewhere, a register closed meanwhile)
+        if (empty($register)) {
+            return false;
+        }
 
         $total_payment = CashRegisterTransaction::where('transaction_id', $transaction->id)
                             ->select(

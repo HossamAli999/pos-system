@@ -38,5 +38,7 @@ return [
     'refunds' => 'Refunds',
 
     'no_open_register' => 'No open cash register was found.',
+    'error_location' => 'Choose one of your business locations.',
+    'error_negative_amount' => 'The cash in hand can\'t be negative.',
 
 ];

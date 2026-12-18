@@ -11,6 +11,7 @@ return [
     'lines' => 'Budget lines',
     'no_of_lines' => 'No. of lines',
     'add_line' => 'Add line',
+    'lines_required' => 'Add at least one budget line before saving.',
     'account' => 'Account',
     'department' => 'Department',
     'department_none' => 'All departments',

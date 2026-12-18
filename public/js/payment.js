@@ -137,13 +137,14 @@ $(document).on('change', '#transaction_payment_add_form .payment_types_dropdown'
 function set_default_payment_account() {
     var default_accounts = {};
 
-    if (!_.isUndefined($('#transaction_payment_add_form #default_payment_accounts').val())) {
-        default_accounts = JSON.parse($('#transaction_payment_add_form #default_payment_accounts').val());
+    var default_accounts_json = $('#transaction_payment_add_form #default_payment_accounts').val();
+    if (default_accounts_json) {
+        default_accounts = JSON.parse(default_accounts_json) || {};
     }
 
     var payment_type = $('#transaction_payment_add_form .payment_types_dropdown').val();
     if (payment_type && payment_type != 'advance') {
-        var default_account = !_.isEmpty(default_accounts) && default_accounts[payment_type]['account'] ? 
+        var default_account = !_.isEmpty(default_accounts) && default_accounts[payment_type] && default_accounts[payment_type]['account'] ? 
             default_accounts[payment_type]['account'] : '';
         $('#transaction_payment_add_form #account_id').val(default_account);
         $('#transaction_payment_add_form #account_id').change();
@@ -169,7 +170,8 @@ $(document).on('change', '.payment_types_dropdown', function(e) {
 $(document).on('submit', 'form#transaction_payment_add_form', function(e){
     var is_valid = true;
     var payment_type = $('#transaction_payment_add_form .payment_types_dropdown').val();
-    var denomination_for_payment_types = JSON.parse($('#transaction_payment_add_form .enable_cash_denomination_for_payment_methods').val());
+    var denomination_json = $('#transaction_payment_add_form .enable_cash_denomination_for_payment_methods').val();
+    var denomination_for_payment_types = denomination_json ? JSON.parse(denomination_json) : [];
     if (denomination_for_payment_types.includes(payment_type) && $('#transaction_payment_add_form .is_strict').length && $('#transaction_payment_add_form .is_strict').val() === '1' ) {
         var payment_amount = __read_number($('#transaction_payment_add_form .payment_amount'));
         var total_denomination = $('#transaction_payment_add_form').find('input.denomination_total_amount').val();

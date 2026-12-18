@@ -11,6 +11,7 @@ return [
     'lines' => 'بنود الموازنة',
     'no_of_lines' => 'عدد البنود',
     'add_line' => 'إضافة بند',
+    'lines_required' => 'أضف بنداً واحداً على الأقل للموازنة قبل الحفظ.',
     'account' => 'الحساب',
     'department' => 'القسم',
     'department_none' => 'كل الأقسام',

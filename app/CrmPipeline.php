@@ -32,7 +32,13 @@ class CrmPipeline extends Model
 
     public static function defaultFor($business_id)
     {
-        return self::where('business_id', $business_id)->where('is_default', 1)->first()
+        // A pipeline whose stages were all removed cannot take a lead, so
+        // prefer the default one that has stages, then any that has.
+        $with_stages = self::where('business_id', $business_id)->whereHas('stages');
+
+        return (clone $with_stages)->where('is_default', 1)->orderBy('id', 'asc')->first()
+            ?? $with_stages->orderBy('id', 'asc')->first()
+            ?? self::where('business_id', $business_id)->where('is_default', 1)->first()
             ?? self::where('business_id', $business_id)->orderBy('id', 'asc')->first();
     }
 }

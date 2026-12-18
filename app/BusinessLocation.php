@@ -27,6 +27,19 @@ class BusinessLocation extends Model
     ];
 
     /**
+     * Every location needs its "location.{id}" permission: user forms list
+     * all locations and assign it, and fail when it is missing. Creating it
+     * here covers every place a location is made (settings, registration,
+     * van sales vehicles).
+     */
+    protected static function booted()
+    {
+        static::created(function ($location) {
+            \Spatie\Permission\Models\Permission::findOrCreate('location.'.$location->id, 'web');
+        });
+    }
+
+    /**
      * Return list of locations for a business
      *
      * @param  int  $business_id

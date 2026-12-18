@@ -35,6 +35,7 @@ return [
     'lead_deleted_success' => 'Lead deleted successfully.',
     'confirm_delete_lead' => 'Are you sure you want to delete this lead?',
     'no_pipeline_configured' => 'No pipeline is configured yet — add one under CRM > Pipelines first.',
+    'pipeline_has_no_stages' => 'This pipeline has no stages yet — add stages to it under CRM > Pipelines, or pick another pipeline.',
 
     // Products / conversion
     'products' => 'Products',

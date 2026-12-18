@@ -51,8 +51,11 @@ class CrmUtil extends Util
             throw new \App\Exceptions\CrossBusinessReferenceException();
         }
 
-        if (empty($pipeline_id) || empty($stage_id)) {
+        if (empty($pipeline_id)) {
             throw new \Exception(__('crm.no_pipeline_configured'));
+        }
+        if (empty($stage_id)) {
+            throw new \Exception(__('crm.pipeline_has_no_stages'));
         }
 
         $ref_count = $this->setAndGetReferenceCount('crm_lead', $business_id);

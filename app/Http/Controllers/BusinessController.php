@@ -16,7 +16,6 @@ use Carbon\Carbon;
 use DateTimeZone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Permission;
 
 class BusinessController extends Controller
 {
@@ -199,9 +198,6 @@ class BusinessController extends Controller
 
             $this->businessUtil->newBusinessDefaultResources($business->id, $user->id);
             $new_location = $this->businessUtil->addLocation($business->id, $business_location);
-
-            //create new permission with the new location
-            Permission::create(['name' => 'location.'.$new_location->id]);
 
             DB::commit();
 

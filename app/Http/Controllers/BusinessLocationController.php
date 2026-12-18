@@ -10,7 +10,6 @@ use App\SellingPriceGroup;
 use App\Utils\ModuleUtil;
 use App\Utils\Util;
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\Permission;
 use Yajra\DataTables\Facades\DataTables;
 
 class BusinessLocationController extends Controller
@@ -166,9 +165,6 @@ class BusinessLocationController extends Controller
             }
 
             $location = BusinessLocation::create($input);
-
-            //Create a new permission related to the created location
-            Permission::create(['name' => 'location.'.$location->id]);
 
             $output = ['success' => true,
                 'msg' => __('business.business_location_added_success'),

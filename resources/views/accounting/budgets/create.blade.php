@@ -75,7 +75,7 @@
 
         $('#budget_form').on('submit', function() {
             if ($('#budget_lines_container .budget-line-row').length == 0) {
-                toastr.error("{{__('budget.add_line')}}");
+                toastr.error("{{__('budget.lines_required')}}");
                 return false;
             }
         });

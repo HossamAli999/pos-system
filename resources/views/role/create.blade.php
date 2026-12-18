@@ -1671,7 +1671,7 @@
                 <div class="checkbox">
                   <label>
                     {!! Form::checkbox('permissions[]', $hr_permission, false,
-                    [ 'class' => 'input-icheck']); !!} {{ $hr_permission }}
+                    [ 'class' => 'input-icheck']); !!} {{ __('role.' . $hr_permission) }}
                   </label>
                 </div>
               </div>
@@ -1690,7 +1690,7 @@
                 <div class="checkbox">
                   <label>
                     {!! Form::checkbox('permissions[]', $crm_permission, false,
-                    [ 'class' => 'input-icheck']); !!} {{ $crm_permission }}
+                    [ 'class' => 'input-icheck']); !!} {{ __('role.' . $crm_permission) }}
                   </label>
                 </div>
               </div>
@@ -1708,7 +1708,7 @@
                 <div class="checkbox">
                   <label>
                     {!! Form::checkbox('permissions[]', $gl_permission, false,
-                    [ 'class' => 'input-icheck']); !!} {{ $gl_permission }}
+                    [ 'class' => 'input-icheck']); !!} {{ __('role.' . $gl_permission) }}
                   </label>
                 </div>
               </div>
@@ -1726,7 +1726,7 @@
                 <div class="checkbox">
                   <label>
                     {!! Form::checkbox('permissions[]', $mfg_permission, false,
-                    [ 'class' => 'input-icheck']); !!} {{ $mfg_permission }}
+                    [ 'class' => 'input-icheck']); !!} {{ __('role.' . $mfg_permission) }}
                   </label>
                 </div>
               </div>
@@ -1744,7 +1744,7 @@
                 <div class="checkbox">
                   <label>
                     {!! Form::checkbox('permissions[]', $project_permission, false,
-                    [ 'class' => 'input-icheck']); !!} {{ $project_permission }}
+                    [ 'class' => 'input-icheck']); !!} {{ __('role.' . $project_permission) }}
                   </label>
                 </div>
               </div>
@@ -1762,7 +1762,7 @@
                 <div class="checkbox">
                   <label>
                     {!! Form::checkbox('permissions[]', $fa_permission, false,
-                    [ 'class' => 'input-icheck']); !!} {{ $fa_permission }}
+                    [ 'class' => 'input-icheck']); !!} {{ __('role.' . $fa_permission) }}
                   </label>
                 </div>
               </div>
@@ -1780,7 +1780,7 @@
                 <div class="checkbox">
                   <label>
                     {!! Form::checkbox('permissions[]', $budget_permission, false,
-                    [ 'class' => 'input-icheck']); !!} {{ $budget_permission }}
+                    [ 'class' => 'input-icheck']); !!} {{ __('role.' . $budget_permission) }}
                   </label>
                 </div>
               </div>
@@ -1798,7 +1798,7 @@
                 <div class="checkbox">
                   <label>
                     {!! Form::checkbox('permissions[]', $bank_reconciliation_permission, false,
-                    [ 'class' => 'input-icheck']); !!} {{ $bank_reconciliation_permission }}
+                    [ 'class' => 'input-icheck']); !!} {{ __('role.' . $bank_reconciliation_permission) }}
                   </label>
                 </div>
               </div>
@@ -1832,7 +1832,7 @@
                 <div class="checkbox">
                   <label>
                     {!! Form::checkbox('permissions[]', $document_permission, false,
-                    [ 'class' => 'input-icheck']); !!} {{ $document_permission }}
+                    [ 'class' => 'input-icheck']); !!} {{ __('role.' . $document_permission) }}
                   </label>
                 </div>
               </div>
@@ -1850,7 +1850,7 @@
                 <div class="checkbox">
                   <label>
                     {!! Form::checkbox('permissions[]', $integration_permission, false,
-                    [ 'class' => 'input-icheck']); !!} {{ $integration_permission }}
+                    [ 'class' => 'input-icheck']); !!} {{ __('role.' . $integration_permission) }}
                   </label>
                 </div>
               </div>
@@ -1868,7 +1868,7 @@
                 <div class="checkbox">
                   <label>
                     {!! Form::checkbox('permissions[]', $report_builder_permission, false,
-                    [ 'class' => 'input-icheck']); !!} {{ $report_builder_permission }}
+                    [ 'class' => 'input-icheck']); !!} {{ __('role.' . $report_builder_permission) }}
                   </label>
                 </div>
               </div>

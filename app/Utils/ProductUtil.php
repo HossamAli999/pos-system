@@ -1929,15 +1929,18 @@ class ProductUtil extends Util
                     ->leftjoin('units as u', 'p.secondary_unit_id', '=', 'u.id')
                     ->leftjoin('product_variations as pv', 'variations.product_variation_id', '=', 'pv.id')
                     ->leftjoin('purchase_lines as pl', 'pl.variation_id', '=', 'variations.id')
-                    ->leftjoin('transactions as t', 'pl.transaction_id', '=', 't.id')
-                    ->where('t.location_id', $location_id)
-                    //->where('t.status', 'received')
+                    // The location goes in the join: a variation with no purchase
+                    // lines at this location still returns its name and unit.
+                    ->leftjoin('transactions as t', function ($join) use ($location_id) {
+                        $join->on('pl.transaction_id', '=', 't.id')
+                            ->where('t.location_id', $location_id);
+                    })
                     ->where('p.business_id', $business_id)
                     ->where('variations.id', $variation_id)
                     ->select(
                         DB::raw("SUM(IF(t.type='purchase' AND t.status='received', pl.quantity, 0)) as total_purchase"),
                         DB::raw("SUM(IF(t.type='purchase' OR t.type='purchase_return', pl.quantity_returned, 0)) as total_purchase_return"),
-                        DB::raw('SUM(pl.quantity_adjusted) as total_adjusted'),
+                        DB::raw('SUM(IF(t.id IS NOT NULL, pl.quantity_adjusted, 0)) as total_adjusted'),
                         DB::raw("SUM(IF(t.type='opening_stock', pl.quantity, 0)) as total_opening_stock"),
                         DB::raw("SUM(IF(t.type='purchase_transfer', pl.quantity, 0)) as total_purchase_transfer"),
                         'variations.sub_sku as sub_sku',

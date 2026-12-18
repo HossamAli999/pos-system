@@ -13,6 +13,11 @@ class Project extends Model
 
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'start_date' => 'date',
+        'end_date' => 'date',
+    ];
+
     public function contact()
     {
         return $this->belongsTo(\App\Contact::class, 'contact_id');

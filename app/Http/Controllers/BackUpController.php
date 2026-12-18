@@ -91,7 +91,7 @@ class BackUpController extends Controller
             ];
         }
 
-        return back()->with('status', $output);
+        return redirect()->action([\App\Http\Controllers\BackUpController::class, 'index'])->with('status', $output);
     }
 
     /**
@@ -111,7 +111,7 @@ class BackUpController extends Controller
                 'msg' => 'Feature disabled in demo!!',
             ];
 
-            return back()->with('status', $output);
+            return redirect()->action([\App\Http\Controllers\BackUpController::class, 'index'])->with('status', $output);
         }
 
         $file = config('backup.backup.name').'/'.$file_name;
@@ -148,14 +148,14 @@ class BackUpController extends Controller
                 'msg' => 'Feature disabled in demo!!',
             ];
 
-            return back()->with('status', $output);
+            return redirect()->action([\App\Http\Controllers\BackUpController::class, 'index'])->with('status', $output);
         }
 
         $disk = Storage::disk(config('backup.backup.destination.disks')[0]);
         if ($disk->exists(config('backup.backup.name').'/'.$file_name)) {
             $disk->delete(config('backup.backup.name').'/'.$file_name);
 
-            return redirect()->back();
+            return redirect()->action([\App\Http\Controllers\BackUpController::class, 'index']);
         } else {
             abort(404, "The backup file doesn't exist.");
         }

@@ -20,7 +20,7 @@ class LocationSettingsController extends Controller
      *
      * @return void
      */
-    public function __construct()
+    protected function localizedOptions()
     {
         $this->printReceiptOnInvoice = ['1' => __('messages.yes'), '0' => __('messages.no')];
         $this->receiptPrinterType = ['browser' => __('lang_v1.browser_based_printing'), 'printer' => __('lang_v1.configured_printer')];

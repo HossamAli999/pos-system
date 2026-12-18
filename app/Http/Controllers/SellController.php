@@ -826,14 +826,14 @@ class SellController extends Controller
         //Check if the transaction can be edited or not.
         $edit_days = request()->session()->get('business.transaction_edit_days');
         if (! $this->transactionUtil->canBeEdited($id, $edit_days)) {
-            return back()
+            return $this->backOr(action([\App\Http\Controllers\SellController::class, 'index']))
                 ->with('status', ['success' => 0,
                     'msg' => __('messages.transaction_edit_not_allowed', ['days' => $edit_days]), ]);
         }
 
         //Check if return exist then not allowed
         if ($this->transactionUtil->isReturnExist($id)) {
-            return back()->with('status', ['success' => 0,
+            return $this->backOr(action([\App\Http\Controllers\SellController::class, 'index']))->with('status', ['success' => 0,
                 'msg' => __('lang_v1.return_exist'), ]);
         }
 

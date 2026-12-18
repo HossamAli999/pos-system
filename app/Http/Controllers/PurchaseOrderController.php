@@ -44,6 +44,17 @@ class PurchaseOrderController extends Controller
         $this->businessUtil = $businessUtil;
         $this->moduleUtil = $moduleUtil;
 
+        $this->shipping_status_colors = [
+            'ordered' => 'bg-yellow',
+            'packed' => 'bg-info',
+            'shipped' => 'bg-navy',
+            'delivered' => 'bg-green',
+            'cancelled' => 'bg-red',
+        ];
+    }
+
+    protected function localizedOptions()
+    {
         $this->purchaseOrderStatuses = [
             'ordered' => [
                 'label' => __('lang_v1.ordered'),
@@ -57,14 +68,6 @@ class PurchaseOrderController extends Controller
                 'label' => __('restaurant.completed'),
                 'class' => 'bg-green',
             ],
-        ];
-
-        $this->shipping_status_colors = [
-            'ordered' => 'bg-yellow',
-            'packed' => 'bg-info',
-            'shipped' => 'bg-navy',
-            'delivered' => 'bg-green',
-            'cancelled' => 'bg-red',
         ];
     }
 

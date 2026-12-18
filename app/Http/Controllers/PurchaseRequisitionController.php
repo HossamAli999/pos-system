@@ -32,6 +32,10 @@ class PurchaseRequisitionController extends Controller
         $this->commonUtil = $commonUtil;
         $this->transactionUtil = $transactionUtil;
 
+    }
+
+    protected function localizedOptions()
+    {
         $this->purchaseRequisitionStatuses = [
             'ordered' => [
                 'label' => __('lang_v1.ordered'),

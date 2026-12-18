@@ -11,7 +11,7 @@ class InvoiceSchemeController extends Controller
 {
     protected $number_types;
 
-    public function __construct()
+    protected function localizedOptions()
     {
         $this->number_types = ['sequential' => __('invoice.sequential'), 'random'=> __('invoice.random')];
     }

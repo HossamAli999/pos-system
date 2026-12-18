@@ -851,7 +851,9 @@ table.dataTable td.dataTables_empty {
     align-items: flex-start;
 }
 .crm-board-column {
-    flex: 0 0 280px;
+    // fill the row when the columns fit, scroll sideways when they don't
+    flex: 1 0 240px;
+    max-width: 340px;
     background: var(--ink-50);
     border: 1px solid var(--ink-100);
     border-radius: var(--radius-lg);
@@ -1034,3 +1036,27 @@ body:has(.form-actions-bar--sticky) .scrolltop { bottom: 92px; }
     small { color: var(--ink-400); font-weight: 500; }
 }
 .stock-summary__link { font-weight: 600; }
+
+/* Bootstrap 3 has no .modal-xl; ten views (product details, invoices) use it
+   and fell back to the 600px default, which cut off wide tables. */
+@media (min-width: 768px) {
+    .modal-xl { width: calc(100vw - 40px); }
+}
+@media (min-width: 1200px) {
+    .modal-xl { width: 1140px; }
+}
+
+/* Paired inputs (pay term number + unit, warranty duration + type) use
+   .width-40/.width-60 with .pull-left, but neither class had any CSS, so the
+   two controls stacked and spilled out of their box. Float to the inline
+   start so the pair also reads right-to-left in Arabic. */
+.form-control.width-40 { width: 40% !important; }
+.form-control.width-60 { width: 60% !important; }
+.form-control.width-40.pull-left,
+.form-control.width-60.pull-left { float: inline-start !important; }
+.multi-input::after,
+.form-group:has(> .form-control.width-40)::after {
+    content: "";
+    display: table;
+    clear: both;
+}

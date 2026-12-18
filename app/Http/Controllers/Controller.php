@@ -109,4 +109,33 @@ class Controller extends BaseController
 
         return $mpdf;
     }
+
+    /**
+     * Redirect to the previous page, or to $fallback when there is none or it
+     * is this same page (opened from a bookmark or a new tab): back() would
+     * then redirect to itself forever.
+     */
+    protected function backOr($fallback)
+    {
+        $previous = url()->previous();
+        $here = request()->fullUrl();
+
+        return redirect(empty($previous) || $previous === $here || $previous === url()->current() ? $fallback : $previous);
+    }
+
+    /**
+     * Controllers are built before the middleware that sets the user's
+     * language runs, so labels translated in a constructor come out in the
+     * default language. A controller that needs translated option lists
+     * builds them in localizedOptions(), which runs here, after the locale
+     * is set.
+     */
+    public function callAction($method, $parameters)
+    {
+        if (method_exists($this, 'localizedOptions')) {
+            $this->localizedOptions();
+        }
+
+        return parent::callAction($method, $parameters);
+    }
 }

@@ -530,7 +530,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     //Backup
     Route::get('backup/download/{file_name}', [BackUpController::class, 'download']);
-    Route::get('backup/delete/{file_name}', [BackUpController::class, 'delete']);
+    Route::post('backup/delete/{file_name}', [BackUpController::class, 'delete']);
     Route::resource('backup', BackUpController::class)->only('index', 'create');
 
     Route::get('selling-price-group/activate-deactivate/{id}', [SellingPriceGroupController::class, 'activateDeactivate']);

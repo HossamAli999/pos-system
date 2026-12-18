@@ -80,7 +80,7 @@
 <div class="row">
 	<div class="col-md-12">
 		<hr>
-		<table class="table table-slim" id="stock_history_table">
+		<table class="table table-slim" id="stock_history_table" data-empty="{{ __('lang_v1.no_stock_history_found') }}">
 			<thead>
 			<tr>
 				<th>@lang('lang_v1.type')</th>
@@ -154,9 +154,7 @@
 					</td>
 				</tr>
 			@empty
-				<tr><td colspan="5" class="text-center">
-					@lang('lang_v1.no_stock_history_found')
-				</td></tr>
+				{{-- left empty: DataTables shows data-empty itself (a colspan row breaks it) --}}
 			@endforelse
 			</tbody>
 		</table>

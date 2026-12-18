@@ -461,7 +461,18 @@ $(document).on('click', 'a.link_confirmation', function (e) {
         buttons: true,
         dangerMode: true,
     }).then((confirmed) => {
-        if (confirmed) {
+        if (!confirmed) {
+            return;
+        }
+        // data-method="post": destructive actions are sent as a POST with the
+        // CSRF token instead of a plain link anyone could trigger
+        if (($(this).data('method') || '').toLowerCase() === 'post') {
+            $('<form method="POST"></form>')
+                .attr('action', $(this).attr('href'))
+                .append($('<input type="hidden" name="_token">').val($('meta[name="csrf-token"]').attr('content')))
+                .appendTo('body')
+                .submit();
+        } else {
             window.location.href = $(this).attr('href');
         }
     });
@@ -719,7 +730,8 @@ if (typeof Highcharts !== 'undefined') {
     yAxis: {
         gridLineColor: '#ebebec',
         labels: { style: { color: '#6f717a', fontSize: '12px' } },
-        title: { style: { color: '#565861' } },
+        // Highcharts' default axis title is the English word "Values".
+        title: { text: null, style: { color: '#565861' } },
     },
     plotOptions: { series: { lineWidth: 2.5, marker: { radius: 3 } } },
     legend: { itemStyle: { color: '#2b2c31', fontWeight: '600' }, itemHoverStyle: { color: '#c84b16' } },

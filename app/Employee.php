@@ -15,6 +15,12 @@ class Employee extends Model
 
     protected $appends = ['full_name'];
 
+    protected $casts = [
+        'date_of_joining' => 'date',
+        'date_of_birth' => 'date',
+        'termination_date' => 'date',
+    ];
+
     public function getFullNameAttribute()
     {
         return trim($this->first_name.' '.$this->last_name);

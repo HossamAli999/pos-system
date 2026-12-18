@@ -96,7 +96,7 @@ class HomeController extends Controller
             $date = \Carbon::now()->subDays($i)->format('Y-m-d');
             $dates[] = $date;
 
-            $labels[] = date('j M', strtotime($date));
+            $labels[] = \Carbon\Carbon::parse($date)->translatedFormat('j M');
 
             $total_sell_on_date = $sells_this_fy->where('date', $date)->sum('total_sells');
 

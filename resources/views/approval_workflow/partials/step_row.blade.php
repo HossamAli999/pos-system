@@ -1,12 +1,12 @@
 @php
     $step = $step ?? null;
-    $selected_type = $step->approver_type ?? 'user';
-    $selected_user = $step->approver_type == 'user' ? $step->approver_id : null;
-    $selected_role = $step->approver_type == 'role' ? $step->approver_id : null;
-    $selected_permission = $step->permission_name ?? null;
+    $selected_type = $step?->approver_type ?? 'user';
+    $selected_user = $selected_type == 'user' ? $step?->approver_id : null;
+    $selected_role = $selected_type == 'role' ? $step?->approver_id : null;
+    $selected_permission = $step?->permission_name;
 @endphp
 <div class="approval-step-row" style="border:1px solid #ddd; border-radius:4px; padding:15px 15px 0 15px; margin-bottom:15px; position:relative;">
-    <button type="button" class="btn btn-xs btn-danger remove-approval-step" style="position:absolute; top:10px; right:10px;" title="{{__('approval.remove_step')}}">
+    <button type="button" class="btn btn-xs btn-danger remove-approval-step" style="position:absolute; top:10px; inset-inline-end:10px;" title="{{__('approval.remove_step')}}">
         <i class="fa fa-times"></i>
     </button>
     <div class="row">

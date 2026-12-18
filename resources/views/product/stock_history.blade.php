@@ -99,7 +99,8 @@
 
                     $('#stock_history_table').DataTable({
                         searching: false,
-                        ordering: false
+                        ordering: false,
+                        language: { emptyTable: $('#stock_history_table').data('empty') }
                     });
                 },
             });

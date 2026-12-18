@@ -24,23 +24,26 @@
         </button>
     </p>
 
-    <div class="row project-board" style="overflow-x:auto; white-space:nowrap;">
+    {{-- same board styles as the CRM lead board (crm-board-* in _modern.scss) --}}
+    <div class="crm-board project-board">
         @foreach($statuses as $status)
-            <div class="project-board-column" data-status="{{ $status }}" style="display:inline-block; vertical-align:top; width:280px; white-space:normal; margin-right:10px; background:#f4f4f4; border-radius:4px; padding:10px; min-height:400px;">
-                <h4>{{ __('project.status_'.$status) }} <span class="badge">{{ isset($tasks_by_status[$status]) ? $tasks_by_status[$status]->count() : 0 }}</span></h4>
-                <div class="project-board-cards" data-status="{{ $status }}" style="min-height:350px;">
-                    @forelse(($tasks_by_status[$status] ?? []) as $task)
-                        <div class="project-task-card" draggable="true" data-task-id="{{ $task->id }}" data-toggle="modal" data-target="#task_detail_modal_{{ $task->id }}" style="background:#fff; border:1px solid #ddd; border-radius:4px; padding:8px; margin-bottom:8px; cursor:pointer;">
+            <div class="crm-board-column project-board-column" data-status="{{ $status }}">
+                <div class="crm-board-column__head">
+                    <span>{{ __('project.status_'.$status) }}</span>
+                    <span class="crm-board-column__count">{{ isset($tasks_by_status[$status]) ? $tasks_by_status[$status]->count() : 0 }}</span>
+                </div>
+                <div class="crm-board-cards project-board-cards" data-status="{{ $status }}">
+                    @foreach(($tasks_by_status[$status] ?? []) as $task)
+                        <div class="crm-board-card project-task-card" draggable="true" data-task-id="{{ $task->id }}" data-toggle="modal" data-target="#task_detail_modal_{{ $task->id }}">
                             <strong>{{ $task->title }}</strong>
                             @if(! empty($task->assigned_to_user))
-                                <br><small class="text-muted">{{ trim(($task->assigned_to_user->first_name ?? '').' '.($task->assigned_to_user->last_name ?? '')) }}</small>
+                                <div class="text-muted">{{ trim(($task->assigned_to_user->first_name ?? '').' '.($task->assigned_to_user->last_name ?? '')) }}</div>
                             @endif
                             @if(! empty($task->due_date))
-                                <br><small>{{ __('project.due_date') }}: {{ $task->due_date->format('Y-m-d') }}</small>
+                                <div class="text-muted">{{ __('project.due_date') }}: {{ $task->due_date->format('Y-m-d') }}</div>
                             @endif
                         </div>
-                    @empty
-                    @endforelse
+                    @endforeach
                 </div>
             </div>
         @endforeach

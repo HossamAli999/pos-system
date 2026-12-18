@@ -42,7 +42,7 @@
      'total_stock_adjustment' => 'اجمالى المخزون التالف',
      'total_recovered' => 'اجمالى المبلغ المسترد',
      'total_normal' => 'المجموع الطبيعي',
-     'total_abnormal' => 'المجموع الغير طبيعي',
+     'total_abnormal' => 'المجموع غير الطبيعي',
      'register_report' => 'تقرير المناوبة',
      'open_time' => 'وقت البداية',
      'close_time' => 'وقت الانتهاء',

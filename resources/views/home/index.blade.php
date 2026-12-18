@@ -52,8 +52,8 @@
                         <div class="ledger__fig">
                             <span class="stat-card__label">{{ __('lang_v1.total_sell_return') }}</span>
                             <span class="stat-card__value total_sell_return"><i class="fas fa-sync fa-spin fa-fw"></i></span>
-                            <p class="stat-card__note">{{ __('lang_v1.total_sell_return')}}: <span class="total_sr"></span><br>
-                                {{ __('lang_v1.total_sell_return_paid')}}<span class="total_srp"></span></p>
+                            <p class="stat-card__note">{{ __('lang_v1.total_sell_return')}}: <span class="total_sr text-nowrap"></span><br>
+                                {{ __('lang_v1.total_sell_return_paid')}}: <span class="total_srp text-nowrap"></span></p>
                         </div>
                     </div>
                 </section>
@@ -74,8 +74,8 @@
                         <div class="ledger__fig">
                             <span class="stat-card__label">{{ __('lang_v1.total_purchase_return') }}</span>
                             <span class="stat-card__value total_purchase_return"><i class="fas fa-sync fa-spin fa-fw"></i></span>
-                            <p class="stat-card__note">{{ __('lang_v1.total_purchase_return')}}: <span class="total_pr"></span><br>
-                                {{ __('lang_v1.total_purchase_return_paid')}}<span class="total_prp"></span></p>
+                            <p class="stat-card__note">{{ __('lang_v1.total_purchase_return')}}: <span class="total_pr text-nowrap"></span><br>
+                                {{ __('lang_v1.total_purchase_return_paid')}}: <span class="total_prp text-nowrap"></span></p>
                         </div>
                         <div class="ledger__fig">
                             <span class="stat-card__label">{{ __('lang_v1.expense') }}</span>

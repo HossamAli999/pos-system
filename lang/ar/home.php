@@ -2,11 +2,11 @@
 
  return [
      'home' => 'الرئيسية',
-     'welcome_message' => ',:name مرحبا',
+     'welcome_message' => 'مرحبًا، :name',
      'total_sell' => 'اجمالي المبيعات',
      'total_purchase' => 'إجمالي المشتريات',
-     'invoice_due' => 'الفواتير الغير مدفوعة',
-     'purchase_due' => 'المشتريات الغير مدفوعة',
+     'invoice_due' => 'الفواتير غير المدفوعة',
+     'purchase_due' => 'المشتريات غير المدفوعة',
      'today' => 'اليوم',
      'this_week' => 'هذا الأسبوع',
      'this_month' => 'هذا الشهر',

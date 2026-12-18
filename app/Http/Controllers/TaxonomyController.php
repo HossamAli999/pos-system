@@ -71,14 +71,16 @@ class TaxonomyController extends Controller
                 )
                 ->editColumn('name', function ($row) {
                     if ($row->parent_id != 0) {
-                        return '--'.$row->name;
+                        // An indented dash marks a sub-category; padding-inline-start
+                        // keeps it on the leading side in both directions.
+                        return '<span class="text-muted" style="padding-inline-start:14px">&ndash;</span> '.e($row->name);
                     } else {
-                        return $row->name;
+                        return e($row->name);
                     }
                 })
                 ->removeColumn('id')
                 ->removeColumn('parent_id')
-                ->rawColumns(['action'])
+                ->rawColumns(['action', 'name'])
                 ->make(true);
         }
 

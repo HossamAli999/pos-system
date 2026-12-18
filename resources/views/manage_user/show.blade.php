@@ -19,15 +19,7 @@
                 <!-- Profile Image -->
                 <div class="box box-primary">
                     <div class="box-body box-profile">
-                        @php
-                            if(isset($user->media->display_url)) {
-                                $img_src = $user->media->display_url;
-                            } else {
-                                $img_src = 'https://ui-avatars.com/api/?name='.$user->first_name;
-                            }
-                        @endphp
-
-                        <img class="profile-user-img img-responsive img-circle" src="{{$img_src}}" alt="User profile picture">
+                        <img class="profile-user-img img-responsive img-circle" src="{{ $user->image_url }}" alt="{{ $user->user_full_name }}">
 
                         <h3 class="profile-username text-center">
                             {{$user->user_full_name}}

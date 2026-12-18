@@ -319,11 +319,16 @@ class User extends Authenticatable
     public function getImageUrlAttribute()
     {
         if (isset($this->media->display_url)) {
-            $img_src = $this->media->display_url;
-        } else {
-            $img_src = 'https://ui-avatars.com/api/?name='.$this->first_name;
+            return $this->media->display_url;
         }
 
-        return $img_src;
+        // the first letter on the brand colour, drawn locally (no outside
+        // avatar service, so the name never leaves the server)
+        $initial = e(mb_strtoupper(mb_substr(trim($this->first_name ?: $this->username ?: '?'), 0, 1)));
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">'
+            .'<rect width="128" height="128" fill="#C84B16"/>'
+            .'<text x="50%" y="50%" dy=".35em" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="60" font-weight="700">'.$initial.'</text></svg>';
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 }

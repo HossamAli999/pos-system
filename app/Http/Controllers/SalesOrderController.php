@@ -29,6 +29,10 @@ class SalesOrderController extends Controller
         $this->transactionUtil = $transactionUtil;
         $this->businessUtil = $businessUtil;
         $this->commonUtil = $commonUtil;
+    }
+
+    protected function localizedOptions()
+    {
         $this->sales_order_statuses = [
             'ordered' => [
                 'label' => __('lang_v1.ordered'),

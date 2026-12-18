@@ -160,8 +160,9 @@ class EmployeeController extends Controller
 
         $year = \Carbon::now()->year;
         $leave_balances = $employee->leave_balances()->where('year', $year)->with('leave_type')->get();
+        $payroll_components = PayrollComponent::where('business_id', $business_id)->get();
 
-        return view('hr.employees.show')->with(compact('employee', 'current_structure', 'salary_structures', 'leave_balances', 'year'));
+        return view('hr.employees.show')->with(compact('employee', 'current_structure', 'salary_structures', 'leave_balances', 'year', 'payroll_components'));
     }
 
     /**

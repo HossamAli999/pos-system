@@ -41,7 +41,8 @@ Highcharts.setOptions({
     yAxis: {
         gridLineColor: '#ebebec',
         labels: { style: { color: '#6f717a', fontSize: '12px' } },
-        title: { style: { color: '#565861' } },
+        // Highcharts' default axis title is the English word "Values".
+        title: { text: null, style: { color: '#565861' } },
     },
     plotOptions: { series: { lineWidth: 2.5, marker: { radius: 3 } } },
     legend: { itemStyle: { color: '#2b2c31', fontWeight: '600' }, itemHoverStyle: { color: '#c84b16' } },

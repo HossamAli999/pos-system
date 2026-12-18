@@ -36,7 +36,7 @@ class CashRegisterController extends Controller
      */
     public function index()
     {
-        return view('cash_register.index');
+        return redirect()->action([\App\Http\Controllers\ReportController::class, 'getRegisterReport']);
     }
 
     /**

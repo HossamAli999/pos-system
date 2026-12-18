@@ -308,9 +308,13 @@ class SellReturnController extends Controller
                                 );
 
         if (! auth()->user()->can('access_sell_return') && auth()->user()->can('access_own_sell_return')) {
-            $sells->where('created_by', request()->session()->get('user.id'));
+            $query->where('created_by', request()->session()->get('user.id'));
         }
-        $sell = $query->first();
+        $sell = $query->firstOrFail();
+        // the id is the original sale's; a sale without a return has nothing to show
+        if (empty($sell->return_parent)) {
+            abort(404);
+        }
 
         foreach ($sell->sell_lines as $key => $value) {
             if (! empty($value->sub_unit_id)) {

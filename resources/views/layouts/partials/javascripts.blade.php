@@ -17,10 +17,6 @@
     @endauth
 </script>
 
-<!--[if lt IE 9]>
-<script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js?v=$asset_v"></script>
-<script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js?v=$asset_v"></script>
-<![endif]-->
 <script src="{{ asset('js/vendor.js?v=' . $asset_v) }}"></script>
 {{-- FullCalendar is a separate file, loaded by the calendar pages; add-on
      modules may use it anywhere, so it stays global when any is enabled --}}

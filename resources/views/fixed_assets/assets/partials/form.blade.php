@@ -54,7 +54,7 @@
     <div class="col-md-4">
         <div class="form-group">
             {!! Form::label('salvage_value', __('fixed_asset.salvage_value').':') !!}
-            {!! Form::text('salvage_value', $asset->salvage_value ?? 0, ['class' => 'form-control input_number']); !!}
+            {!! Form::text('salvage_value', isset($asset) ? @num_format($asset->salvage_value) : 0, ['class' => 'form-control input_number']); !!}
         </div>
     </div>
     <div class="col-md-4">

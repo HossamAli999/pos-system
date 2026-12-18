@@ -49,8 +49,10 @@ class FixedAssetController extends Controller
                 ->editColumn('status', function ($row) {
                     return $row->status == 'active' ? '<span class="label bg-green">'.__('fixed_asset.status_active').'</span>' : '<span class="label bg-gray">'.__('fixed_asset.status_disposed').'</span>';
                 })
+                ->editColumn('purchase_cost', fn ($row) => $this->commonUtil->num_f($row->purchase_cost, true))
+                ->editColumn('accumulated_depreciation', fn ($row) => $this->commonUtil->num_f($row->accumulated_depreciation, true))
                 ->addColumn('net_book_value', function ($row) {
-                    return $row->purchase_cost - $row->accumulated_depreciation;
+                    return $this->commonUtil->num_f($row->purchase_cost - $row->accumulated_depreciation, true);
                 })
                 ->addColumn('action', function ($row) {
                     return '<a href="'.action([\App\Http\Controllers\FixedAssets\FixedAssetController::class, 'show'], [$row->id]).'" class="btn btn-xs btn-info"><i class="fa fa-eye"></i> '.__('messages.view').'</a>';
@@ -104,12 +106,14 @@ class FixedAssetController extends Controller
             $output = ['success' => true, 'msg' => __('fixed_asset.asset_added_success')];
 
             return redirect()->action([\App\Http\Controllers\FixedAssets\FixedAssetController::class, 'show'], [$asset->id])->with('status', $output);
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->withInput()->with('status', ['success' => false, 'msg' => $e->getMessage()]);
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
 
-            return redirect()->action([\App\Http\Controllers\FixedAssets\FixedAssetController::class, 'create'])->with('status', $output);
+            return redirect()->back()->withInput()->with('status', $output);
         }
     }
 
@@ -171,6 +175,8 @@ class FixedAssetController extends Controller
             $this->fixedAssetUtil->updateAsset($id, $input, $business_id);
 
             $output = ['success' => true, 'msg' => __('fixed_asset.asset_updated_success')];
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->withInput()->with('status', ['success' => false, 'msg' => $e->getMessage()]);
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 

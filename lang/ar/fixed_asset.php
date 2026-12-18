@@ -46,4 +46,14 @@ return [
     'amount' => 'المبلغ',
     'depreciation_narration' => 'الإهلاك الشهري — :name',
     'no_depreciation_yet' => 'لم يتم ترحيل أي إهلاك بعد.',
+
+    // Validation
+    'error_name_required' => 'أدخل اسم الأصل.',
+    'error_purchase_date' => 'أدخل تاريخ شراء صحيحًا.',
+    'error_purchase_cost' => 'يجب أن تكون تكلفة الشراء أكبر من صفر.',
+    'error_salvage_value' => 'يجب أن تكون قيمة الخردة صفرًا أو أكثر وأقل من تكلفة الشراء.',
+    'error_useful_life' => 'يجب أن يكون العمر الإنتاجي عددًا صحيحًا من الشهور بين 1 و1200.',
+    'error_useful_life_posted' => 'العمر الإنتاجي لا يمكن أن يكون أقل من عدد الشهور التي تم إهلاكها بالفعل.',
+    'error_disposed_date' => 'يجب أن يكون تاريخ الاستبعاد بين تاريخ الشراء واليوم.',
+    'error_disposed_amount' => 'عائد الاستبعاد لا يمكن أن يكون سالبًا.',
 ];

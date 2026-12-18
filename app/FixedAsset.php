@@ -51,8 +51,9 @@ class FixedAsset extends Model
     /**
      * Monthly straight-line depreciation amount: (cost - salvage) / useful life,
      * capped so accumulated depreciation never exceeds the depreciable base.
+     * The last month of the useful life takes whatever rounding left over.
      */
-    public function monthlyDepreciationAmount()
+    public function monthlyDepreciationAmount($is_last_month = false)
     {
         if ($this->useful_life_months <= 0) {
             return 0;
@@ -61,9 +62,36 @@ class FixedAsset extends Model
         $depreciable_base = $this->purchase_cost - $this->salvage_value;
         $monthly = round($depreciable_base / $this->useful_life_months, 4);
 
-        $remaining = $depreciable_base - $this->accumulated_depreciation;
+        $remaining = round($depreciable_base - $this->accumulated_depreciation, 4);
 
-        return max(0, min($monthly, $remaining));
+        return max(0, $is_last_month ? $remaining : min($monthly, $remaining));
+    }
+
+    /**
+     * The dates on which a month of depreciation fell due up to $until and has
+     * not been posted yet: month k ends k months after the purchase date, and
+     * there are useful_life_months of them. Counting the entries already
+     * posted (not matching dates) makes a re-run in the same month a no-op and
+     * lets a run after missed months catch up.
+     *
+     * @return array [month number => 'Y-m-d']
+     */
+    public function depreciationDatesDue($until)
+    {
+        $until = \Carbon::parse($until)->startOfDay();
+        $start = \Carbon::parse($this->purchase_date)->startOfDay();
+        $posted = $this->depreciation_entries()->count();
+
+        $due = [];
+        for ($month = $posted + 1; $month <= $this->useful_life_months; $month++) {
+            $date = $start->copy()->addMonthsNoOverflow($month);
+            if ($date->gt($until)) {
+                break;
+            }
+            $due[$month] = $date->toDateString();
+        }
+
+        return $due;
     }
 
     public function getNetBookValueAttribute()

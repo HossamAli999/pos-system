@@ -55,4 +55,14 @@ return [
     'amount' => 'Amount',
     'depreciation_narration' => 'Monthly depreciation — :name',
     'no_depreciation_yet' => 'No depreciation posted yet.',
+
+    // Validation
+    'error_name_required' => 'Enter the asset name.',
+    'error_purchase_date' => 'Enter a valid purchase date.',
+    'error_purchase_cost' => 'The purchase cost must be more than zero.',
+    'error_salvage_value' => 'The salvage value must be zero or more and less than the purchase cost.',
+    'error_useful_life' => 'The useful life must be a whole number of months, from 1 to 1200.',
+    'error_useful_life_posted' => 'The useful life can\'t be shorter than the months already depreciated.',
+    'error_disposed_date' => 'The disposal date must be between the purchase date and today.',
+    'error_disposed_amount' => 'The disposal proceeds can\'t be negative.',
 ];

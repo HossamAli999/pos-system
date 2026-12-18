@@ -20,6 +20,7 @@
   @include('layouts.partials.error')
 
   {!! Form::open(['url' =>  action([\App\Http\Controllers\PurchaseOrderController::class, 'update'] , [$purchase->id] ), 'method' => 'PUT', 'id' => 'add_purchase_form', 'files' => true ]) !!}
+	<input type="hidden" id="ref_no_type" value="purchase_order">
 
   @php
     $currency_precision = session('business.currency_precision', 2);

@@ -1017,6 +1017,9 @@ $(document).on('click', 'button#submit_purchase_form', function(e) {
                         contact_id: function() {
                             return $('#supplier_id').val();
                         },
+                        type: function() {
+                            return $('#ref_no_type').val() || 'purchase';
+                        },
                         purchase_id: function() {
                             if ($('#purchase_id').length > 0) {
                                 return $('#purchase_id').val();

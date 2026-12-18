@@ -1271,11 +1271,15 @@ class PurchaseController extends Controller
         $contact_id = $request->input('contact_id');
         $ref_no = $request->input('ref_no');
         $purchase_id = $request->input('purchase_id');
+        // Reference numbers are numbered per document type (a purchase order and a
+        // purchase return can both be 2026/0001), so only compare like with like.
+        $type = $request->input('type') == 'purchase_order' ? 'purchase_order' : 'purchase';
 
         $count = 0;
         if (! empty($contact_id) && ! empty($ref_no)) {
             //check in transactions table
             $query = Transaction::where('business_id', $business_id)
+                            ->where('type', $type)
                             ->where('ref_no', $ref_no)
                             ->where('contact_id', $contact_id);
             if (! empty($purchase_id)) {
@@ -1283,13 +1287,7 @@ class PurchaseController extends Controller
             }
             $count = $query->count();
         }
-        if ($count == 0) {
-            echo 'true';
-            exit;
-        } else {
-            echo 'false';
-            exit;
-        }
+        return response($count == 0 ? 'true' : 'false');
     }
 
     /**

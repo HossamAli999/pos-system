@@ -238,13 +238,7 @@ class BusinessController extends Controller
 
         $count = User::where('username', $username)->count();
 
-        if ($count == 0) {
-            echo 'true';
-            exit;
-        } else {
-            echo 'false';
-            exit;
-        }
+        return response($count == 0 ? 'true' : 'false');
     }
 
     /**
@@ -496,13 +490,7 @@ class BusinessController extends Controller
         }
 
         $exists = $query->exists();
-        if (! $exists) {
-            echo 'true';
-            exit;
-        } else {
-            echo 'false';
-            exit;
-        }
+        return response(! $exists ? 'true' : 'false');
     }
 
     /**

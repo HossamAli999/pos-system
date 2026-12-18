@@ -1311,13 +1311,7 @@ class ProductController extends Controller
             }
             $count = $query2->count();
         }
-        if ($count == 0) {
-            echo 'true';
-            exit;
-        } else {
-            echo 'false';
-            exit;
-        }
+        return response($count == 0 ? 'true' : 'false');
     }
 
     /**

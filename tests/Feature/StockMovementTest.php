@@ -192,4 +192,24 @@ class StockMovementTest extends TestCase
         $this->assertEqualsWithDelta($before + 1, $this->stock($line->variation_id, $line->location_id), 0.0001);
         $this->assertNotNull(DB::table('transactions')->where('return_parent_id', $line->transaction_id)->where('type', 'sell_return')->first());
     }
+
+    public function test_reference_number_check_only_compares_the_same_document_type()
+    {
+        $supplier = $this->supplierId();
+        $now = now();
+        $base = ['business_id' => $this->business_id, 'location_id' => $this->location_id, 'contact_id' => $supplier,
+            'ref_no' => 'REF-TYPE-TEST', 'transaction_date' => $now, 'created_by' => auth()->id(),
+            'payment_status' => 'due', 'created_at' => $now, 'updated_at' => $now];
+        $order_id = DB::table('transactions')->insertGetId($base + ['type' => 'purchase_order', 'status' => 'ordered']);
+        DB::table('transactions')->insert($base + ['type' => 'purchase_return', 'status' => 'final']);
+
+        $check = fn (array $extra) => trim($this->post('/purchases/check_ref_number', ['contact_id' => $supplier, 'ref_no' => 'REF-TYPE-TEST'] + $extra, $this->ajax)->getContent());
+
+        // Editing the order: only the return shares its number, which is another numbering.
+        $this->assertSame('true', $check(['type' => 'purchase_order', 'purchase_id' => $order_id]));
+        // A new purchase order with the same number is a real duplicate.
+        $this->assertSame('false', $check(['type' => 'purchase_order']));
+        // A purchase may reuse it.
+        $this->assertSame('true', $check(['type' => 'purchase']));
+    }
 }

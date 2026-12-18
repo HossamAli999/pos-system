@@ -65,4 +65,10 @@ return [
     'error_useful_life_posted' => 'The useful life can\'t be shorter than the months already depreciated.',
     'error_disposed_date' => 'The disposal date must be between the purchase date and today.',
     'error_disposed_amount' => 'The disposal proceeds can\'t be negative.',
+    'error_disposal_accounts' => 'Set the asset account and the accumulated depreciation account on this asset (or its category) before disposing of it.',
+    'error_disposal_account_required' => 'Choose the account the disposal proceeds were received into.',
+    'disposal_account' => 'Proceeds received into',
+    'disposal_entry' => 'Disposal journal entry',
+    'disposal_narration' => 'Disposal of fixed asset :name',
+    'disposal_gl_help' => 'A journal entry takes the asset off the books at cost, clears its accumulated depreciation and records the gain or loss.',
 ];

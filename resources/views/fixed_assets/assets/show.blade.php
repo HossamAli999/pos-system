@@ -35,6 +35,14 @@
             @if($asset->status == 'disposed')
                 <tr><th>@lang('fixed_asset.disposed_date')</th><td>{{ !empty($asset->disposed_date) ? $asset->disposed_date->format('Y-m-d') : '' }}</td></tr>
                 <tr><th>@lang('fixed_asset.disposed_amount')</th><td>@format_currency($asset->disposed_amount)</td></tr>
+                @if(!empty($asset->disposal_account))
+                    <tr><th>@lang('fixed_asset.disposal_account')</th><td>{{ trim($asset->disposal_account->code.' - '.$asset->disposal_account->name, ' -') }}</td></tr>
+                @endif
+                @if(!empty($asset->disposal_journal_entry_id))
+                    @can('journal_entry.view')
+                        <tr><th>@lang('fixed_asset.disposal_entry')</th><td><a href="{{ action([\App\Http\Controllers\Accounting\JournalEntryController::class, 'show'], [$asset->disposal_journal_entry_id]) }}">#{{ $asset->disposal_journal_entry_id }}</a></td></tr>
+                    @endcan
+                @endif
             @endif
         </table>
     @endcomponent
@@ -73,6 +81,13 @@
                     {!! Form::label('disposed_amount', __('fixed_asset.disposed_amount').':') !!}
                     {!! Form::text('disposed_amount', 0, ['class' => 'form-control input_number']); !!}
                 </div>
+                @if($gl_enabled)
+                    <div class="form-group">
+                        {!! Form::label('disposal_account_id', __('fixed_asset.disposal_account').':') !!}
+                        {!! Form::select('disposal_account_id', $disposal_accounts, null, ['class' => 'form-control select2', 'style' => 'width:100%', 'placeholder' => __('gl.select_account')]); !!}
+                    </div>
+                    <p class="help-block">@lang('fixed_asset.disposal_gl_help')</p>
+                @endif
             </div>
             <div class="modal-footer">
                 <button type="submit" class="btn btn-primary">@lang('messages.save')</button>

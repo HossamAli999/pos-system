@@ -46,6 +46,18 @@ class ChartOfAccount extends Model
         return in_array($this->account_category, ['asset', 'expense']);
     }
 
+    /**
+     * Active accounts of one category (asset, liability, ...), for a dropdown.
+     */
+    public static function forDropdownByCategory($business_id, $category)
+    {
+        return self::where('business_id', $business_id)->where('is_active', 1)
+            ->where('account_category', $category)
+            ->orderBy('code', 'asc')->get()->mapWithKeys(function ($account) {
+                return [$account->id => ! empty($account->code) ? $account->code.' - '.$account->name : $account->name];
+            });
+    }
+
     public static function forDropdown($business_id, $active_only = true)
     {
         $query = self::where('business_id', $business_id);

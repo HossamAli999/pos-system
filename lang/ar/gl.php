@@ -48,6 +48,7 @@ return [
     'mapping_expense_general' => 'مصروفات عامة',
     'mapping_inventory_shrinkage_expense' => 'عجز/فاقد المخزون',
     'mapping_payroll_expense' => 'مصروف الرواتب',
+    'mapping_asset_disposal_gain_loss' => 'أرباح/خسائر استبعاد الأصول',
     'select_account' => 'اختر الحساب',
     'mappings_saved_success' => 'تم حفظ ربط الحسابات بنجاح.',
     'settings_saved_success' => 'تم حفظ إعدادات المحاسبة بنجاح.',

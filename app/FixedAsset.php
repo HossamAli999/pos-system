@@ -28,6 +28,11 @@ class FixedAsset extends Model
         return $this->belongsTo(\App\BusinessLocation::class, 'location_id');
     }
 
+    public function disposal_account()
+    {
+        return $this->belongsTo(\App\ChartOfAccount::class, 'disposal_account_id');
+    }
+
     public function depreciation_entries()
     {
         return $this->hasMany(\App\FixedAssetDepreciationEntry::class, 'fixed_asset_id')->orderBy('depreciation_date', 'asc');

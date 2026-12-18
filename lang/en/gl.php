@@ -53,6 +53,7 @@ return [
     'mapping_expense_general' => 'General expenses',
     'mapping_inventory_shrinkage_expense' => 'Inventory shrinkage/loss',
     'mapping_payroll_expense' => 'Payroll expense',
+    'mapping_asset_disposal_gain_loss' => 'Gain/loss on asset disposal',
     'select_account' => 'Select account',
     'mappings_saved_success' => 'Account mappings saved successfully.',
     'settings_saved_success' => 'Accounting settings saved successfully.',

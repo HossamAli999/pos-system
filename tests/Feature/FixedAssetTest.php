@@ -133,6 +133,98 @@ class FixedAssetTest extends TestCase
         $this->assertSame(5, $asset->depreciation_entries()->count());
     }
 
+    /**
+     * Ledger on, an asset with all three accounts, and a cash account. The
+     * asset was bought five months and a few days ago: 1200 over 12 months.
+     */
+    private function ledgerAsset(bool $map_gain_loss = true): array
+    {
+        $business = \App\Business::find($this->business_id);
+        $business->accounting_settings = ['enable_double_entry_accounting' => 1];
+        $business->save();
+
+        $accounts = [
+            'asset' => $this->account('asset'), 'depr' => $this->account('expense'),
+            'accum' => $this->account('asset'), 'cash' => $this->account('asset'), 'gain' => $this->account('income'),
+        ];
+        DB::table('chart_of_account_mappings')->where('business_id', $this->business_id)->where('mapping_key', 'asset_disposal_gain_loss')->delete();
+        if ($map_gain_loss) {
+            DB::table('chart_of_account_mappings')->insert([
+                'business_id' => $this->business_id, 'mapping_key' => 'asset_disposal_gain_loss',
+                'chart_of_account_id' => $accounts['gain'], 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        $asset = $this->asset([
+            'purchase_date' => now()->subMonths(5)->subDays(3)->toDateString(),
+            'asset_account_id' => $accounts['asset'], 'depreciation_account_id' => $accounts['depr'],
+            'accumulated_depreciation_account_id' => $accounts['accum'],
+        ]);
+
+        return [$asset, $accounts];
+    }
+
+    /** debit minus credit per account on the disposal entry */
+    private function disposalBalances(FixedAsset $asset): array
+    {
+        return DB::table('journal_lines')->where('journal_entry_id', $asset->disposal_journal_entry_id)
+            ->get()->groupBy('chart_of_account_id')
+            ->map(fn ($l) => round($l->sum('debit') - $l->sum('credit'), 2))->all();
+    }
+
+    public function test_a_sale_above_book_value_posts_the_gain()
+    {
+        [$asset, $a] = $this->ledgerAsset();
+
+        // book value after 5 months: 1200 - 500 = 700; sold for 900
+        $this->util()->disposeAsset($asset->id, $this->business_id, now()->toDateString(), 900, $a['cash']);
+        $asset->refresh();
+
+        $this->assertNotNull($asset->disposal_journal_entry_id);
+        $this->assertSame($a['cash'], $asset->disposal_account_id);
+        $this->assertEquals([
+            $a['accum'] => 500.0, $a['cash'] => 900.0, $a['asset'] => -1200.0, $a['gain'] => -200.0,
+        ], $this->disposalBalances($asset));
+        $this->assertSame('fixed_asset', DB::table('journal_entries')->find($asset->disposal_journal_entry_id)->entry_type);
+    }
+
+    public function test_a_write_off_posts_the_book_value_as_a_loss()
+    {
+        [$asset, $a] = $this->ledgerAsset();
+
+        $this->util()->disposeAsset($asset->id, $this->business_id, now()->toDateString(), 0);
+        $asset->refresh();
+
+        $this->assertEquals([
+            $a['accum'] => 500.0, $a['asset'] => -1200.0, $a['gain'] => 700.0,
+        ], $this->disposalBalances($asset));
+    }
+
+    public function test_a_disposal_the_ledger_cannot_post_changes_nothing()
+    {
+        // proceeds with no account to receive them
+        [$asset, $a] = $this->ledgerAsset();
+        try {
+            $this->util()->disposeAsset($asset->id, $this->business_id, now()->toDateString(), 900);
+            $this->fail('proceeds without an account were accepted');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertSame(__('fixed_asset.error_disposal_account_required'), $e->getMessage());
+        }
+
+        // no gain/loss account mapped: the catch-up depreciation rolls back too
+        [$asset, $a] = $this->ledgerAsset(false);
+        try {
+            $this->util()->disposeAsset($asset->id, $this->business_id, now()->toDateString(), 900, $a['cash']);
+            $this->fail('a disposal without a gain/loss account was posted');
+        } catch (\Exception $e) {
+            $this->assertStringContainsString(__('gl.mapping_asset_disposal_gain_loss'), $e->getMessage());
+        }
+        $asset->refresh();
+        $this->assertSame('active', $asset->status);
+        $this->assertSame(0, $asset->depreciation_entries()->count());
+        $this->assertEquals(0, (float) $asset->accumulated_depreciation);
+    }
+
     public function test_the_form_rejects_values_depreciation_cannot_use()
     {
         foreach ([

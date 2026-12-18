@@ -16,6 +16,11 @@ class FixedAssetUtil extends Util
         $this->journalUtil = $journalUtil;
     }
 
+    public function glEnabled($business_id)
+    {
+        return $this->journalUtil->isEnabled($business_id);
+    }
+
     public function createCategory(array $input, $business_id)
     {
         $this->assertBelongsToBusiness($business_id, ['chart_of_accounts' => [
@@ -122,31 +127,107 @@ class FixedAssetUtil extends Util
         return $asset;
     }
 
-    public function disposeAsset($asset_id, $business_id, $disposed_date, $disposed_amount = 0)
+    /**
+     * Disposes of (sells or writes off) an asset. Months of use before the
+     * disposal date are depreciated first; then, with GL enabled, one entry
+     * takes the asset off the books: its accumulated depreciation is
+     * debited, the proceeds debit $disposal_account_id (cash or bank), its
+     * cost is credited to the asset account and the difference goes to the
+     * "gain/loss on asset disposal" mapping. All of it commits together.
+     *
+     * @throws \InvalidArgumentException with a message for the user
+     */
+    public function disposeAsset($asset_id, $business_id, $disposed_date, $disposed_amount = 0, $disposal_account_id = null)
     {
         $asset = FixedAsset::where('business_id', $business_id)->findOrFail($asset_id);
 
         if ($asset->status == 'disposed') {
-            throw new \Exception(__('fixed_asset.already_disposed'));
+            throw new \InvalidArgumentException(__('fixed_asset.already_disposed'));
         }
         if (empty($disposed_date) || strtotime($disposed_date) === false
             || \Carbon::parse($disposed_date)->lt($asset->purchase_date) || \Carbon::parse($disposed_date)->isFuture()) {
             throw new \InvalidArgumentException(__('fixed_asset.error_disposed_date'));
         }
-        if ($disposed_amount < 0) {
+        if (! is_numeric($disposed_amount) || $disposed_amount < 0) {
             throw new \InvalidArgumentException(__('fixed_asset.error_disposed_amount'));
         }
+        $disposal_account_id = ! empty($disposal_account_id) ? (int) $disposal_account_id : null;
+        $this->assertBelongsToBusiness($business_id, ['chart_of_accounts' => $disposal_account_id]);
 
-        // the months it was used before disposal still depreciate (a missed
-        // or not-yet-run monthly job would otherwise leave them out for good)
-        $this->depreciateAsset($asset, $disposed_date, $this->journalUtil->isEnabled($business_id), auth()->id());
+        $gl_enabled = $this->journalUtil->isEnabled($business_id);
+        if ($gl_enabled) {
+            if (empty($asset->asset_account_id_effective) || empty($asset->accumulated_depreciation_account_id_effective)) {
+                throw new \InvalidArgumentException(__('fixed_asset.error_disposal_accounts'));
+            }
+            if ($disposed_amount > 0 && empty($disposal_account_id)) {
+                throw new \InvalidArgumentException(__('fixed_asset.error_disposal_account_required'));
+            }
+        }
 
-        $asset->status = 'disposed';
-        $asset->disposed_date = $disposed_date;
-        $asset->disposed_amount = $disposed_amount;
-        $asset->save();
+        DB::beginTransaction();
+        try {
+            // the months it was used before disposal still depreciate (a missed
+            // or not-yet-run monthly job would otherwise leave them out for good)
+            $this->depreciateAsset($asset, $disposed_date, $gl_enabled, auth()->id());
+
+            $journal_entry_id = null;
+            if ($gl_enabled) {
+                $journal_entry = $this->journalUtil->postEntry(
+                    $business_id,
+                    $this->disposalLines($asset, (float) $disposed_amount, $disposal_account_id),
+                    $disposed_date,
+                    'fixed_asset',
+                    $asset,
+                    __('fixed_asset.disposal_narration', ['name' => $asset->name]),
+                    auth()->id(),
+                    $asset->location_id
+                );
+                $journal_entry_id = $journal_entry->id ?? null;
+            }
+
+            $asset->status = 'disposed';
+            $asset->disposed_date = $disposed_date;
+            $asset->disposed_amount = $disposed_amount;
+            $asset->disposal_account_id = $disposal_account_id;
+            $asset->disposal_journal_entry_id = $journal_entry_id;
+            $asset->save();
+
+            DB::commit();
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            throw $e;
+        }
 
         return $asset;
+    }
+
+    /**
+     * The journal lines that take $asset off the books for $proceeds.
+     */
+    protected function disposalLines(FixedAsset $asset, $proceeds, $disposal_account_id)
+    {
+        $cost = round((float) $asset->purchase_cost, 4);
+        $accumulated = round((float) $asset->accumulated_depreciation, 4);
+        $proceeds = round($proceeds, 4);
+        $gain = round($proceeds - ($cost - $accumulated), 4);
+
+        $lines = [];
+        if ($accumulated > 0) {
+            $lines[] = ['chart_of_account_id' => $asset->accumulated_depreciation_account_id_effective, 'debit' => $accumulated, 'credit' => 0];
+        }
+        if ($proceeds > 0) {
+            $lines[] = ['chart_of_account_id' => $disposal_account_id, 'debit' => $proceeds, 'credit' => 0];
+        }
+        $lines[] = ['chart_of_account_id' => $asset->asset_account_id_effective, 'debit' => 0, 'credit' => $cost];
+        if ($gain != 0) {
+            $gain_loss_account = $this->journalUtil->getMappedAccount($asset->business_id, 'asset_disposal_gain_loss');
+            $lines[] = $gain > 0
+                ? ['chart_of_account_id' => $gain_loss_account->id, 'debit' => 0, 'credit' => $gain]
+                : ['chart_of_account_id' => $gain_loss_account->id, 'debit' => -$gain, 'credit' => 0];
+        }
+
+        return $lines;
     }
 
     /**

@@ -130,9 +130,12 @@ class FixedAssetController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-        $asset = FixedAsset::where('business_id', $business_id)->with(['category', 'location', 'depreciation_entries'])->findOrFail($id);
+        $asset = FixedAsset::where('business_id', $business_id)->with(['category', 'location', 'depreciation_entries', 'disposal_account'])->findOrFail($id);
 
-        return view('fixed_assets.assets.show')->with(compact('asset'));
+        $gl_enabled = $this->fixedAssetUtil->glEnabled($business_id);
+        $disposal_accounts = $gl_enabled ? ChartOfAccount::forDropdownByCategory($business_id, 'asset') : collect();
+
+        return view('fixed_assets.assets.show')->with(compact('asset', 'gl_enabled', 'disposal_accounts'));
     }
 
     /**
@@ -202,7 +205,8 @@ class FixedAssetController extends Controller
                 $id,
                 $business_id,
                 $request->input('disposed_date'),
-                ! empty($request->input('disposed_amount')) ? $this->commonUtil->num_uf($request->input('disposed_amount')) : 0
+                ! empty($request->input('disposed_amount')) ? $this->commonUtil->num_uf($request->input('disposed_amount')) : 0,
+                $request->input('disposal_account_id')
             );
 
             $output = ['success' => true, 'msg' => __('fixed_asset.asset_disposed_success')];

@@ -222,16 +222,20 @@ class ChartOfAccountController extends Controller
                 ['code' => '1010', 'name' => 'Bank', 'account_category' => 'asset'],
                 ['code' => '1100', 'name' => 'Accounts Receivable', 'account_category' => 'asset', 'mapping_key' => 'accounts_receivable'],
                 ['code' => '1200', 'name' => 'Inventory', 'account_category' => 'asset', 'mapping_key' => 'inventory_asset'],
+                ['code' => '1500', 'name' => 'Fixed Assets', 'account_category' => 'asset'],
+                ['code' => '1510', 'name' => 'Accumulated Depreciation', 'account_category' => 'asset'],
                 ['code' => '2000', 'name' => 'Accounts Payable', 'account_category' => 'liability', 'mapping_key' => 'accounts_payable'],
                 ['code' => '2100', 'name' => 'Sales Tax Payable', 'account_category' => 'liability', 'mapping_key' => 'sales_tax_payable'],
                 ['code' => '2200', 'name' => 'Payroll Payable', 'account_category' => 'liability'],
                 ['code' => '3000', 'name' => "Owner's Equity", 'account_category' => 'equity'],
                 ['code' => '3100', 'name' => 'Retained Earnings', 'account_category' => 'equity'],
                 ['code' => '4000', 'name' => 'Sales Income', 'account_category' => 'income', 'mapping_key' => 'sales_income'],
+                ['code' => '4900', 'name' => 'Gain/Loss on Asset Disposal', 'account_category' => 'income', 'mapping_key' => 'asset_disposal_gain_loss'],
                 ['code' => '5000', 'name' => 'Cost of Goods Sold', 'account_category' => 'expense', 'mapping_key' => 'cogs_expense'],
                 ['code' => '5100', 'name' => 'General Expenses', 'account_category' => 'expense', 'mapping_key' => 'expense_general'],
                 ['code' => '5200', 'name' => 'Payroll Expense', 'account_category' => 'expense', 'mapping_key' => 'payroll_expense'],
                 ['code' => '5300', 'name' => 'Inventory Shrinkage', 'account_category' => 'expense', 'mapping_key' => 'inventory_shrinkage_expense'],
+                ['code' => '5400', 'name' => 'Depreciation Expense', 'account_category' => 'expense'],
             ];
 
             \DB::beginTransaction();

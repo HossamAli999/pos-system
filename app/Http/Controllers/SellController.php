@@ -316,7 +316,14 @@ class SellController extends Controller
                 $sells->addSelect('transactions.is_recurring', 'transactions.recur_parent_id');
             }
             $sales_order_statuses = Transaction::sales_order_statuses();
-            $datatable = Datatables::of($sells)
+            $datatable = Datatables::of($sells);
+            // count rows without computing the paid totals and other selected
+            // subqueries for every sale; the dashboard's sales orders filter
+            // uses a HAVING on a selected column, so it keeps them
+            if (empty(request()->input('for_dashboard_sales_order'))) {
+                $datatable->ignoreSelectsInCountQuery();
+            }
+            $datatable = $datatable
                 ->addColumn(
                     'action',
                     function ($row) use ($only_shipments, $is_admin, $sale_type) {

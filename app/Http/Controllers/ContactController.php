@@ -134,7 +134,7 @@ class ContactController extends Controller
                 ->where('uc.user_id', request()->input('assigned_to'));
         }
 
-        return Datatables::of($contact)
+        return $this->contactsTable($contact)
             ->addColumn('address', '{{implode(", ", array_filter([$address_line_1, $address_line_2, $city, $state, $country, $zip_code]))}}')
             ->addColumn(
                 'due',
@@ -360,7 +360,7 @@ class ContactController extends Controller
             $query->where('contacts.contact_status', request()->input('contact_status'));
         }
 
-        $contacts = Datatables::of($query)
+        $contacts = $this->contactsTable($query)
             ->addColumn('address', '{{implode(", ", array_filter([$address_line_1, $address_line_2, $city, $state, $country, $zip_code]))}}')
             ->addColumn(
                 'due',
@@ -1618,5 +1618,21 @@ class ContactController extends Controller
             'is_mobile_exists' => ! empty($contacts),
             'msg' => __('lang_v1.mobile_already_registered', ['contacts' => implode(', ', $contacts), 'mobile' => $mobile_number]),
         ];
+    }
+
+    /**
+     * The contact lists select per-contact sums over all their transactions;
+     * counting the rows does not need them. Kept when a filter adds a HAVING
+     * on one of those sums, or the select carries bindings.
+     */
+    private function contactsTable($query)
+    {
+        $datatable = Datatables::of($query);
+        $base = $query->getQuery();
+        if (empty($base->havings) && empty($base->bindings['select'])) {
+            $datatable->ignoreSelectsInCountQuery();
+        }
+
+        return $datatable;
     }
 }

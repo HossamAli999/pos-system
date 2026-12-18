@@ -87,6 +87,21 @@ class HomeController extends Controller
 
         $all_locations = BusinessLocation::forDropdown($business_id)->toArray();
 
+        // totals by day and by month (overall and per location), summed in one
+        // pass: filtering the collection for every point of every chart scanned
+        // the year's rows a few hundred times (about a second on a busy shop)
+        $by_date = [];
+        $by_date_location = [];
+        $by_month = [];
+        $by_month_location = [];
+        foreach ($sells_this_fy as $row) {
+            $total = (float) $row->total_sells;
+            $by_date[$row->date] = ($by_date[$row->date] ?? 0) + $total;
+            $by_date_location[$row->date][$row->location_id] = ($by_date_location[$row->date][$row->location_id] ?? 0) + $total;
+            $by_month[$row->yearmonth] = ($by_month[$row->yearmonth] ?? 0) + $total;
+            $by_month_location[$row->yearmonth][$row->location_id] = ($by_month_location[$row->yearmonth][$row->location_id] ?? 0) + $total;
+        }
+
         //Chart for sells last 30 days
         $labels = [];
         $all_sell_values = [];
@@ -97,13 +112,7 @@ class HomeController extends Controller
 
             $labels[] = \Carbon\Carbon::parse($date)->translatedFormat('j M');
 
-            $total_sell_on_date = $sells_this_fy->where('date', $date)->sum('total_sells');
-
-            if (! empty($total_sell_on_date)) {
-                $all_sell_values[] = (float) $total_sell_on_date;
-            } else {
-                $all_sell_values[] = 0;
-            }
+            $all_sell_values[] = (float) ($by_date[$date] ?? 0);
         }
 
         //Group sells by location
@@ -111,13 +120,7 @@ class HomeController extends Controller
         foreach ($all_locations as $loc_id => $loc_name) {
             $values = [];
             foreach ($dates as $date) {
-                $total_sell_on_date_location = $sells_this_fy->where('date', $date)->where('location_id', $loc_id)->sum('total_sells');
-
-                if (! empty($total_sell_on_date_location)) {
-                    $values[] = (float) $total_sell_on_date_location;
-                } else {
-                    $values[] = 0;
-                }
+                $values[] = (float) ($by_date_location[$date][$loc_id] ?? 0);
             }
             $location_sells[$loc_id]['loc_label'] = $loc_name;
             $location_sells[$loc_id]['values'] = $values;
@@ -146,7 +149,7 @@ class HomeController extends Controller
         //the 30 days before, all locations together, as a muted dashed line
         $previous_sell_values = [];
         for ($i = 59; $i >= 30; $i--) {
-            $previous_sell_values[] = (float) $sells_this_fy->where('date', \Carbon::now()->subDays($i)->format('Y-m-d'))->sum('total_sells');
+            $previous_sell_values[] = (float) ($by_date[\Carbon::now()->subDays($i)->format('Y-m-d')] ?? 0);
         }
         if (array_sum($previous_sell_values) > 0) {
             $sells_chart_1->dataset(__('lang_v1.previous_30_days'), 'spline', $previous_sell_values)
@@ -181,13 +184,7 @@ class HomeController extends Controller
                             ->translatedFormat('M');
             $date = strtotime('+1 month', $date);
 
-            $total_sell_in_month_year = $sells_this_fy->where('yearmonth', $month_year)->sum('total_sells');
-
-            if (! empty($total_sell_in_month_year)) {
-                $values[] = (float) $total_sell_in_month_year;
-            } else {
-                $values[] = 0;
-            }
+            $values[] = (float) ($by_month[$month_year] ?? 0);
         } while ($month_year != $last);
 
         $fy_sells_by_location_data = [];
@@ -195,13 +192,7 @@ class HomeController extends Controller
         foreach ($all_locations as $loc_id => $loc_name) {
             $values_data = [];
             foreach ($fy_months as $month) {
-                $total_sell_in_month_year_location = $sells_this_fy->where('yearmonth', $month)->where('location_id', $loc_id)->sum('total_sells');
-
-                if (! empty($total_sell_in_month_year_location)) {
-                    $values_data[] = (float) $total_sell_in_month_year_location;
-                } else {
-                    $values_data[] = 0;
-                }
+                $values_data[] = (float) ($by_month_location[$month][$loc_id] ?? 0);
             }
             $fy_sells_by_location_data[$loc_id]['loc_label'] = $loc_name;
             $fy_sells_by_location_data[$loc_id]['values'] = $values_data;

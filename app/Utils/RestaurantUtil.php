@@ -19,6 +19,16 @@ class RestaurantUtil extends Util
      * *For new orders order_status is 'received'
      * @return obj $orders
      */
+    /**
+     * The kitchen and orders screens show the last day's orders: a sale that
+     * was never marked cooked or served (every retail sale, for one) is not a
+     * live order, and without a bound the screens load the whole sales history.
+     */
+    protected function ordersSince()
+    {
+        return \Carbon::now()->subDay()->format('Y-m-d H:i:s');
+    }
+
     public function getAllOrders($business_id, $filter = [])
     {
         $query = Transaction::leftJoin('contacts', 'transactions.contact_id', '=', 'contacts.id')
@@ -36,8 +46,8 @@ class RestaurantUtil extends Util
                 )
                 ->where('transactions.business_id', $business_id)
                 ->where('transactions.type', 'sell')
-                ->where('transactions.status', 'final');
-        // ->where('transactions.res_order_status', '!=' ,'served');
+                ->where('transactions.status', 'final')
+                ->where('transactions.transaction_date', '>=', $this->ordersSince());
 
         if (empty($filter['order_status'])) {
             $query->where(function ($q) {
@@ -155,7 +165,8 @@ class RestaurantUtil extends Util
                 )
                 ->where('t.business_id', $business_id)
                 ->where('t.type', 'sell')
-                ->where('t.status', 'final');
+                ->where('t.status', 'final')
+                ->where('t.transaction_date', '>=', $this->ordersSince());
 
         if (empty($filter['order_status'])) {
             $query->where(function ($q) {

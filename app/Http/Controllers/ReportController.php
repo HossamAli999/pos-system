@@ -1759,8 +1759,9 @@ class ReportController extends Controller
                     'u.short_name as unit',
                     'transaction_sell_lines.parent_sell_line_id',
                     DB::raw('((transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price_inc_tax) as subtotal')
-                )
-                ->groupBy('transaction_sell_lines.id');
+                );
+                // every join is many-to-one, so each line is one row already; a
+                // GROUP BY here made MySQL build all of them before taking a page
 
             if (! empty($variation_id)) {
                 $query->where('transaction_sell_lines.variation_id', $variation_id);

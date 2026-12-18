@@ -45,6 +45,7 @@ class ManageUserController extends Controller
             $users = User::where('business_id', $business_id)
                         ->user()
                         ->where('is_cmmsn_agnt', 0)
+                        ->with('roles')
                         ->select(['id', 'username',
                             DB::raw("CONCAT(COALESCE(surname, ''), ' ', COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) as full_name"), 'email', 'allow_login', ]);
 
@@ -53,9 +54,10 @@ class ManageUserController extends Controller
                 ->addColumn(
                     'role',
                     function ($row) {
-                        $role_name = $this->moduleUtil->getUserRoleName($row->id);
+                        // roles come with the list instead of two queries per row
+                        $role = $row->roles->first();
 
-                        return $role_name;
+                        return ! empty($role) ? explode('#', $role->name, 2)[0] : '';
                     }
                 )
                 ->addColumn(
@@ -76,6 +78,7 @@ class ManageUserController extends Controller
                     $query->whereRaw("CONCAT(COALESCE(surname, ''), ' ', COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) like ?", ["%{$keyword}%"]);
                 })
                 ->removeColumn('id')
+                ->removeColumn('roles')
                 ->rawColumns(['action', 'username'])
                 ->make(true);
         }

@@ -21,7 +21,7 @@ return [
     'fund_transfer' => 'Fund Transfer',
     'selected_account' => 'Selected Account',
     'transfer_to' => 'Transfer To',
-    'fund_transfered_success' => 'Fund transfered successfully',
+    'fund_transfered_success' => 'Funds transferred successfully',
     'deposit' => 'Deposit',
     'deposited_successfully' => 'Amount deposited successfully',
     'from' => 'From',

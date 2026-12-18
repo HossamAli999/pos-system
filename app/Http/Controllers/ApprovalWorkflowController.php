@@ -45,6 +45,9 @@ class ApprovalWorkflowController extends Controller
 
                     return $html;
                 })
+                ->editColumn('module', function ($row) {
+                    return ApprovalWorkflow::modules()[$row->module] ?? $row->module;
+                })
                 ->editColumn('is_active', function ($row) {
                     return $row->is_active ? '<span class="label bg-green">'.__('lang_v1.active').'</span>' : '<span class="label bg-red">'.__('lang_v1.inactive').'</span>';
                 })
@@ -72,7 +75,9 @@ class ApprovalWorkflowController extends Controller
         $users = User::forDropdown($business_id, false);
         $roles = $this->commonUtil->getDropdownForRoles($business_id);
 
-        return view('approval_workflow.create')->with(compact('users', 'roles'));
+        $modules = ApprovalWorkflow::modules();
+
+        return view('approval_workflow.create')->with(compact('users', 'roles', 'modules'));
     }
 
     /**
@@ -87,6 +92,8 @@ class ApprovalWorkflowController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $request->validate(['module' => 'required|in:'.implode(',', array_keys(ApprovalWorkflow::modules()))]);
+
         try {
             $business_id = $request->session()->get('user.business_id');
 
@@ -96,8 +103,8 @@ class ApprovalWorkflowController extends Controller
                 'business_id' => $business_id,
                 'module' => $request->input('module'),
                 'name' => $request->input('name'),
-                'min_amount' => $request->input('min_amount') !== '' ? $this->commonUtil->num_uf($request->input('min_amount')) : null,
-                'max_amount' => $request->input('max_amount') !== '' ? $this->commonUtil->num_uf($request->input('max_amount')) : null,
+                'min_amount' => $request->filled('min_amount') ? $this->commonUtil->num_uf($request->input('min_amount')) : null,
+                'max_amount' => $request->filled('max_amount') ? $this->commonUtil->num_uf($request->input('max_amount')) : null,
                 'is_active' => ! empty($request->input('is_active')) ? 1 : 0,
                 'created_by' => $request->session()->get('user.id'),
             ]);
@@ -142,7 +149,9 @@ class ApprovalWorkflowController extends Controller
         $users = User::forDropdown($business_id, false);
         $roles = $this->commonUtil->getDropdownForRoles($business_id);
 
-        return view('approval_workflow.edit')->with(compact('workflow', 'users', 'roles'));
+        $modules = ApprovalWorkflow::modules();
+
+        return view('approval_workflow.edit')->with(compact('workflow', 'users', 'roles', 'modules'));
     }
 
     /**
@@ -158,6 +167,8 @@ class ApprovalWorkflowController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $request->validate(['module' => 'required|in:'.implode(',', array_keys(ApprovalWorkflow::modules()))]);
+
         try {
             $business_id = $request->session()->get('user.business_id');
 
@@ -166,8 +177,8 @@ class ApprovalWorkflowController extends Controller
             $workflow = ApprovalWorkflow::where('business_id', $business_id)->findOrFail($id);
             $workflow->module = $request->input('module');
             $workflow->name = $request->input('name');
-            $workflow->min_amount = $request->input('min_amount') !== '' ? $this->commonUtil->num_uf($request->input('min_amount')) : null;
-            $workflow->max_amount = $request->input('max_amount') !== '' ? $this->commonUtil->num_uf($request->input('max_amount')) : null;
+            $workflow->min_amount = $request->filled('min_amount') ? $this->commonUtil->num_uf($request->input('min_amount')) : null;
+            $workflow->max_amount = $request->filled('max_amount') ? $this->commonUtil->num_uf($request->input('max_amount')) : null;
             $workflow->is_active = ! empty($request->input('is_active')) ? 1 : 0;
             $workflow->save();
 

@@ -200,7 +200,7 @@
                         success: function(result) {
                             if (result.success == true) {
                                 toastr.success(result.msg);
-                                location.reload();
+                                setTimeout(function() { location.reload(); }, 1000);
                             } else {
                                 toastr.error(result.msg);
                             }

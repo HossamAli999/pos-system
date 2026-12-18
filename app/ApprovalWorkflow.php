@@ -40,6 +40,15 @@ class ApprovalWorkflow extends Model
      * or null if none is configured — callers should fall back to their existing status-flag
      * behavior when this returns null.
      */
+    /**
+     * The documents that can go through an approval workflow, keyed by the
+     * module name stored on the workflow.
+     */
+    public static function modules()
+    {
+        return ['leave_request' => __('hr.leave_requests')];
+    }
+
     public static function findForModule($business_id, $module, $amount = null)
     {
         $query = self::where('business_id', $business_id)

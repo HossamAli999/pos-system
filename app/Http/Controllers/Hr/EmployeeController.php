@@ -271,7 +271,7 @@ class EmployeeController extends Controller
                 $request->input('status', 'terminated')
             );
 
-            $output = ['success' => true, 'msg' => __('hr.employee_updated_success')];
+            $output = ['success' => true, 'msg' => ($request->input('status') == 'resigned' ? __('hr.employee_resigned_success') : __('hr.employee_terminated_success'))];
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 

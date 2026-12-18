@@ -20,7 +20,7 @@
             <div class="col-md-4">
                 <div class="form-group">
                     {!! Form::label('module', __('approval.module').':*') !!}
-                    {!! Form::text('module', null, ['class' => 'form-control', 'required', 'placeholder' => 'leave_request']); !!}
+                    {!! Form::select('module', $modules, null, ['class' => 'form-control', 'required']); !!}
                     <p class="help-block">@lang('approval.module_help')</p>
                 </div>
             </div>

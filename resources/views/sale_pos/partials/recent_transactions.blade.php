@@ -30,7 +30,7 @@
 				</td>
 				<td>
 					@if(auth()->user()->can('sell.update') || auth()->user()->can('direct_sell.update'))
-					<a href="{{action([\App\Http\Controllers\SellPosController::class, 'edit'], [$transaction->id]).$subtype}}">
+					<a href="{{route('pos.edit', [$transaction->id]).$subtype}}">
 	    				<i class="fas fa-pen text-muted" aria-hidden="true" title="{{__('lang_v1.click_to_edit')}}"></i>
 	    			</a>
 	    			@endif

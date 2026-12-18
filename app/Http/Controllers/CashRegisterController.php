@@ -229,6 +229,11 @@ class CashRegisterController extends Controller
             ];
         }
 
+        //Going back to the POS would only ask to open a register again (and lose this message).
+        if (! empty($output['success']) && str_contains(url()->previous(), '/pos')) {
+            return redirect()->action([\App\Http\Controllers\HomeController::class, 'index'])->with('status', $output);
+        }
+
         return redirect()->back()->with('status', $output);
     }
 }

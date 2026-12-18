@@ -564,7 +564,7 @@ class SellPosController extends Controller
                     return redirect()->to($url.'?print_on_load=true');
                 }
 
-                $msg = trans('sale.pos_sale_added');
+                $msg = $transaction->is_suspend == 1 ? trans('lang_v1.sale_suspended') : trans('sale.pos_sale_added');
                 $receipt = '';
                 $invoice_layout_id = $request->input('invoice_layout_id');
                 $print_invoice = false;
@@ -2199,7 +2199,7 @@ class SellPosController extends Controller
                             $html .= '<a href="'.action([\App\Http\Controllers\SellPosController::class, 'toggleRecurringInvoices'], [$row->id]).'" class="toggle_recurring_invoice btn btn-xs '.$link_class.'"><i class="fa fa-power-off"></i> '.$link_text.'</a>';
 
                             if ($row->is_direct_sale == 0) {
-                                $html .= '<a target="_blank" class="btn btn-xs btn-primary" href="'.action([\App\Http\Controllers\SellPosController::class, 'edit'], [$row->id]).'"><i class="glyphicon glyphicon-edit"></i> '.__('messages.edit').'</a>';
+                                $html .= '<a target="_blank" class="btn btn-xs btn-primary" href="'.route('pos.edit', [$row->id]).'"><i class="glyphicon glyphicon-edit"></i> '.__('messages.edit').'</a>';
                             } else {
                                 $html .= '<a target="_blank" class="btn btn-xs btn-primary" href="'.action([\App\Http\Controllers\SellController::class, 'edit'], [$row->id]).'"><i class="glyphicon glyphicon-edit"></i> '.__('messages.edit').'</a>';
                             }

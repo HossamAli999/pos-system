@@ -2522,6 +2522,7 @@ $(document).on('submit', 'form#edit_shipping_form', function(e){
         },
         success: function(result) {
             if (result.success == true) {
+                toastr.success(result.msg);
                 var myDropzone = Dropzone.forElement("#shipping_documents_dropzone");
                 myDropzone.processQueue();
                 if (typeof(sell_table) != 'undefined') {
@@ -2867,7 +2868,7 @@ $(document).on('click', '#hr_clock_in_btn', function() {
         success: function(result) {
             if (result.success) {
                 toastr.success(result.msg);
-                location.reload();
+                setTimeout(function() { location.reload(); }, 1200);
             } else {
                 toastr.error(result.msg);
                 $('#hr_clock_in_btn').attr('disabled', false);
@@ -2884,7 +2885,7 @@ $(document).on('click', '#hr_clock_out_btn', function() {
         success: function(result) {
             if (result.success) {
                 toastr.success(result.msg);
-                location.reload();
+                setTimeout(function() { location.reload(); }, 1200);
             } else {
                 toastr.error(result.msg);
                 $('#hr_clock_out_btn').attr('disabled', false);

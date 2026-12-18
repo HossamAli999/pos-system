@@ -1046,7 +1046,12 @@ class ContactController extends Controller
                         3 => 'both',
                     ];
                     if (! empty($value[0])) {
-                        $contact_type = strtolower(trim($value[0]));
+                        $contact_type = mb_strtolower(trim($value[0]));
+                        //Accept the number, the English word or the Arabic word.
+                        $contact_type_words = ['customer' => 1, 'supplier' => 2, 'both' => 3, 'عميل' => 1, 'مورد' => 2, 'كلاهما' => 3];
+                        if (isset($contact_type_words[$contact_type])) {
+                            $contact_type = $contact_type_words[$contact_type];
+                        }
                         if (in_array($contact_type, [1, 2, 3])) {
                             $contact_array['type'] = $contact_types[$contact_type];
                             $contact_type = $contact_types[$contact_type];

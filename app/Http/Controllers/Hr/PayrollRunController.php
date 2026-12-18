@@ -108,6 +108,8 @@ class PayrollRunController extends Controller
             $output = ['success' => true, 'msg' => __('hr.payroll_run_generated_success')];
 
             return redirect()->action([\App\Http\Controllers\Hr\PayrollRunController::class, 'show'], [$payroll_run->id])->with('status', $output);
+        } catch (\App\Exceptions\PayrollException $e) {
+            return redirect()->back()->withInput()->with('status', ['success' => false, 'msg' => $e->getMessage()]);
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 

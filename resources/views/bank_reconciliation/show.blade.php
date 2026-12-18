@@ -69,7 +69,7 @@
                                     <select class="form-control select2 manual-match-select" style="width:150px;">
                                         <option value="">@lang('bank_reconciliation.select_transaction')</option>
                                         @foreach($candidate_transactions as $txn)
-                                            <option value="{{$txn->id}}">{{ \Carbon::parse($txn->operation_date)->format('Y-m-d') }} - {{ $txn->note }} ({{ $txn->amount }})</option>
+                                            <option value="{{$txn->id}}">{{ \Carbon::parse($txn->operation_date)->format('Y-m-d') }}@if(!empty($txn->note)) - {{ $txn->note }}@endif (@format_currency($txn->amount))</option>
                                         @endforeach
                                     </select>
                                     <span class="input-group-btn">
@@ -104,7 +104,7 @@
                 success: function(result) {
                     if (result.success == true) {
                         toastr.success(result.msg);
-                        location.reload();
+                        setTimeout(function() { location.reload(); }, 1000);
                     } else {
                         toastr.error(result.msg);
                     }
@@ -126,7 +126,7 @@
                 success: function(result) {
                     if (result.success == true) {
                         toastr.success(result.msg);
-                        location.reload();
+                        setTimeout(function() { location.reload(); }, 1000);
                     } else {
                         toastr.error(result.msg);
                     }
@@ -142,7 +142,7 @@
                 success: function(result) {
                     if (result.success == true) {
                         toastr.success(result.msg);
-                        location.reload();
+                        setTimeout(function() { location.reload(); }, 1000);
                     } else {
                         toastr.error(result.msg);
                     }

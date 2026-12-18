@@ -240,7 +240,9 @@ class AttendanceController extends Controller
 
             $msg = __('hr.import_success_count', ['count' => $result['imported']]);
             if (! empty($result['errors'])) {
-                $msg .= ' '.__('hr.import_errors_count', ['count' => count($result['errors'])]);
+                $msg .= ' '.__('hr.import_errors_count', ['count' => count($result['errors'])])
+                    .' '.implode(' ', array_slice($result['errors'], 0, 3))
+                    .(count($result['errors']) > 3 ? ' …' : '');
             }
 
             $output = ['success' => true, 'msg' => $msg];
@@ -410,6 +412,14 @@ class AttendanceController extends Controller
     {
         if (! auth()->user()->can('attendance.manage')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        $validator = \Validator::make($request->all(), [
+            'name' => 'required|string|max:191',
+            'date' => 'required|date_format:Y-m-d',
+        ], [], ['name' => __('hr.holiday_name'), 'date' => __('hr.holiday_date')]);
+        if ($validator->fails()) {
+            return ['success' => false, 'msg' => $validator->errors()->first()];
         }
 
         try {

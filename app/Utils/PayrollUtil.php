@@ -125,6 +125,11 @@ class PayrollUtil extends Util
                 $total_net += $net_pay;
             }
 
+            //A run with no payslips can't be approved or paid; tell the user why instead.
+            if ($payroll_run->payslips()->count() == 0) {
+                throw new \App\Exceptions\PayrollException(__('hr.payroll_run_no_payslips'));
+            }
+
             $payroll_run->total_earnings = $total_earnings;
             $payroll_run->total_deductions = $total_deductions;
             $payroll_run->total_net_pay = $total_net;
@@ -145,6 +150,10 @@ class PayrollUtil extends Util
 
         if ($payroll_run->status != 'draft') {
             throw new \Exception(__('hr.payroll_run_not_draft'));
+        }
+
+        if ($payroll_run->payslips()->count() == 0) {
+            throw new \Exception(__('hr.payroll_run_no_payslips'));
         }
 
         $payroll_run->status = 'approved';

@@ -20,7 +20,7 @@
             <div class="col-md-4">
                 <div class="form-group">
                     {!! Form::label('module', __('approval.module').':*') !!}
-                    {!! Form::text('module', $workflow->module, ['class' => 'form-control', 'required']); !!}
+                    {!! Form::select('module', $modules, $workflow->module, ['class' => 'form-control', 'required']); !!}
                     <p class="help-block">@lang('approval.module_help')</p>
                 </div>
             </div>

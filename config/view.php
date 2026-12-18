@@ -13,10 +13,12 @@ return [
     |
     */
 
-    'paths' => [
-        base_path('custom_views'),
+    // custom_views/ (optional) overrides resources/views; listed only when it
+    // exists, so view:cache / optimize don't fail on a missing folder.
+    'paths' => array_values(array_filter([
+        is_dir(base_path('custom_views')) ? base_path('custom_views') : null,
         resource_path('views'),
-    ],
+    ])),
 
     /*
     |--------------------------------------------------------------------------

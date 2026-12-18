@@ -6,7 +6,7 @@ return [
     'import_statement' => 'Import bank statement',
     'account' => 'Account',
     'statement_file' => 'Statement file (CSV)',
-    'statement_file_help' => 'Columns, in order, no header row required to skip — but the first row is always skipped: date, description, reference number, debit, credit.',
+    'statement_file_help' => 'Columns, in order: date, description, reference number, debit, credit. The first row is treated as a header and skipped.',
     'upload' => 'Upload',
     'total_lines' => 'Total lines',
     'matched_lines' => 'Matched lines',

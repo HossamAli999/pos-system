@@ -5893,6 +5893,9 @@ class TransactionUtil extends Util
             }
         }
 
+        // the return takes back revenue and cost in the ledger (no-op when it is off)
+        app(JournalUtil::class)->syncTransactionSafely($sell_return);
+
         return $sell_return;
     }
 

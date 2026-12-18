@@ -11,6 +11,7 @@
 
 <section class="content">
     @component('components.widget', ['class' => 'box-primary'])
+        @if(empty($entry->reversal_of_id) && empty($reversed_by))
         @can('journal_entry.create')
             @slot('tool')
                 <div class="box-tools">
@@ -18,11 +19,18 @@
                 </div>
             @endslot
         @endcan
+        @endif
 
         <table class="table">
             <tr><th>@lang('gl.entry_date')</th><td>{{ $entry->entry_date->format('Y-m-d') }}</td></tr>
             <tr><th>@lang('gl.entry_type')</th><td>{{ __('gl.type_'.$entry->entry_type) }}</td></tr>
             <tr><th>@lang('gl.narration')</th><td>{{ $entry->narration }}</td></tr>
+            @if(!empty($entry->reversal_of_id))
+                <tr><th>@lang('gl.reverses_entry')</th><td><a href="{{ action([\App\Http\Controllers\Accounting\JournalEntryController::class, 'show'], [$entry->reversal_of_id]) }}">#{{ $entry->reversal_of_id }}</a></td></tr>
+            @endif
+            @if(!empty($reversed_by))
+                <tr><th>@lang('gl.reversed_by_entry')</th><td><a href="{{ action([\App\Http\Controllers\Accounting\JournalEntryController::class, 'show'], [$reversed_by]) }}">#{{ $reversed_by }}</a></td></tr>
+            @endif
             <tr><th>@lang('gl.source')</th><td>{{ $entry->source_type ? class_basename($entry->source_type).' #'.$entry->source_id : '--' }}</td></tr>
         </table>
 

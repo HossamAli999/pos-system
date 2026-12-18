@@ -16,20 +16,11 @@ class PostJournalForPurchase
 
     public function handle(PurchaseCreatedOrModified $event)
     {
-        try {
-            if (! empty($event->isDeleted)) {
-                return;
-            }
-
-            $transaction = $event->transaction;
-
-            if (empty($transaction) || ! $this->journalUtil->isEnabled($transaction->business_id)) {
-                return;
-            }
-
-            $this->journalUtil->postForPurchase($transaction);
-        } catch (\Throwable $e) {
-            \Log::error('PostJournalForPurchase failed: '.$e->getMessage());
+        // the deletion itself is reversed by Transaction::deleting (JournalUtil::reverseForDeletedTransaction)
+        if (! empty($event->isDeleted)) {
+            return;
         }
+
+        $this->journalUtil->syncTransactionSafely($event->transaction);
     }
 }

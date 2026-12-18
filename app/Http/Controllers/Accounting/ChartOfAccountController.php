@@ -218,7 +218,7 @@ class ChartOfAccountController extends Controller
             $existing_codes = ChartOfAccount::where('business_id', $business_id)->pluck('code')->filter()->toArray();
 
             $default_accounts = [
-                ['code' => '1000', 'name' => 'Cash', 'account_category' => 'asset'],
+                ['code' => '1000', 'name' => 'Cash', 'account_category' => 'asset', 'mapping_key' => 'cash_default'],
                 ['code' => '1010', 'name' => 'Bank', 'account_category' => 'asset'],
                 ['code' => '1100', 'name' => 'Accounts Receivable', 'account_category' => 'asset', 'mapping_key' => 'accounts_receivable'],
                 ['code' => '1200', 'name' => 'Inventory', 'account_category' => 'asset', 'mapping_key' => 'inventory_asset'],

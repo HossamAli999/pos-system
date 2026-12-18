@@ -131,6 +131,8 @@ class CombinedPurchaseReturnController extends Controller
 
                 //update payment status
                 $this->transactionUtil->updatePaymentStatus($purchase_return->id, $purchase_return->final_total);
+
+                app(\App\Utils\JournalUtil::class)->syncTransactionSafely($purchase_return->fresh());
             }
 
             $output = ['success' => 1,
@@ -327,6 +329,8 @@ class CombinedPurchaseReturnController extends Controller
 
                 //update payment status
                 $this->transactionUtil->updatePaymentStatus($purchase_return->id, $purchase_return->final_total);
+
+                app(\App\Utils\JournalUtil::class)->syncTransactionSafely($purchase_return->fresh());
             }
 
             $output = ['success' => 1,

@@ -198,6 +198,7 @@ class ReportBuilderUtil extends Util
                         ->join('journal_entries as je', 'je.id', '=', 'jl.journal_entry_id')
                         ->join('chart_of_accounts as coa', 'coa.id', '=', 'jl.chart_of_account_id')
                         ->where('je.business_id', $business_id)
+                        ->whereNull('je.deleted_at')
                         ->where('je.is_posted', 1);
                 },
                 'fields' => [

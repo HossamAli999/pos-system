@@ -316,6 +316,8 @@ class PurchaseReturnController extends Controller
             //update payment status
             $this->transactionUtil->updatePaymentStatus($return_transaction->id, $return_transaction->final_total);
 
+            app(\App\Utils\JournalUtil::class)->syncTransactionSafely($return_transaction->fresh());
+
             $output = ['success' => 1,
                 'msg' => __('lang_v1.purchase_return_added_success'),
             ];

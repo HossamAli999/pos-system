@@ -21,16 +21,6 @@ class PostJournalForPayment
 
     public function handle(TransactionPaymentAdded $event)
     {
-        try {
-            $business_id = $event->transactionPayment->business_id;
-
-            if (empty($business_id) || ! $this->journalUtil->isEnabled($business_id)) {
-                return;
-            }
-
-            $this->journalUtil->postForPayment($event->transactionPayment, $event->formInput);
-        } catch (\Throwable $e) {
-            \Log::error('PostJournalForPayment failed: '.$e->getMessage());
-        }
+        $this->journalUtil->syncPaymentSafely($event->transactionPayment, (array) $event->formInput);
     }
 }

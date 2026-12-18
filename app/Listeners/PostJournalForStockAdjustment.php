@@ -16,16 +16,11 @@ class PostJournalForStockAdjustment
 
     public function handle(StockAdjustmentCreatedOrModified $event)
     {
-        try {
-            $stock_adjustment = $event->stockAdjustment;
-
-            if (empty($stock_adjustment) || ! $this->journalUtil->isEnabled($stock_adjustment->business_id)) {
-                return;
-            }
-
-            $this->journalUtil->postForStockAdjustment($stock_adjustment);
-        } catch (\Throwable $e) {
-            \Log::error('PostJournalForStockAdjustment failed: '.$e->getMessage());
+        // the deletion itself is reversed by Transaction::deleting (JournalUtil::reverseForDeletedTransaction)
+        if (($event->action ?? null) == 'deleted') {
+            return;
         }
+
+        $this->journalUtil->syncTransactionSafely($event->stockAdjustment);
     }
 }

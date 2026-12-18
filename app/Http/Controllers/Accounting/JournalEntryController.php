@@ -145,8 +145,9 @@ class JournalEntryController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
         $entry = JournalEntry::where('business_id', $business_id)->with('lines.chart_of_account', 'created_by_user')->findOrFail($id);
+        $reversed_by = JournalEntry::where('reversal_of_id', $entry->id)->value('id');
 
-        return view('accounting.journal_entries.show')->with(compact('entry'));
+        return view('accounting.journal_entries.show')->with(compact('entry', 'reversed_by'));
     }
 
     /**
@@ -168,6 +169,8 @@ class JournalEntryController extends Controller
             $this->journalUtil->reverseEntry($entry->id, null, auth()->user()->id);
 
             $output = ['success' => true, 'msg' => __('gl.entry_reversed_success')];
+        } catch (\InvalidArgumentException $e) {
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 

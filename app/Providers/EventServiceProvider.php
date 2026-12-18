@@ -24,10 +24,12 @@ class EventServiceProvider extends ServiceProvider
 
         \App\Events\TransactionPaymentUpdated::class => [
             \App\Listeners\UpdateAccountTransaction::class,
+            \App\Listeners\SyncJournalForPaymentUpdate::class,
         ],
 
         \App\Events\TransactionPaymentDeleted::class => [
             \App\Listeners\DeleteAccountTransaction::class,
+            \App\Listeners\ReverseJournalForPayment::class,
         ],
 
         \App\Events\SellCreatedOrModified::class => [

@@ -21,7 +21,7 @@ class ChartOfAccountMappingController extends Controller
             'sales_income', 'accounts_receivable', 'sales_tax_payable',
             'cogs_expense', 'inventory_asset', 'accounts_payable',
             'expense_general', 'inventory_shrinkage_expense', 'payroll_expense',
-            'asset_disposal_gain_loss',
+            'asset_disposal_gain_loss', 'cash_default',
         ];
     }
 

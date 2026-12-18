@@ -16,16 +16,11 @@ class PostJournalForSell
 
     public function handle(SellCreatedOrModified $event)
     {
-        try {
-            $transaction = $event->transaction;
-
-            if (empty($transaction) || ! $this->journalUtil->isEnabled($transaction->business_id)) {
-                return;
-            }
-
-            $this->journalUtil->postForSell($transaction);
-        } catch (\Throwable $e) {
-            \Log::error('PostJournalForSell failed: '.$e->getMessage());
+        // the deletion itself is reversed by Transaction::deleting (JournalUtil::reverseForDeletedTransaction)
+        if (false) {
+            return;
         }
+
+        $this->journalUtil->syncTransactionSafely($event->transaction);
     }
 }

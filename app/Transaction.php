@@ -55,6 +55,14 @@ class Transaction extends Model
                 }
             }
         });
+
+        // a deleted sale, purchase, expense, return or adjustment leaves
+        // nothing behind in the double-entry ledger (no-op when it is off)
+        static::deleting(function ($transaction) {
+            if (in_array($transaction->type, \App\Utils\JournalUtil::POSTING_TYPES)) {
+                app(\App\Utils\JournalUtil::class)->reverseForDeletedTransaction($transaction);
+            }
+        });
     }
 
     /**

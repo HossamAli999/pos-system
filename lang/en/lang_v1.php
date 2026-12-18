@@ -1666,4 +1666,10 @@ return [
     'error_transfer_status' => "Choose a valid transfer status.",
     'error_transfer_completed' => "This transfer is completed and its stock has moved; it cannot be changed.",
     'error_opening_stock_negative' => "Opening stock quantities and prices cannot be negative.",
+    'error_sell_price_invalid' => "Prices and discounts cannot be negative, and a percentage discount cannot exceed 100%.",
+    'error_sell_price_below_list' => "The price of :product is below its selling price, and you are not allowed to change prices.",
+    'error_sell_discount_not_allowed' => "The discount on :product is more than allowed, and you are not allowed to change discounts.",
+    'error_sell_order_discount_not_allowed' => "You are not allowed to change the discount on the sale.",
+    'error_no_invoice_scheme' => 'No invoice scheme is set for this location. Add one in Settings → Invoice settings.',
+    'error_tax_group_taxes' => 'Choose at least one tax of this business for the group.',
 ];

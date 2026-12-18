@@ -336,6 +336,12 @@ class SellPosController extends Controller
 
                 DB::beginTransaction();
 
+                // prices and discounts the user may not change on screen are checked here too
+                $sellPriceUtil = new \App\Utils\SellPriceUtil();
+                $sellPriceUtil->checkLines($business_id, $input['location_id'] ?? null, $input['products'],
+                    $input['price_group'] ?? null, $input['contact_id'] ?? null, $is_direct_sale);
+                $sellPriceUtil->checkOrderDiscount($business_id, $input, $invoice_total['total_before_tax'] ?? 0, $is_direct_sale);
+
                 if (empty($request->input('transaction_date'))) {
                     $input['transaction_date'] = \Carbon::now();
                 } else {
@@ -607,6 +613,9 @@ class SellPosController extends Controller
                 $msg = $e->getMessage();
             }
             if (get_class($e) == \App\Exceptions\AdvanceBalanceNotAvailable::class) {
+                $msg = $e->getMessage();
+            }
+            if ($e instanceof \InvalidArgumentException) {
                 $msg = $e->getMessage();
             }
 
@@ -1213,6 +1222,15 @@ class SellPosController extends Controller
                 //Begin transaction
                 DB::beginTransaction();
 
+                $sellPriceUtil = new \App\Utils\SellPriceUtil();
+                $sellPriceUtil->checkLines($business_id, $input['location_id'] ?? $transaction_before->location_id, $input['products'],
+                    $input['price_group'] ?? null, $input['contact_id'] ?? $transaction_before->contact_id, $is_direct_sale, $transaction_before);
+                // an edit may keep the discount the sale already had
+                if ((float) $this->productUtil->num_uf($input['discount_amount'] ?? 0) != (float) $transaction_before->discount_amount
+                    || ($input['discount_type'] ?? null) != $transaction_before->discount_type) {
+                    $sellPriceUtil->checkOrderDiscount($business_id, $input, $invoice_total['total_before_tax'] ?? 0, $is_direct_sale);
+                }
+
                 $transaction = $this->transactionUtil->updateSellTransaction($id, $business_id, $input, $invoice_total, $user_id);
 
                 //update service staff timer
@@ -1376,7 +1394,7 @@ class SellPosController extends Controller
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $e instanceof \InvalidArgumentException || $e instanceof \App\Exceptions\PurchaseSellMismatch ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
         }
 

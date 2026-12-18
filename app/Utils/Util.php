@@ -279,8 +279,10 @@ class Util
             $business_id = request()->session()->get('user.business_id');
         }
 
+        // lock the counter row: two documents saved at once must not get the same number
         $ref = ReferenceCount::where('ref_type', $type)
             ->where('business_id', $business_id)
+            ->lockForUpdate()
             ->first();
         if (! empty($ref)) {
             $ref->ref_count += 1;

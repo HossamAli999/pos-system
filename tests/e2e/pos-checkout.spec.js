@@ -1,15 +1,16 @@
 // The cashier's main path on the POS screen: add products, apply a
 // discount, take a multi-pay payment, get a receipt. Uses the demo data
-// from DummyBusinessSeeder (user admin / 123456).
+// from DummyBusinessSeeder (user admin / 123456; E2E_USER and E2E_PASS
+// run it as another user, e.g. the demo cashier without price rights).
 const { test, expect } = require('@playwright/test');
 
 const money = (text) => parseFloat(String(text).replace(/[^0-9.\-]/g, ''));
 
 async function login(page) {
     await page.goto('/login');
-    await page.fill('input[name=username]', 'admin');
-    await page.fill('input[name=password]', '123456');
-    await Promise.all([page.waitForURL(/\/home/), page.click('button[type=submit]')]);
+    await page.fill('input[name=username]', process.env.E2E_USER || 'admin');
+    await page.fill('input[name=password]', process.env.E2E_PASS || '123456');
+    await Promise.all([page.waitForURL((url) => !/\/login/.test(url.pathname)), page.click('button[type=submit]')]);
 }
 
 async function openPos(page) {
@@ -40,21 +41,27 @@ test('add products, discount, multi-pay checkout, receipt', async ({ page }) => 
     await expect(page.locator('#pos_table tbody tr')).toHaveCount(2);
     await expect(page.locator('#pos_table tbody tr').nth(1).locator('input.pos_quantity')).toHaveValue(/^2/);
 
-    // total payable = sum of line subtotals (no discount yet)
-    await page.click('#pos-edit-discount');
-    await page.selectOption('#discount_type_modal', 'fixed');
-    await page.fill('#discount_amount_modal', '0');
-    await page.click('#posEditDiscountModalUpdate');
-    const subtotal = money(await page.locator('.price_total').innerText());
-    await expect.poll(async () => money(await page.locator('#total_payable').innerText())).toBeCloseTo(subtotal, 2);
+    // a user without the "edit discount" right has no discount button: the
+    // sale then goes through at the default discount
+    const canDiscount = (await page.locator('#pos-edit-discount').count()) > 0;
+    let total;
+    if (canDiscount) {
+        // total payable = sum of line subtotals (no discount yet)
+        await page.click('#pos-edit-discount');
+        await page.selectOption('#discount_type_modal', 'fixed');
+        await page.fill('#discount_amount_modal', '0');
+        await page.click('#posEditDiscountModalUpdate');
+        const subtotal = money(await page.locator('.price_total').innerText());
+        await expect.poll(async () => money(await page.locator('#total_payable').innerText())).toBeCloseTo(subtotal, 2);
 
-    // a fixed discount of 10 lowers the total by exactly 10
-    await page.click('#pos-edit-discount');
-    await page.selectOption('#discount_type_modal', 'fixed');
-    await page.fill('#discount_amount_modal', '10');
-    await page.click('#posEditDiscountModalUpdate');
-    await expect.poll(async () => money(await page.locator('#total_payable').innerText())).toBeCloseTo(subtotal - 10, 2);
-    const total = money(await page.locator('#total_payable').innerText());
+        // a fixed discount of 10 lowers the total by exactly 10
+        await page.click('#pos-edit-discount');
+        await page.selectOption('#discount_type_modal', 'fixed');
+        await page.fill('#discount_amount_modal', '10');
+        await page.click('#posEditDiscountModalUpdate');
+        await expect.poll(async () => money(await page.locator('#total_payable').innerText())).toBeCloseTo(subtotal - 10, 2);
+    }
+    total = money(await page.locator('#total_payable').innerText());
 
     // multi-pay: the payment row is pre-filled with the full amount, nothing left to pay
     await page.click('#pos-finalize');

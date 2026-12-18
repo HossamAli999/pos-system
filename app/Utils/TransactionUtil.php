@@ -2229,11 +2229,17 @@ class TransactionUtil extends Util
     public function getInvoiceNumber($business_id, $status, $location_id, $invoice_scheme_id = null, $sale_type = null)
     {
         if ($status == 'final') {
-            if (empty($invoice_scheme_id)) {
-                $scheme = $this->getInvoiceScheme($business_id, $location_id);
-            } else {
+            $scheme = null;
+            if (! empty($invoice_scheme_id)) {
                 $scheme = InvoiceScheme::where('business_id', $business_id)
+                                        ->lockForUpdate()
                                         ->find($invoice_scheme_id);
+            }
+            if (empty($scheme)) {
+                $scheme = $this->getInvoiceScheme($business_id, $location_id);
+            }
+            if (empty($scheme)) {
+                throw new \InvalidArgumentException(__('lang_v1.error_no_invoice_scheme'));
             }
 
             if ($scheme->scheme_type == 'blank') {
@@ -2253,6 +2259,14 @@ class TransactionUtil extends Util
 
             //Prefix + count
             $invoice_no = $prefix.$count;
+
+            // a random number can repeat: draw again while it is taken in this business
+            if ($scheme->number_type == 'random') {
+                $tries = 0;
+                while ($tries++ < 20 && Transaction::where('business_id', $business_id)->where('invoice_no', $invoice_no)->exists()) {
+                    $invoice_no = $prefix.str_pad(rand(1000, 9 * $max), $scheme->total_digits, '0', STR_PAD_LEFT);
+                }
+            }
 
             //Increment the invoice count
             $scheme->invoice_count = $scheme->invoice_count + 1;
@@ -2280,14 +2294,16 @@ class TransactionUtil extends Util
                     ->where('id', $location_id)
                     ->first()
                     ->invoice_scheme_id;
+        // locked: the caller raises invoice_count, and two sales at once must not share a number
         if (! empty($scheme_id) && $scheme_id != 0) {
-            $scheme = InvoiceScheme::find($scheme_id);
+            $scheme = InvoiceScheme::where('business_id', $business_id)->lockForUpdate()->find($scheme_id);
         }
 
         //Check if scheme is not found then return default scheme
         if (empty($scheme)) {
             $scheme = InvoiceScheme::where('business_id', $business_id)
                     ->where('is_default', 1)
+                    ->lockForUpdate()
                     ->first();
         }
 

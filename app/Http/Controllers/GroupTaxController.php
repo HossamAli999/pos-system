@@ -82,9 +82,15 @@ class GroupTaxController extends Controller
             $input['name'] = $request->input('name');
             $input['business_id'] = $request->session()->get('user.business_id');
             $input['created_by'] = $request->session()->get('user.id');
-            $sub_tax_ids = $request->input('taxes');
-
-            $sub_taxes = TaxRate::whereIn('id', $sub_tax_ids)->get();
+            // only this business's single taxes can go into a group
+            $sub_taxes = TaxRate::where('business_id', $input['business_id'])
+                ->where('is_tax_group', 0)
+                ->whereIn('id', (array) $request->input('taxes', []))
+                ->get();
+            if ($sub_taxes->isEmpty()) {
+                return ['success' => false, 'msg' => __('lang_v1.error_tax_group_taxes')];
+            }
+            $sub_tax_ids = $sub_taxes->pluck('id')->all();
             $amount = 0;
             foreach ($sub_taxes as $sub_tax) {
                 $amount += $sub_tax->amount;
@@ -153,9 +159,14 @@ class GroupTaxController extends Controller
         if (request()->ajax()) {
             try {
                 $business_id = $request->session()->get('user.business_id');
-                $sub_tax_ids = $request->input('taxes');
-
-                $sub_taxes = TaxRate::whereIn('id', $sub_tax_ids)->get();
+                $sub_taxes = TaxRate::where('business_id', $business_id)
+                    ->where('is_tax_group', 0)
+                    ->whereIn('id', (array) $request->input('taxes', []))
+                    ->get();
+                if ($sub_taxes->isEmpty()) {
+                    return ['success' => false, 'msg' => __('lang_v1.error_tax_group_taxes')];
+                }
+                $sub_tax_ids = $sub_taxes->pluck('id')->all();
                 $amount = 0;
                 foreach ($sub_taxes as $sub_tax) {
                     $amount += $sub_tax->amount;

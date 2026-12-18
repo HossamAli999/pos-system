@@ -1081,6 +1081,11 @@ class ProductUtil extends Util
                         ->select(['price_inc_tax', 'price_type'])
                         ->first();
 
+        // no price for this variation in the group: the caller keeps the normal price
+        if (empty($price_group)) {
+            return ['price_inc_tax' => null, 'price_exc_tax' => null];
+        }
+
         if(isset($price_group->price_type) && $price_group->price_type == 'percentage'){
             //calculate the price
             $variation = Variation::find($variation_id);

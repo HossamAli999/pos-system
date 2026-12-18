@@ -92,34 +92,48 @@ class AttendanceUtil extends Util
      */
     public function getUnpaidDaysInPeriod($employee_id, $start_date, $end_date)
     {
-        $absent_days = AttendanceLog::where('employee_id', $employee_id)
+        return count($this->getUnpaidDatesInPeriod($employee_id, $start_date, $end_date));
+    }
+
+    /**
+     * The days in the period the employee is not paid for: logged absences and
+     * days of approved unpaid leave. A set of dates, so an absence logged on a
+     * day of unpaid leave is one unpaid day, not two.
+     *
+     * @return array ['Y-m-d' => true]
+     */
+    public function getUnpaidDatesInPeriod($employee_id, $start_date, $end_date)
+    {
+        $period_start = \Carbon::parse($start_date)->startOfDay();
+        $period_end = \Carbon::parse($end_date)->startOfDay();
+
+        $dates = [];
+        AttendanceLog::where('employee_id', $employee_id)
             ->where('status', 'absent')
-            ->whereBetween('attendance_date', [$start_date, $end_date])
-            ->count();
+            ->whereBetween('attendance_date', [$period_start->toDateString(), $period_end->toDateString()])
+            ->pluck('attendance_date')
+            ->each(function ($date) use (&$dates) {
+                $dates[\Carbon::parse($date)->toDateString()] = true;
+            });
 
-        $period_start = \Carbon::parse($start_date);
-        $period_end = \Carbon::parse($end_date);
-
-        $unpaid_leave_days = LeaveRequest::where('employee_id', $employee_id)
+        $leaves = LeaveRequest::where('employee_id', $employee_id)
             ->where('status', 'approved')
             ->whereHas('leave_type', function ($q) {
                 $q->where('is_paid', 0);
             })
-            ->where('start_date', '<=', $end_date)
-            ->where('end_date', '>=', $start_date)
-            ->get()
-            ->sum(function ($leave) use ($period_start, $period_end) {
-                $overlap_start = $leave->start_date->greaterThan($period_start) ? $leave->start_date : $period_start;
-                $overlap_end = $leave->end_date->lessThan($period_end) ? $leave->end_date : $period_end;
+            ->where('start_date', '<=', $period_end->toDateString())
+            ->where('end_date', '>=', $period_start->toDateString())
+            ->get();
 
-                if ($overlap_end->lessThan($overlap_start)) {
-                    return 0;
-                }
+        foreach ($leaves as $leave) {
+            $day = $leave->start_date->copy()->startOfDay()->max($period_start);
+            $last = $leave->end_date->copy()->startOfDay()->min($period_end);
+            for (; $day->lte($last); $day->addDay()) {
+                $dates[$day->toDateString()] = true;
+            }
+        }
 
-                return (int) $overlap_start->diffInDays($overlap_end, true) + 1;
-            });
-
-        return $absent_days + $unpaid_leave_days;
+        return $dates;
     }
 
     /**

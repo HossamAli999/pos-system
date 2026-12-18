@@ -31,6 +31,9 @@ class PayrollUtil extends Util
             'business_locations' => $location_id,
             'employees' => $employee_ids,
         ]);
+        $this->validatePeriod($pay_period_start, $pay_period_end, $pay_date);
+        $period_start = \Carbon::parse($pay_period_start)->startOfDay();
+        $period_end = \Carbon::parse($pay_period_end)->startOfDay();
 
         DB::beginTransaction();
         try {
@@ -44,7 +47,20 @@ class PayrollUtil extends Util
                 'created_by' => $user_id,
             ]);
 
-            $query = Employee::where('business_id', $business_id)->where('status', 'active');
+            // everyone employed for part of the period: active staff, staff on
+            // leave (unpaid leave days are deducted below), and staff who left
+            // during the period (paid up to their last day)
+            $query = Employee::where('business_id', $business_id)
+                ->where(function ($q) use ($period_start) {
+                    $q->whereIn('status', ['active', 'on_leave'])
+                        ->orWhere(function ($q) use ($period_start) {
+                            $q->whereIn('status', ['terminated', 'resigned'])
+                                ->whereDate('termination_date', '>=', $period_start->toDateString());
+                        });
+                })
+                ->where(function ($q) use ($period_end) {
+                    $q->whereNull('date_of_joining')->orWhereDate('date_of_joining', '<=', $period_end->toDateString());
+                });
 
             if (! empty($location_id)) {
                 $query->where(function ($q) use ($location_id) {
@@ -57,8 +73,9 @@ class PayrollUtil extends Util
             }
 
             $employees = $query->get();
+            $this->rejectOverlappingRuns($business_id, $employees, $period_start, $period_end);
 
-            $period_days = (int) \Carbon::parse($pay_period_start)->diffInDays(\Carbon::parse($pay_period_end), true) + 1;
+            $period_days = (int) $period_start->diffInDays($period_end, true) + 1;
 
             $total_earnings = 0;
             $total_deductions = 0;
@@ -77,9 +94,21 @@ class PayrollUtil extends Util
                 $gross_earnings = $structure->basic_salary + $components->where('type', 'earning')->sum('amount');
                 $deductions = $components->where('type', 'deduction')->sum('amount');
 
-                $unpaid_days = $this->attendanceUtil->getUnpaidDaysInPeriod($employee->id, $pay_period_start, $pay_period_end);
+                // days of the period outside the employment (joined late, left early)
+                $employed_from = ! empty($employee->date_of_joining) ? \Carbon::parse($employee->date_of_joining)->startOfDay()->max($period_start) : $period_start->copy();
+                $employed_to = in_array($employee->status, ['terminated', 'resigned']) && ! empty($employee->termination_date)
+                    ? \Carbon::parse($employee->termination_date)->startOfDay()->min($period_end) : $period_end->copy();
+                $employed_days = $employed_to->lt($employed_from) ? 0 : (int) $employed_from->diffInDays($employed_to, true) + 1;
+                $not_employed_days = $period_days - $employed_days;
+
+                // unpaid days only count while employed; never more than the period
+                $unpaid_days = $employed_days > 0
+                    ? count($this->attendanceUtil->getUnpaidDatesInPeriod($employee->id, $employed_from, $employed_to)) : 0;
+
                 $per_day_rate = $period_days > 0 ? ($gross_earnings / $period_days) : 0;
-                $unpaid_deduction = round($per_day_rate * $unpaid_days, 4);
+                $not_employed_deduction = round($per_day_rate * $not_employed_days, 4);
+                $unpaid_deduction = round(min($per_day_rate * $unpaid_days, $gross_earnings - $not_employed_deduction), 4);
+                $unpaid_deduction += $not_employed_deduction;
 
                 $net_pay = $gross_earnings - $deductions - $unpaid_deduction;
 
@@ -111,12 +140,20 @@ class PayrollUtil extends Util
                     ]);
                 }
 
-                if ($unpaid_deduction > 0) {
+                if ($not_employed_deduction > 0) {
+                    PayslipLine::create([
+                        'payslip_id' => $payslip->id,
+                        'component_name' => __('hr.not_employed_deduction', ['days' => $not_employed_days]),
+                        'type' => 'deduction',
+                        'amount' => $not_employed_deduction,
+                    ]);
+                }
+                if ($unpaid_deduction - $not_employed_deduction > 0) {
                     PayslipLine::create([
                         'payslip_id' => $payslip->id,
                         'component_name' => __('hr.unpaid_absence_deduction'),
                         'type' => 'deduction',
-                        'amount' => $unpaid_deduction,
+                        'amount' => round($unpaid_deduction - $not_employed_deduction, 4),
                     ]);
                 }
 
@@ -142,6 +179,47 @@ class PayrollUtil extends Util
         }
 
         return $payroll_run->fresh('payslips');
+    }
+
+    /**
+     * @throws \App\Exceptions\PayrollException
+     */
+    protected function validatePeriod($start, $end, $pay_date)
+    {
+        foreach ([$start, $end, $pay_date] as $date) {
+            if (empty($date) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || strtotime($date) === false) {
+                throw new \App\Exceptions\PayrollException(__('hr.payroll_invalid_dates'));
+            }
+        }
+        $start = \Carbon::parse($start);
+        $end = \Carbon::parse($end);
+        if ($end->lt($start) || $start->diffInDays($end, true) > 366) {
+            throw new \App\Exceptions\PayrollException(__('hr.payroll_invalid_period'));
+        }
+    }
+
+    /**
+     * An employee already in a draft, approved or paid run for any day of
+     * this period would be paid twice; name them so the user can cancel that
+     * run or change the dates.
+     *
+     * @throws \App\Exceptions\PayrollException
+     */
+    protected function rejectOverlappingRuns($business_id, $employees, $period_start, $period_end)
+    {
+        $taken = Payslip::whereIn('employee_id', $employees->pluck('id'))
+            ->whereHas('payroll_run', function ($q) use ($business_id, $period_start, $period_end) {
+                $q->where('business_id', $business_id)
+                    ->where('status', '!=', 'cancelled')
+                    ->whereDate('pay_period_start', '<=', $period_end->toDateString())
+                    ->whereDate('pay_period_end', '>=', $period_start->toDateString());
+            })
+            ->pluck('employee_id')->unique();
+
+        if ($taken->isNotEmpty()) {
+            $names = $employees->whereIn('id', $taken)->take(5)->map(fn ($e) => $e->full_name ?? trim($e->first_name.' '.$e->last_name))->implode(', ');
+            throw new \App\Exceptions\PayrollException(__('hr.payroll_period_overlaps', ['names' => $names.($taken->count() > 5 ? '…' : '')]));
+        }
     }
 
     public function approvePayrollRun($payroll_run_id, $business_id, $user_id)

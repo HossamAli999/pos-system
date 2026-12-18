@@ -230,4 +230,9 @@ return [
     'month_year' => 'Month / year',
     'shift' => 'Shift',
     'shift_help' => 'Clocking in after the shift start plus its grace period marks the day as late.',
+
+    'payroll_invalid_dates' => 'Enter the pay date and the period start and end as dates.',
+    'payroll_invalid_period' => 'The period must end on or after its start, and be a year long at most.',
+    'payroll_period_overlaps' => 'Already in another payroll run for part of this period: :names. Cancel that run or change the dates.',
+    'not_employed_deduction' => 'Days outside employment (:days)',
 ];

@@ -82,6 +82,11 @@ class DummyBusinessSeeder extends Seeder
             ['id' => '8', 'cash_register_id' => '1', 'amount' => '71.25', 'pay_method' => 'cash', 'type' => 'credit', 'transaction_type' => 'sell', 'transaction_id' => '44', 'created_at' => '2018-07-13 07:46:36', 'updated_at' => '2018-07-13 07:46:36'],
             ['id' => '9', 'cash_register_id' => '1', 'amount' => '0.00', 'pay_method' => 'cash', 'type' => 'credit', 'transaction_type' => 'sell', 'transaction_id' => '44', 'created_at' => '2018-07-13 07:46:36', 'updated_at' => '2018-07-13 07:46:36'],
         ];
+        // the register these rows belong to (restaurant demo, closed), so a new
+        // register never gets id 1 and picks up these sales as its own
+        $this->insertRows('cash_registers', [
+            ['id' => '1', 'business_id' => '5', 'location_id' => '5', 'user_id' => '7', 'status' => 'close', 'closed_at' => '2018-07-13 20:00:00', 'closing_amount' => '225.00', 'total_card_slips' => '0', 'total_cheques' => '0', 'created_at' => '2018-07-13 07:39:34', 'updated_at' => '2018-07-13 20:00:00'],
+        ]);
         $this->insertRows('cash_register_transactions', $cash_register_transactions);
 
         DB::insert("INSERT INTO users (id, surname, first_name, last_name, username, email, password, language, contact_no, address, remember_token, business_id, is_cmmsn_agnt, cmmsn_percent, deleted_at, created_at, updated_at) VALUES

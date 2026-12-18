@@ -1841,6 +1841,17 @@ class ProductUtil extends Util
             $query->where('p.not_for_selling', 1);
         }
 
+        if (! empty($filters['product_id'])) {
+            $query->where('p.id', $filters['product_id']);
+        }
+
+        // the number of rows the report has: one per variation and location
+        if ($for == 'count') {
+            $query->select('variations.id')->groupBy('variations.id', 'vld.location_id');
+
+            return DB::query()->fromSub($query->toBase(), 'stock_rows')->count();
+        }
+
         //TODO::Check if result is correct after changing LEFT JOIN to INNER JOIN
         $pl_query_string = $this->get_pl_quantity_sum_string('pl');
 
@@ -1914,8 +1925,7 @@ class ProductUtil extends Util
         )->groupBy('variations.id', 'vld.location_id');
 
         if (! empty($filters['product_id'])) {
-            $products->where('p.id', $filters['product_id'])
-                    ->groupBy('l.id');
+            $products->groupBy('l.id');
         }
 
         if ($for == 'view_product') {

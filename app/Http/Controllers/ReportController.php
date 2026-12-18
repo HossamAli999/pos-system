@@ -237,6 +237,9 @@ class ReportController extends Controller
             }
 
             return Datatables::of($contacts)
+                // the count needs the contacts, not the per-contact sums (no
+                // HAVING or select bindings here, so the count is the same)
+                ->ignoreSelectsInCountQuery()
                 ->editColumn('name', function ($row) {
                     $name = $row->name;
                     if (! empty($row->supplier_business_name)) {
@@ -351,7 +354,11 @@ class ReportController extends Controller
                 return view('product.partials.product_stock_details')->with(compact('product_stock_details'));
             }
 
+            // the total without the sold/transferred/adjusted/value sums: each
+            // of those joins matches at most one row, so the count is the same
+            // and DataTables skips its own count unless a search narrows it
             $datatable = Datatables::of($products)
+                ->setTotalRecords($this->productUtil->getProductStockDetails($business_id, $filters, 'count'))
                 ->editColumn('stock', function ($row) {
                     if ($row->enable_stock) {
                         $stock = $row->stock ? $row->stock : 0;
@@ -1621,8 +1628,9 @@ class ReportController extends Controller
                         'purchase_lines.quantity_adjusted',
                         'u.short_name as unit',
                         DB::raw('((purchase_lines.quantity - purchase_lines.quantity_returned - purchase_lines.quantity_adjusted) * purchase_lines.purchase_price_inc_tax) as subtotal')
-                    )
-                    ->groupBy('purchase_lines.id');
+                    );
+            // one row per purchase line already (every join is many-to-one): a
+            // GROUP BY here only made the page and its count sort every line
             if (! empty($variation_id)) {
                 $query->where('purchase_lines.variation_id', $variation_id);
             }

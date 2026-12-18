@@ -102,6 +102,9 @@ class PurchaseController extends Controller
             }
 
             return Datatables::of($purchases)
+                // count purchases without the payment/return sums (no HAVING or
+                // select bindings in getListPurchases, so the count is the same)
+                ->ignoreSelectsInCountQuery()
                 ->addColumn('action', function ($row) {
                     $html = '<div class="btn-group">
                             <button type="button" class="btn btn-info dropdown-toggle btn-xs" 
@@ -967,7 +970,12 @@ class PurchaseController extends Controller
             if (! empty(request()->location_id)) {
                 $q->ForLocation(request()->location_id);
             }
-            $products = $q->get();
+            // a search box, not a list: 50 at most (a broad term matched every
+            // product), an exact name or SKU first so the limit can't hide it
+            $products = $q->orderByRaw('(products.name = ? OR variations.sub_sku = ? OR products.sku = ?) DESC', [$term, $term, $term])
+                ->orderBy('products.name')
+                ->limit(50)
+                ->get();
 
             $products_array = [];
             foreach ($products as $product) {

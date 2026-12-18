@@ -144,7 +144,8 @@ class OpeningStockController extends Controller
         }
 
         try {
-            $opening_stocks = $request->input('stocks');
+            DB::beginTransaction();
+            $opening_stocks = (array) $request->input('stocks');
             $product_id = $request->input('product_id');
 
             $business_id = $request->session()->get('user.business_id');
@@ -165,8 +166,7 @@ class OpeningStockController extends Controller
                 //Get start date for financial year.
                 $transaction_date = request()->session()->get('financial_year.start');
                 $transaction_date = \Carbon::createFromFormat('Y-m-d', $transaction_date)->toDateTimeString();
-
-                DB::beginTransaction();
+                $variation_ids = $product->variations->pluck('id')->all();
 
                 //$key_os is the location_id
                 foreach ($opening_stocks as $location_id => $value) {
@@ -177,9 +177,16 @@ class OpeningStockController extends Controller
                     //Check if valid location
                     if (array_key_exists($location_id, $locations)) {
                         foreach ($value as $vid => $purchase_lines_data) {
+                            // only this product's own variations
+                            if (! in_array($vid, $variation_ids)) {
+                                throw new \App\Exceptions\CrossBusinessReferenceException();
+                            }
                             //create purchase_lines array
                             foreach ($purchase_lines_data as $k => $pl) {
-                                $purchase_price = $this->productUtil->num_uf(trim($pl['purchase_price']));
+                                $purchase_price = $this->productUtil->num_uf(trim($pl['purchase_price'] ?? 0));
+                                if ($purchase_price < 0 || $this->productUtil->num_uf(trim($pl['quantity'] ?? 0)) < 0) {
+                                    throw new \InvalidArgumentException(__('lang_v1.error_opening_stock_negative'));
+                                }
                                 $item_tax = $this->productUtil->calc_percentage($purchase_price, $tax_percent);
                                 $purchase_price_inc_tax = $purchase_price + $item_tax;
                                 $qty_remaining = $this->productUtil->num_uf(trim($pl['quantity']));
@@ -201,7 +208,16 @@ class OpeningStockController extends Controller
                                 $purchase_line = null;
 
                                 if (isset($pl['purchase_line_id'])) {
-                                    $purchase_line = PurchaseLine::findOrFail($pl['purchase_line_id']);
+                                    // a line of this product's opening stock at this location
+                                    $purchase_line = PurchaseLine::where('purchase_lines.id', $pl['purchase_line_id'])
+                                        ->where('purchase_lines.variation_id', $vid)
+                                        ->whereHas('transaction', function ($q) use ($business_id, $product, $location_id) {
+                                            $q->where('type', 'opening_stock')
+                                                ->where('business_id', $business_id)
+                                                ->where('opening_stock_product_id', $product->id)
+                                                ->where('location_id', $location_id);
+                                        })
+                                        ->firstOrFail();
                                     //Quantity = remaining + used
                                     $qty_remaining = $qty_remaining + $purchase_line->quantity_used;
 
@@ -260,7 +276,7 @@ class OpeningStockController extends Controller
                                 $purchase_total = 0;
                                 $updated_purchase_line_ids = [];
                                 foreach ($purchase_lines as $purchase_line) {
-                                    $purchase_total = $purchase_line->purchase_price_inc_tax * $purchase_line->quantity;
+                                    $purchase_total += $purchase_line->purchase_price_inc_tax * $purchase_line->quantity;
                                     $updated_purchase_line_ids[] = $purchase_line->id;
                                 }
 
@@ -348,7 +364,7 @@ class OpeningStockController extends Controller
                                         'business_id' => $business_id,
                                         'transaction_date' => $new_transaction_data[$key]['transaction_date'],
                                         'additional_notes' => $new_transaction_data[$key]['additional_notes'],
-                                        'total_before_tax' => $new_purchase_line->purchase_price_inc_tax,
+                                        'total_before_tax' => $new_purchase_line->purchase_price_inc_tax * $new_purchase_line->quantity,
                                         'location_id' => $location_id,
                                         'final_total' => $new_purchase_line->purchase_price_inc_tax * $new_purchase_line->quantity,
                                         'payment_status' => 'paid',
@@ -365,8 +381,8 @@ class OpeningStockController extends Controller
                     }
                 }
 
-                DB::commit();
             }
+            DB::commit();
 
             $output = ['success' => 1,
                 'msg' => __('lang_v1.opening_stock_added_successfully'),
@@ -375,9 +391,14 @@ class OpeningStockController extends Controller
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
+            $known = $e instanceof \InvalidArgumentException || $e instanceof \App\Exceptions\CrossBusinessReferenceException || $e instanceof \App\Exceptions\PurchaseSellMismatch;
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => $known ? $e->getMessage() : __('messages.something_went_wrong'),
             ];
+
+            if (request()->ajax()) {
+                return $output;
+            }
 
             return back()->with('status', $output);
         }

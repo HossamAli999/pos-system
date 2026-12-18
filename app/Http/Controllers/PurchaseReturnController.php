@@ -234,6 +234,7 @@ class PurchaseReturnController extends Controller
         }
 
         try {
+            DB::beginTransaction();
             $business_id = request()->session()->get('user.business_id');
 
             $purchase = Transaction::where('business_id', $business_id)
@@ -244,8 +245,6 @@ class PurchaseReturnController extends Controller
             $return_quantities = (array) $request->input('returns');
             $return_total = 0;
             $returnUtil = new \App\Utils\ReturnUtil();
-
-            DB::beginTransaction();
 
             foreach ($purchase->purchase_lines as $purchase_line) {
                 $old_return_qty = $purchase_line->quantity_returned;

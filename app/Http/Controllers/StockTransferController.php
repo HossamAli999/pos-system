@@ -190,6 +190,9 @@ class StockTransferController extends Controller
             $status = $request->input('status');
             $user_id = $request->session()->get('user.id');
 
+            (new \App\Utils\StockTransferUtil())->checkTransfer($business_id, $input_data['location_id'] ?? null,
+                $request->input('transfer_location_id'), $status, $request->input('products'));
+
             $input_data['total_before_tax'] = $input_data['final_total'];
 
             $input_data['type'] = 'sell_transfer';
@@ -337,12 +340,17 @@ class StockTransferController extends Controller
             ];
 
             DB::commit();
+        } catch (\InvalidArgumentException|\App\Exceptions\CrossBusinessReferenceException|\App\Exceptions\PurchaseSellMismatch $e) {
+            DB::rollBack();
+            $output = ['success' => 0, 'msg' => $e->getMessage()];
+
+            return redirect()->back()->withInput()->with('status', $output);
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => __('messages.something_went_wrong'),
             ];
         }
 
@@ -431,22 +439,26 @@ class StockTransferController extends Controller
                         'msg' => __('messages.transaction_edit_not_allowed', ['days' => $edit_days]), ];
                 }
 
+                $business_id = request()->session()->get('user.business_id');
+
                 //Get sell transfer transaction
                 $sell_transfer = Transaction::where('id', $id)
+                                    ->where('business_id', $business_id)
                                     ->where('type', 'sell_transfer')
                                     ->with(['sell_lines'])
-                                    ->first();
+                                    ->firstOrFail();
 
                 //Get purchase transfer transaction
                 $purchase_transfer = Transaction::where('transfer_parent_id', $sell_transfer->id)
+                                    ->where('business_id', $business_id)
                                     ->where('type', 'purchase_transfer')
                                     ->with(['purchase_lines'])
-                                    ->first();
+                                    ->firstOrFail();
 
                 //Check if any transfer stock is deleted and delete purchase lines
                 $purchase_lines = $purchase_transfer->purchase_lines;
                 foreach ($purchase_lines as $purchase_line) {
-                    if ($purchase_line->quantity_sold > 0) {
+                    if ($purchase_line->quantity_sold > 0 || $purchase_line->quantity_adjusted > 0 || $purchase_line->quantity_returned > 0 || $purchase_line->mfg_quantity_used > 0) {
                         return ['success' => 0,
                             'msg' => __('lang_v1.stock_transfer_cannot_be_deleted'),
                         ];
@@ -462,14 +474,17 @@ class StockTransferController extends Controller
                 $products = []; //variation_id as array
 
                 foreach ($sell_lines as $sell_line) {
-                    $purchase_sell_line = TransactionSellLinesPurchaseLines::where('sell_line_id', $sell_line->id)->first();
+                    // a line can draw on several purchase lines (lots): undo each
+                    $purchase_sell_lines = TransactionSellLinesPurchaseLines::where('sell_line_id', $sell_line->id)->get();
 
-                    if (! empty($purchase_sell_line)) {
-                        //Decrease quntity sold from purchase line
-                        PurchaseLine::where('id', $purchase_sell_line->purchase_line_id)
-                                ->decrement('quantity_sold', $sell_line->quantity);
+                    if ($purchase_sell_lines->isNotEmpty()) {
+                        foreach ($purchase_sell_lines as $purchase_sell_line) {
+                            //Decrease quntity sold from purchase line
+                            PurchaseLine::where('id', $purchase_sell_line->purchase_line_id)
+                                    ->decrement('quantity_sold', $purchase_sell_line->quantity);
 
-                        $deleted_sell_purchase_ids[] = $purchase_sell_line->id;
+                            $deleted_sell_purchase_ids[] = $purchase_sell_line->id;
+                        }
 
                         //variation details
                         if (isset($products[$sell_line->variation_id])) {
@@ -655,8 +670,7 @@ class StockTransferController extends Controller
         }
 
         try {
-            $business_id = $request->session()->get('user.business_id');
-
+            DB::beginTransaction();
             $business_id = request()->session()->get('user.business_id');
 
             $sell_transfer = Transaction::where('business_id', $business_id)
@@ -674,7 +688,12 @@ class StockTransferController extends Controller
 
             $status = $request->input('status');
 
-            DB::beginTransaction();
+            // a completed transfer has moved its stock: it is not edited again
+            if ($sell_transfer->status == 'final') {
+                throw new \InvalidArgumentException(__('lang_v1.error_transfer_completed'));
+            }
+            (new \App\Utils\StockTransferUtil())->checkTransfer($business_id, $sell_transfer->location_id,
+                $purchase_transfer->location_id ?? null, $status, $request->input('products'));
 
             $input_data = $request->only(['transaction_date', 'additional_notes', 'shipping_charges', 'final_total']);
             $status = $request->input('status');
@@ -837,12 +856,17 @@ class StockTransferController extends Controller
             ];
 
             DB::commit();
+        } catch (\InvalidArgumentException|\App\Exceptions\CrossBusinessReferenceException|\App\Exceptions\PurchaseSellMismatch $e) {
+            DB::rollBack();
+            $output = ['success' => 0, 'msg' => $e->getMessage()];
+
+            return redirect()->back()->withInput()->with('status', $output);
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => __('messages.something_went_wrong'),
             ];
         }
 
@@ -863,6 +887,7 @@ class StockTransferController extends Controller
         }
 
         try {
+            DB::beginTransaction();
             $business_id = request()->session()->get('user.business_id');
 
             $sell_transfer = Transaction::where('business_id', $business_id)
@@ -878,9 +903,12 @@ class StockTransferController extends Controller
                     ->first();
 
             $status = $request->input('status');
-
-            DB::beginTransaction();
-            if ($status == 'completed' && $sell_transfer->status != 'completed') {
+            (new \App\Utils\StockTransferUtil())->checkStatus($status);
+            // a completed transfer (stored as final) has moved its stock already
+            if ($sell_transfer->status == 'final') {
+                throw new \InvalidArgumentException(__('lang_v1.error_transfer_completed'));
+            }
+            if ($status == 'completed') {
                 foreach ($sell_transfer->sell_lines as $sell_line) {
                     if ($sell_line->product->enable_stock) {
                         $this->productUtil->decreaseProductQuantity(
@@ -922,6 +950,9 @@ class StockTransferController extends Controller
             $output = ['success' => 1,
                 'msg' => __('lang_v1.updated_succesfully'),
             ];
+        } catch (\InvalidArgumentException|\App\Exceptions\PurchaseSellMismatch $e) {
+            DB::rollBack();
+            $output = ['success' => 0, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

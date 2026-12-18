@@ -1660,4 +1660,10 @@ return [
     'error_return_qty_more_than_stock' => "The return quantity is more than the stock at this location.",
     'error_return_no_lines' => "Add at least one product to return.",
     'error_return_price' => "The unit price cannot be negative.",
+    'error_transfer_locations' => "Choose a location you work at to transfer from and another location of the business to transfer to.",
+    'error_transfer_same_location' => "The locations to transfer from and to must be different.",
+    'error_transfer_quantity' => "Enter a quantity greater than zero for each product.",
+    'error_transfer_status' => "Choose a valid transfer status.",
+    'error_transfer_completed' => "This transfer is completed and its stock has moved; it cannot be changed.",
+    'error_opening_stock_negative' => "Opening stock quantities and prices cannot be negative.",
 ];

@@ -226,7 +226,12 @@ class ImportSalesController extends Controller
             $sell_lines = [];
             foreach ($data as $line_data) {
                 if (! empty($line_data['sku'])) {
-                    $variation = Variation::where('sub_sku', $line_data['sku'])->with(['product'])->first();
+                    // the business's own product with this SKU (another business may use the same one)
+                    $variation = Variation::where('sub_sku', $line_data['sku'])
+                                    ->whereHas('product', function ($q) use ($business_id) {
+                                        $q->where('business_id', $business_id);
+                                    })
+                                    ->with(['product'])->first();
 
                     $product = ! empty($variation) ? $variation->product : null;
                 } else {
@@ -291,8 +296,11 @@ class ImportSalesController extends Controller
                 $line_quantity = $line_data['quantity'];
                 if (! empty($line_data['unit'])) {
                     $unit_name = trim($line_data['unit']);
-                    $unit = Unit::where('actual_name', $unit_name)
-                                ->orWhere('short_name', $unit_name)
+                    $unit = Unit::where('business_id', $business_id)
+                                ->where(function ($q) use ($unit_name) {
+                                    $q->where('actual_name', $unit_name)
+                                        ->orWhere('short_name', $unit_name);
+                                })
                                 ->first();
 
                     if (empty($unit)) {

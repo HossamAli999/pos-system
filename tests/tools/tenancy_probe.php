@@ -77,6 +77,10 @@ $ids['payslips'] = seed('payslips', ['payroll_run_id' => $ids['payroll_runs'], '
 $ids['webhook_deliveries'] = seed('webhook_deliveries', ['webhook_id' => $ids['webhooks']]);
 $ids['transactions'] = seed('transactions', ['type' => 'sell', 'status' => 'final', 'invoice_no' => 'LEAKMARKsell']);
 $ids['transaction_payments'] = seed('transaction_payments', ['transaction_id' => $ids['transactions'], 'payment_for' => $ids['contacts'], 'method' => 'cash', 'amount' => 77, 'payment_ref_no' => 'LEAKMARKpay', 'is_return' => 0]);
+$ids['transfer'] = seed('transactions', ['type' => 'sell_transfer', 'status' => 'pending', 'ref_no' => 'LEAKMARKtransfer', 'transaction_date' => now()]);
+seed('transactions', ['type' => 'purchase_transfer', 'status' => 'pending', 'transfer_parent_id' => $ids['transfer'], 'transaction_date' => now()]);
+$ids['sell_return'] = seed('transactions', ['type' => 'sell_return', 'status' => 'final', 'invoice_no' => 'LEAKMARKsr', 'return_parent_id' => $ids['transactions']]);
+$ids['purchase_return'] = seed('transactions', ['type' => 'purchase_return', 'status' => 'final', 'ref_no' => 'LEAKMARKpr']);
 $ids['ledger'] = seed('transactions', ['type' => 'ledger_discount', 'status' => 'final', 'additional_notes' => 'LEAKMARKledger']);
 foreach (['currency_exchange_rates','fixed_assets','fixed_asset_categories','bill_of_materials','projects','van_sales_vehicles'] as $t) $ids[$t] = seed($t);
 $ids['dashboard_configurations'] = seed('dashboard_configurations', ['configuration' => '{"m":"LEAKMARKdash"}']);
@@ -98,14 +102,15 @@ $map = [
     'hr/payroll-runs' => 'payroll_runs', 'hr/payslips' => 'payslips', 'ledger-discount' => 'ledger', 'my-approvals' => 'approval_requests',
     'note-documents' => 'document_and_notes', 'report-builder' => 'saved_reports', 'van-sales-trips' => 'van_sales_trips',
     'webhooks/deliveries' => 'webhook_deliveries', 'webhooks' => 'webhooks',
-    'payments' => 'transaction_payments', 'contacts' => 'contacts',
+    'payments' => 'transaction_payments', 'contacts' => 'contacts', 'stock-transfers' => 'transfer',
+    'sell-return' => 'sell_return', 'purchase-return' => 'purchase_return',
     'bank-reconciliation/imports' => 'bank_statement_imports', 'bank-reconciliation/lines' => 'bank_statement_lines',
     'currency-rates' => 'currency_exchange_rates', 'dashboard-configurator' => 'dashboard_configurations',
     'fixed-assets/assets' => 'fixed_assets', 'fixed-assets/categories' => 'fixed_asset_categories',
     'manufacturing/boms' => 'bill_of_materials', 'manufacturing/work-orders' => 'work_orders',
     'project-tasks' => 'project_tasks', 'projects' => 'projects', 'van-sales-vehicles' => 'van_sales_vehicles',
 ];
-$tableOf = fn($k) => $k === 'ledger' ? 'transactions' : $k;
+$tableOf = fn($k) => in_array($k, ['ledger', 'transfer', 'sell_return', 'purchase_return']) ? 'transactions' : $k;
 
 $user = App\User::find(1);
 $routes = [];

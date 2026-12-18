@@ -1644,4 +1644,10 @@ return [
     'error_return_qty_more_than_stock' => "الكمية المرتجعة أكبر من المخزون المتوفر في هذا الفرع.",
     'error_return_no_lines' => "أضف منتجًا واحدًا على الأقل للإرجاع.",
     'error_return_price' => "لا يمكن أن يكون سعر الوحدة سالبًا.",
+    'error_transfer_locations' => "اختر فرعًا تعمل فيه للتحويل منه وفرعًا آخر للنشاط للتحويل إليه.",
+    'error_transfer_same_location' => "يجب أن يختلف الفرع المحوَّل منه عن الفرع المحوَّل إليه.",
+    'error_transfer_quantity' => "أدخل كمية أكبر من صفر لكل منتج.",
+    'error_transfer_status' => "اختر حالة تحويل صحيحة.",
+    'error_transfer_completed' => "هذا التحويل مكتمل وتم نقل مخزونه، ولا يمكن تغييره.",
+    'error_opening_stock_negative' => "لا يمكن أن تكون كميات وأسعار رصيد أول المدة بالسالب.",
 ];

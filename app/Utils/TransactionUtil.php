@@ -3012,10 +3012,15 @@ class TransactionUtil extends Util
             $types = [$type];
         }
 
-        $due_transactions = Transaction::where('contact_id', $parent_payment->payment_for)
+        // The opening balance is older than anything else the contact owes,
+        // whatever its own timestamp says, so it is settled first.
+        $due_transactions = Transaction::where('business_id', $parent_payment->business_id)
+                                ->where('contact_id', $parent_payment->payment_for)
                                 ->whereIn('type', $types)
                                 ->where('payment_status', '!=', 'paid')
+                                ->orderByRaw("type = 'opening_balance' DESC")
                                 ->orderBy('transaction_date', 'asc')
+                                ->orderBy('id', 'asc')
                                 ->get();
 
         $total_amount = $parent_payment->amount;
@@ -5726,6 +5731,14 @@ class TransactionUtil extends Util
         $contact = Contact::where('business_id', $business_id)
                         ->findOrFail($contact_id);
 
+        if (! is_numeric($inputs['amount']) || $inputs['amount'] <= 0) {
+            throw new \InvalidArgumentException(__('lang_v1.error_payment_amount'));
+        }
+        // Paying money back to the contact gives back (part of) their advance.
+        if ($is_reverse && $inputs['amount'] > $contact->balance + 0.0001) {
+            throw new \InvalidArgumentException(__('lang_v1.error_reverse_exceeds_advance'));
+        }
+
         $due_payment_type = $request->input('due_payment_type');
         if (empty($due_payment_type)) {
             $due_payment_type = $contact->type == 'supplier' ? 'purchase' : 'sell';
@@ -5776,6 +5789,9 @@ class TransactionUtil extends Util
         //Update excess amount
         if (! empty($excess_amount)) {
             $this->updateContactBalance($contact, $excess_amount);
+        }
+        if ($is_reverse) {
+            $this->updateContactBalance($contact, $parent_payment->amount, 'deduct');
         }
 
         return $parent_payment;

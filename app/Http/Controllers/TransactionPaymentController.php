@@ -151,8 +151,9 @@ class TransactionPaymentController extends Controller
 
         if (request()->ajax()) {
             $transaction = Transaction::where('id', $id)
+                                        ->where('business_id', request()->session()->get('user.business_id'))
                                         ->with(['contact', 'business', 'transaction_for'])
-                                        ->first();
+                                        ->firstOrFail();
             $payments_query = TransactionPayment::where('transaction_id', $id);
 
             $accounts_enabled = false;
@@ -185,7 +186,7 @@ class TransactionPaymentController extends Controller
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
 
-            $payment_line = TransactionPayment::with(['denominations'])->where('method', '!=', 'advance')->findOrFail($id);
+            $payment_line = $this->businessPayment($id, $business_id, TransactionPayment::with(['denominations'])->where('method', '!=', 'advance'));
 
             $transaction = Transaction::where('id', $payment_line->transaction_id)
                                         ->where('business_id', $business_id)
@@ -215,9 +216,10 @@ class TransactionPaymentController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        try {
-            $business_id = request()->session()->get('user.business_id');
+        $business_id = request()->session()->get('user.business_id');
+        $payment = $this->businessPayment($id, $business_id, TransactionPayment::where('method', '!=', 'advance'));
 
+        try {
             $inputs = $request->only(['amount', 'method', 'note', 'card_number', 'card_holder_name',
                 'card_transaction_number', 'card_type', 'card_month', 'card_year', 'card_security',
                 'cheque_number', 'bank_account_number', ]);
@@ -235,8 +237,6 @@ class TransactionPaymentController extends Controller
             if (! empty($request->input('account_id'))) {
                 $inputs['account_id'] = $request->input('account_id');
             }
-
-            $payment = TransactionPayment::where('method', '!=', 'advance')->findOrFail($id);
 
             if (! empty($request->input('denominations'))) {
                 $this->transactionUtil->updateCashDenominations($payment, $request->input('denominations'));
@@ -304,9 +304,9 @@ class TransactionPaymentController extends Controller
         }
 
         if (request()->ajax()) {
-            try {
-                $payment = TransactionPayment::findOrFail($id);
+            $payment = $this->businessPayment($id, request()->session()->get('user.business_id'));
 
+            try {
                 DB::beginTransaction();
 
                 if (! empty($payment->transaction_id)) {
@@ -320,8 +320,11 @@ class TransactionPaymentController extends Controller
 
                     //Get customer advance share from payment and deduct from advance balance
                     $total_customer_advance = $payment->amount - $total_adjusted_amount;
-                    if ($total_customer_advance > 0) {
+                    if ($payment->is_advance && $total_customer_advance > 0) {
                         $this->transactionUtil->updateContactBalance($payment->payment_for, $total_customer_advance, 'deduct');
+                    } elseif (! $payment->is_advance && ! empty($payment->payment_for)) {
+                        // A payment back to the contact: their advance comes back.
+                        $this->transactionUtil->updateContactBalance($payment->payment_for, $payment->amount, 'add');
                     }
 
                     //Delete all child payments
@@ -352,6 +355,23 @@ class TransactionPaymentController extends Controller
 
             return $output;
         }
+    }
+
+    /**
+     * A payment of this business. Older payments may lack business_id, so the
+     * business of their invoice or contact counts too.
+     */
+    private function businessPayment($id, $business_id, $query = null): TransactionPayment
+    {
+        return ($query ?? TransactionPayment::query())
+            ->where('transaction_payments.id', $id)
+            ->where(function ($q) use ($business_id) {
+                $q->where('transaction_payments.business_id', $business_id)
+                    ->orWhereHas('transaction', function ($t) use ($business_id) {
+                        $t->where('business_id', $business_id);
+                    });
+            })
+            ->firstOrFail();
     }
 
     /**
@@ -552,12 +572,15 @@ class TransactionPaymentController extends Controller
             $output = ['success' => true,
                 'msg' => __('purchase.payment_added_success'),
             ];
+        } catch (\InvalidArgumentException $e) {
+            DB::rollBack();
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false,
-                'msg' => 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
+                'msg' => __('messages.something_went_wrong'),
             ];
         }
 
@@ -585,7 +608,7 @@ class TransactionPaymentController extends Controller
 
         if (request()->ajax()) {
             $business_id = request()->session()->get('business.id');
-            $single_payment_line = TransactionPayment::findOrFail($payment_id);
+            $single_payment_line = $this->businessPayment($payment_id, $business_id);
 
             $transaction = null;
             if (! empty($single_payment_line->transaction_id)) {
@@ -628,6 +651,7 @@ class TransactionPaymentController extends Controller
 
         if (request()->ajax()) {
             $business_id = request()->session()->get('business.id');
+            $this->businessPayment($payment_id, $business_id);
 
             $child_payments = TransactionPayment::where('business_id', $business_id)
                                                     ->where('parent_id', $payment_id)

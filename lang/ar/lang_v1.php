@@ -1635,4 +1635,6 @@ return [
     'file_type_not_allowed' => "نوع الملف ده مش مسموح. ارفع صورة أو PDF أو ملف أوفيس أو CSV أو ملف مضغوط أو صوت/فيديو.",
     'purchases_and_expenses' => 'المشتريات والمصاريف',
     'sales_by_month' => 'المبيعات بالشهر',
+    'error_payment_amount' => 'أدخل مبلغ دفعة أكبر من صفر.',
+    'error_reverse_exceeds_advance' => "المبلغ المردود أكبر من رصيد الدفعات المقدمة لجهة الاتصال.",
 ];

@@ -1651,4 +1651,6 @@ return [
     'file_type_not_allowed' => "This file type isn't allowed. Upload an image, PDF, office document, CSV, archive or audio/video file.",
     'purchases_and_expenses' => 'Purchases and expenses',
     'sales_by_month' => 'Sales by month',
+    'error_payment_amount' => 'Enter a payment amount greater than zero.',
+    'error_reverse_exceeds_advance' => "The amount paid back is more than the contact's advance balance.",
 ];

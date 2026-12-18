@@ -707,7 +707,8 @@ class ContactController extends Controller
 
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
-            $contact = Contact::where('business_id', $business_id)->find($id);
+            $contact = Contact::where('business_id', $business_id)->findOrFail($id);
+            $this->authorizeContactChange($contact, 'update');
 
             $types = [];
             if (auth()->user()->can('supplier.create')) {
@@ -759,6 +760,8 @@ class ContactController extends Controller
         }
 
         if (request()->ajax()) {
+            $this->authorizeContactChange(Contact::where('business_id', $request->session()->get('user.business_id'))->findOrFail($id), 'update');
+
             try {
                 $input = $request->only(['type', 'supplier_business_name', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'address_line_1', 'address_line_2', 'zip_code', 'dob', 'alternate_number', 'city', 'state', 'country', 'landline', 'customer_group_id', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'shipping_address', 'position', 'shipping_custom_field_details', 'export_custom_field_1', 'export_custom_field_2', 'export_custom_field_3', 'export_custom_field_4', 'export_custom_field_5',
                     'export_custom_field_6', 'assigned_to_users', ]);
@@ -826,6 +829,8 @@ class ContactController extends Controller
         }
 
         if (request()->ajax()) {
+            $this->authorizeContactChange(Contact::where('business_id', request()->user()->business_id)->findOrFail($id), 'delete');
+
             try {
                 $business_id = request()->user()->business_id;
 
@@ -1390,7 +1395,7 @@ class ContactController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
+                'msg' => __('messages.something_went_wrong'),
             ];
         }
 
@@ -1634,5 +1639,33 @@ class ContactController extends Controller
         }
 
         return $datatable;
+    }
+
+    /**
+     * May the user update or delete this contact? They need the right for
+     * its type (customer.update, supplier.delete, ...; either side for a
+     * contact that is both), or the "view own" right for that type and the
+     * contact is theirs (they created it or it is assigned to them).
+     */
+    private function authorizeContactChange(Contact $contact, string $action)
+    {
+        $user = auth()->user();
+        $types = $contact->type == 'both' ? ['customer', 'supplier'] : [$contact->type];
+
+        foreach ($types as $type) {
+            if ($user->can($type.'.'.$action)) {
+                return;
+            }
+        }
+
+        $is_own = $contact->created_by == $user->id
+            || $user->contactAccess()->where('contacts.id', $contact->id)->exists();
+        foreach ($types as $type) {
+            if ($is_own && $user->can($type.'.view_own')) {
+                return;
+            }
+        }
+
+        abort(403, 'Unauthorized action.');
     }
 }

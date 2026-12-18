@@ -5,7 +5,7 @@
     <th>@lang('sale.amount')</th>
     <th>@lang('contact.contact')</th>
     <th>@lang('lang_v1.payment_method')</th>
-    <th>@if($child_payments->first()->transaction->type == 'purchase') @lang('purchase.ref_no') @else  @lang('sale.invoice_no') @endif</th>
+    <th>@if(optional(optional($child_payments->first())->transaction)->type == 'purchase') @lang('purchase.ref_no') @else  @lang('sale.invoice_no') @endif</th>
     <th class="no-print">@lang('messages.action')</th>
   </tr>
   @forelse ($child_payments as $payment)

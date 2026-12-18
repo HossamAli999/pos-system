@@ -76,6 +76,7 @@ $ids['approval_requests'] = seed('approval_requests', ['approval_workflow_id' =>
 $ids['payslips'] = seed('payslips', ['payroll_run_id' => $ids['payroll_runs'], 'employee_id' => $ids['employees']]);
 $ids['webhook_deliveries'] = seed('webhook_deliveries', ['webhook_id' => $ids['webhooks']]);
 $ids['transactions'] = seed('transactions', ['type' => 'sell', 'status' => 'final', 'invoice_no' => 'LEAKMARKsell']);
+$ids['transaction_payments'] = seed('transaction_payments', ['transaction_id' => $ids['transactions'], 'payment_for' => $ids['contacts'], 'method' => 'cash', 'amount' => 77, 'payment_ref_no' => 'LEAKMARKpay', 'is_return' => 0]);
 $ids['ledger'] = seed('transactions', ['type' => 'ledger_discount', 'status' => 'final', 'additional_notes' => 'LEAKMARKledger']);
 foreach (['currency_exchange_rates','fixed_assets','fixed_asset_categories','bill_of_materials','projects','van_sales_vehicles'] as $t) $ids[$t] = seed($t);
 $ids['dashboard_configurations'] = seed('dashboard_configurations', ['configuration' => '{"m":"LEAKMARKdash"}']);
@@ -97,6 +98,7 @@ $map = [
     'hr/payroll-runs' => 'payroll_runs', 'hr/payslips' => 'payslips', 'ledger-discount' => 'ledger', 'my-approvals' => 'approval_requests',
     'note-documents' => 'document_and_notes', 'report-builder' => 'saved_reports', 'van-sales-trips' => 'van_sales_trips',
     'webhooks/deliveries' => 'webhook_deliveries', 'webhooks' => 'webhooks',
+    'payments' => 'transaction_payments', 'contacts' => 'contacts',
     'bank-reconciliation/imports' => 'bank_statement_imports', 'bank-reconciliation/lines' => 'bank_statement_lines',
     'currency-rates' => 'currency_exchange_rates', 'dashboard-configurator' => 'dashboard_configurations',
     'fixed-assets/assets' => 'fixed_assets', 'fixed-assets/categories' => 'fixed_asset_categories',

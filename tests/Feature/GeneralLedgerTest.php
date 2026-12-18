@@ -230,6 +230,61 @@ class GeneralLedgerTest extends TestCase
         $this->assertEquals(round($sale->final_total, 2), $this->net($sale->id, [$payment->id])['accounts_receivable']);
     }
 
+    public function test_the_manual_entry_form_refuses_lines_that_make_no_sense()
+    {
+        $cash = $this->mapped('cash_default');
+        $sales = $this->mapped('sales_income');
+        $before = DB::table('journal_entries')->where('entry_type', 'manual')->count();
+
+        foreach ([
+            'error_line_one_side' => [['chart_of_account_id' => $cash, 'debit' => '-50'], ['chart_of_account_id' => $sales, 'credit' => '-50']],
+            'error_line_one_side ' => [['chart_of_account_id' => $cash, 'debit' => '50', 'credit' => '50'], ['chart_of_account_id' => $sales, 'debit' => '0']],
+            'error_two_lines' => [['chart_of_account_id' => $cash, 'debit' => '50'], ['chart_of_account_id' => $sales, 'credit' => '']],
+        ] as $error => $lines) {
+            $this->post('/accounting/journal-entries', ['entry_date' => now()->toDateString(), 'narration' => 'x', 'lines' => $lines])
+                ->assertSessionHas('status', ['success' => false, 'msg' => __('gl.'.trim($error))]);
+        }
+        $this->post('/accounting/journal-entries', ['entry_date' => '', 'lines' => [
+            ['chart_of_account_id' => $cash, 'debit' => '50'], ['chart_of_account_id' => $sales, 'credit' => '50'],
+        ]])->assertSessionHas('status', ['success' => false, 'msg' => __('gl.error_entry_date')]);
+
+        $this->assertSame($before, DB::table('journal_entries')->where('entry_type', 'manual')->count());
+
+        $this->post('/accounting/journal-entries', ['entry_date' => now()->toDateString(), 'narration' => 'ok', 'lines' => [
+            ['chart_of_account_id' => $cash, 'debit' => '50'], ['chart_of_account_id' => $sales, 'credit' => '50'],
+        ]])->assertSessionHas('status.success', true);
+    }
+
+    public function test_a_budget_compares_with_what_the_ledger_holds_for_each_month()
+    {
+        $expense = $this->mapped('expense_general');
+        $cash = $this->mapped('cash_default');
+        $year = (int) now()->format('Y');
+        $util = app(\App\Utils\JournalUtil::class);
+        $util->postEntry($this->business_id, [
+            ['chart_of_account_id' => $expense, 'debit' => 120, 'credit' => 0],
+            ['chart_of_account_id' => $cash, 'debit' => 0, 'credit' => 120],
+        ], $year.'-03-10', 'manual');
+        $util->postEntry($this->business_id, [
+            ['chart_of_account_id' => $expense, 'debit' => 30, 'credit' => 0],
+            ['chart_of_account_id' => $cash, 'debit' => 0, 'credit' => 30],
+        ], ($year - 1).'-03-10', 'manual');
+
+        $this->post('/budgets', ['name' => 'Test budget', 'fiscal_year' => $year, 'lines' => [
+            ['chart_of_account_id' => $expense, 'period_month' => 13, 'budgeted_amount' => '100'],
+        ]])->assertSessionHas('status', ['success' => false, 'msg' => __('budget.error_period_month')]);
+
+        $budget = app(\App\Utils\BudgetUtil::class)->createBudget(['name' => 'Test budget', 'fiscal_year' => $year, 'lines' => [
+            ['chart_of_account_id' => $expense, 'period_month' => 3, 'budgeted_amount' => 100],
+            ['chart_of_account_id' => $expense, 'period_month' => 4, 'budgeted_amount' => 50],
+        ]], $this->business_id, $this->user->id);
+        $rows = collect(app(\App\Utils\BudgetUtil::class)->getBudgetVsActual($budget->id, $this->business_id))->keyBy('period_month');
+
+        $this->assertEquals(120, $rows[3]['actual_amount'], 'March of this year only');
+        $this->assertEquals(20, $rows[3]['variance']);
+        $this->assertEquals(0, $rows[4]['actual_amount']);
+    }
+
     public function test_an_entry_is_reversed_only_once()
     {
         $v = $this->stockedVariation(1);

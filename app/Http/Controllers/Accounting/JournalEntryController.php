@@ -100,6 +100,10 @@ class JournalEntryController extends Controller
                 if (empty($debit) && empty($credit)) {
                     continue;
                 }
+                // a line is a debit or a credit, never negative and never both
+                if ($debit < 0 || $credit < 0 || (! empty($debit) && ! empty($credit))) {
+                    throw new \InvalidArgumentException(__('gl.error_line_one_side'));
+                }
 
                 $lines[] = [
                     'chart_of_account_id' => $line['chart_of_account_id'],
@@ -109,10 +113,18 @@ class JournalEntryController extends Controller
                 ];
             }
 
+            if (count($lines) < 2) {
+                throw new \InvalidArgumentException(__('gl.error_two_lines'));
+            }
+            $entry_date = $request->input('entry_date');
+            if (empty($entry_date) || strtotime($entry_date) === false) {
+                throw new \InvalidArgumentException(__('gl.error_entry_date'));
+            }
+
             $this->journalUtil->postEntry(
                 $business_id,
                 $lines,
-                $request->input('entry_date'),
+                $entry_date,
                 'manual',
                 null,
                 $request->input('narration'),
@@ -125,7 +137,8 @@ class JournalEntryController extends Controller
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
-            $output = ['success' => false, 'msg' => $e->getMessage() ?: __('messages.something_went_wrong')];
+            // our own checks speak to the user; a database error does not
+            $output = ['success' => false, 'msg' => $e instanceof \Illuminate\Database\QueryException || $e->getMessage() === '' ? __('messages.something_went_wrong') : $e->getMessage()];
 
             return redirect()->action([\App\Http\Controllers\Accounting\JournalEntryController::class, 'create'])->with('status', $output);
         }

@@ -101,6 +101,10 @@ class BudgetController extends Controller
             $output = ['success' => true, 'msg' => __('budget.budget_added_success')];
 
             return redirect()->action([\App\Http\Controllers\Accounting\BudgetController::class, 'show'], [$budget->id])->with('status', $output);
+        } catch (\InvalidArgumentException $e) {
+            $output = ['success' => false, 'msg' => $e->getMessage()];
+
+            return redirect()->action([\App\Http\Controllers\Accounting\BudgetController::class, 'create'])->with('status', $output)->withInput();
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
@@ -173,6 +177,8 @@ class BudgetController extends Controller
             $this->budgetUtil->updateBudget($id, $input, $business_id);
 
             $output = ['success' => true, 'msg' => __('budget.budget_updated_success')];
+        } catch (\InvalidArgumentException $e) {
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 

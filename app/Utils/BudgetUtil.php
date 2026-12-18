@@ -16,8 +16,35 @@ class BudgetUtil extends Util
         $this->journalUtil = $journalUtil;
     }
 
+    /**
+     * The form's values, checked: a name, a four-digit fiscal year, months
+     * 1-12 and amounts that aren't negative. Messages go to the user.
+     *
+     * @throws \InvalidArgumentException
+     */
+    protected function validateBudget(array $input)
+    {
+        if (trim($input['name'] ?? '') === '') {
+            throw new \InvalidArgumentException(__('budget.error_name_required'));
+        }
+        $year = $input['fiscal_year'] ?? null;
+        if (filter_var($year, FILTER_VALIDATE_INT) === false || $year < 2000 || $year > 2100) {
+            throw new \InvalidArgumentException(__('budget.error_fiscal_year'));
+        }
+        foreach ($input['lines'] ?? [] as $line) {
+            $month = $line['period_month'] ?? null;
+            if (filter_var($month, FILTER_VALIDATE_INT) === false || $month < 1 || $month > 12) {
+                throw new \InvalidArgumentException(__('budget.error_period_month'));
+            }
+            if (! is_numeric($line['budgeted_amount'] ?? 0) || ($line['budgeted_amount'] ?? 0) < 0) {
+                throw new \InvalidArgumentException(__('budget.error_budgeted_amount'));
+            }
+        }
+    }
+
     public function createBudget(array $input, $business_id, $user_id)
     {
+        $this->validateBudget($input);
         $this->assertLinesBelongToBusiness($input['lines'] ?? [], $business_id);
 
         DB::beginTransaction();
@@ -46,6 +73,7 @@ class BudgetUtil extends Util
         DB::beginTransaction();
         try {
             $budget = Budget::where('business_id', $business_id)->findOrFail($budget_id);
+            $this->validateBudget($input);
             $this->assertLinesBelongToBusiness($input['lines'] ?? [], $business_id);
             $budget->name = $input['name'];
             $budget->fiscal_year = $input['fiscal_year'];
@@ -99,18 +127,29 @@ class BudgetUtil extends Util
      */
     public function getBudgetVsActual($budget_id, $business_id)
     {
-        $budget = Budget::where('business_id', $business_id)->with('lines.chart_of_account')->findOrFail($budget_id);
+        $budget = Budget::where('business_id', $business_id)->with('lines.chart_of_account', 'lines.department')->findOrFail($budget_id);
+
+        // what the ledger holds for the budget's accounts, per month of its fiscal year
+        $actuals = DB::table('journal_lines as jl')
+            ->join('journal_entries as je', 'je.id', '=', 'jl.journal_entry_id')
+            ->where('je.business_id', $business_id)
+            ->whereNull('je.deleted_at')
+            ->where('je.is_posted', 1)
+            ->whereIn('jl.chart_of_account_id', $budget->lines->pluck('chart_of_account_id')->unique()->all() ?: [0])
+            ->whereBetween('je.entry_date', [$budget->fiscal_year.'-01-01', $budget->fiscal_year.'-12-31'])
+            ->groupBy('jl.chart_of_account_id', DB::raw('MONTH(je.entry_date)'))
+            ->selectRaw('jl.chart_of_account_id, MONTH(je.entry_date) as month, SUM(jl.debit) as debit, SUM(jl.credit) as credit')
+            ->get()
+            ->keyBy(function ($row) {
+                return $row->chart_of_account_id.'-'.$row->month;
+            });
 
         $rows = [];
 
         foreach ($budget->lines as $line) {
-            $start_date = \Carbon::createFromDate($budget->fiscal_year, $line->period_month, 1)->startOfMonth()->toDateString();
-            $end_date = \Carbon::createFromDate($budget->fiscal_year, $line->period_month, 1)->endOfMonth()->toDateString();
-
-            $ledger_lines = $this->journalUtil->getGeneralLedgerForAccount($business_id, $line->chart_of_account_id, $start_date, $end_date);
-
-            $total_debit = $ledger_lines->sum('debit');
-            $total_credit = $ledger_lines->sum('credit');
+            $totals = $actuals[$line->chart_of_account_id.'-'.(int) $line->period_month] ?? null;
+            $total_debit = (float) ($totals->debit ?? 0);
+            $total_credit = (float) ($totals->credit ?? 0);
 
             $account = $line->chart_of_account;
             $is_debit_normal = ! empty($account) && $account->isDebitNormal();

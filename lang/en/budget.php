@@ -35,4 +35,8 @@ return [
     'month_10' => 'October',
     'month_11' => 'November',
     'month_12' => 'December',
+    'error_name_required' => 'Enter a name for the budget.',
+    'error_fiscal_year' => 'Enter the fiscal year as a four-digit year.',
+    'error_period_month' => 'Each budget line needs a month.',
+    'error_budgeted_amount' => 'Budgeted amounts can\'t be negative.',
 ];

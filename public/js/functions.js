@@ -461,7 +461,10 @@ function __datatable_ajax_callback(data){
 //Confirmation before page load.
 function __page_leave_confirmation(form) {
     var form_obj = $(form);
-    var orig_form_data = form_obj.serialize();
+    // Page scripts still fill and format fields (totals, defaults) for a moment
+    // after ready, so take the baseline once they have settled; until then
+    // nothing the user typed can be lost.
+    var orig_form_data = null;
 
     setTimeout(function(){ orig_form_data = form_obj.serialize(); }, 1000);
     
@@ -469,7 +472,7 @@ function __page_leave_confirmation(form) {
         window.onbeforeunload = null;
     });
     window.onbeforeunload = function() {
-        if (form_obj.serialize() != orig_form_data) {
+        if (orig_form_data !== null && form_obj.serialize() != orig_form_data) {
             return LANG.sure;
         }
     }

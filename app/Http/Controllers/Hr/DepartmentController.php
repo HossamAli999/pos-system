@@ -35,6 +35,10 @@ class DepartmentController extends Controller
                 ]);
 
             return DataTables::of($departments)
+                // the name is composed in SQL: search it the same way
+                ->filterColumn('manager_name', function ($query, $keyword) {
+                    $query->whereRaw("CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) like ?", ["%{$keyword}%"]);
+                })
                 ->addColumn('action', function ($row) {
                     return '<button data-href="'.action([\App\Http\Controllers\Hr\DepartmentController::class, 'edit'], [$row->id]).'" class="btn btn-xs btn-primary btn-modal" data-container=".department_modal"><i class="glyphicon glyphicon-edit"></i> '.__('messages.edit').'</button>
                         &nbsp;

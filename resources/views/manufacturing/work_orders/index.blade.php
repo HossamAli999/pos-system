@@ -43,12 +43,12 @@
             serverSide: true,
             ajax: '{{action([\App\Http\Controllers\Manufacturing\WorkOrderController::class, "index"])}}',
             columns: [
-                { data: 'ref_no', name: 'ref_no' },
-                { data: 'product_name', name: 'product_name' },
-                { data: 'planned_quantity', name: 'planned_quantity' },
-                { data: 'produced_quantity', name: 'produced_quantity' },
-                { data: 'location_name', name: 'location_name' },
-                { data: 'status', name: 'status' },
+                { data: 'ref_no', name: 'work_orders.ref_no' },
+                { data: 'product_name', name: 'p.name' },
+                { data: 'planned_quantity', name: 'work_orders.planned_quantity' },
+                { data: 'produced_quantity', name: 'work_orders.produced_quantity' },
+                { data: 'location_name', name: 'bl.name' },
+                { data: 'status', name: 'work_orders.status' },
                 { data: 'action', name: 'action', orderable: false, searchable: false },
             ],
         });

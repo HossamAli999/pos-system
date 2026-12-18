@@ -65,11 +65,11 @@
             ajax: '{{action([\App\Http\Controllers\Hr\LeaveRequestController::class, "index"])}}',
             columns: [
                 { data: 'employee_name', name: 'employee_name' },
-                { data: 'leave_type_name', name: 'leave_type_name' },
-                { data: 'start_date', name: 'start_date' },
-                { data: 'end_date', name: 'end_date' },
-                { data: 'days_requested', name: 'days_requested' },
-                { data: 'status', name: 'status' },
+                { data: 'leave_type_name', name: 'lt.name' },
+                { data: 'start_date', name: 'leave_requests.start_date' },
+                { data: 'end_date', name: 'leave_requests.end_date' },
+                { data: 'days_requested', name: 'leave_requests.days_requested' },
+                { data: 'status', name: 'leave_requests.status' },
                 { data: 'action', name: 'action', orderable: false, searchable: false },
             ],
         });

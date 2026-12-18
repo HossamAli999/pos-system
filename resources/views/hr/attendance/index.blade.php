@@ -74,11 +74,11 @@
             },
             columns: [
                 { data: 'employee_name', name: 'employee_name' },
-                { data: 'attendance_date', name: 'attendance_date' },
-                { data: 'clock_in', name: 'clock_in' },
-                { data: 'clock_out', name: 'clock_out' },
-                { data: 'total_hours', name: 'total_hours' },
-                { data: 'status', name: 'status' },
+                { data: 'attendance_date', name: 'attendance_logs.attendance_date' },
+                { data: 'clock_in', name: 'attendance_logs.clock_in' },
+                { data: 'clock_out', name: 'attendance_logs.clock_out' },
+                { data: 'total_hours', name: 'attendance_logs.total_hours' },
+                { data: 'status', name: 'attendance_logs.status' },
                 { data: 'action', name: 'action', orderable: false, searchable: false },
             ],
         });

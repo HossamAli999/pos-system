@@ -51,6 +51,10 @@ class LeaveRequestController extends Controller
             }
 
             return DataTables::of($requests)
+                // the name is composed in SQL: search it the same way
+                ->filterColumn('employee_name', function ($query, $keyword) {
+                    $query->whereRaw("CONCAT(COALESCE(e.first_name, ''), ' ', COALESCE(e.last_name, '')) like ?", ["%{$keyword}%"]);
+                })
                 ->editColumn('start_date', '{{@format_date($start_date)}}')
                 ->editColumn('end_date', '{{@format_date($end_date)}}')
                 ->editColumn('status', function ($row) {

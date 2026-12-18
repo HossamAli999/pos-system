@@ -45,12 +45,12 @@
             serverSide: true,
             ajax: '{{action([\App\Http\Controllers\Hr\PayrollRunController::class, "index"])}}',
             columns: [
-                { data: 'pay_period_start', name: 'pay_period_start' },
-                { data: 'pay_period_end', name: 'pay_period_end' },
-                { data: 'pay_date', name: 'pay_date' },
-                { data: 'location_name', name: 'location_name' },
-                { data: 'total_net_pay', name: 'total_net_pay' },
-                { data: 'status', name: 'status' },
+                { data: 'pay_period_start', name: 'payroll_runs.pay_period_start' },
+                { data: 'pay_period_end', name: 'payroll_runs.pay_period_end' },
+                { data: 'pay_date', name: 'payroll_runs.pay_date' },
+                { data: 'location_name', name: 'bl.name' },
+                { data: 'total_net_pay', name: 'payroll_runs.total_net_pay' },
+                { data: 'status', name: 'payroll_runs.status' },
                 { data: 'action', name: 'action', orderable: false, searchable: false },
             ],
         });

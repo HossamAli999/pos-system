@@ -44,11 +44,11 @@
             serverSide: true,
             ajax: '{{action([\App\Http\Controllers\Hr\EmployeeController::class, "index"])}}',
             columns: [
-                { data: 'employee_code', name: 'employee_code' },
+                { data: 'employee_code', name: 'employees.employee_code' },
                 { data: 'full_name', name: 'full_name' },
-                { data: 'department_name', name: 'department_name' },
-                { data: 'designation_name', name: 'designation_name' },
-                { data: 'status', name: 'status' },
+                { data: 'department_name', name: 'd.name' },
+                { data: 'designation_name', name: 'des.name' },
+                { data: 'status', name: 'employees.status' },
                 { data: 'action', name: 'action', orderable: false, searchable: false },
             ],
         });

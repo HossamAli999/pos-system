@@ -58,6 +58,10 @@ class LeadController extends Controller
             }
 
             return DataTables::of($leads)
+                // the name is composed in SQL: search it the same way
+                ->filterColumn('assigned_to_name', function ($query, $keyword) {
+                    $query->whereRaw("CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) like ?", ["%{$keyword}%"]);
+                })
                 ->editColumn('status', function ($row) {
                     $labels = ['open' => 'bg-yellow', 'won' => 'bg-green', 'lost' => 'bg-red'];
 

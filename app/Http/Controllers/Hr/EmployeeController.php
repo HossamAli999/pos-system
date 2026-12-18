@@ -52,6 +52,10 @@ class EmployeeController extends Controller
                 ]);
 
             return DataTables::of($employees)
+                // the name is composed in SQL: search it the same way
+                ->filterColumn('full_name', function ($query, $keyword) {
+                    $query->whereRaw("CONCAT(COALESCE(employees.first_name, ''), ' ', COALESCE(employees.last_name, '')) like ?", ["%{$keyword}%"]);
+                })
                 ->editColumn('status', function ($row) {
                     $labels = [
                         'active' => 'bg-green',

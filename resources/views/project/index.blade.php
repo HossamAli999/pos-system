@@ -42,11 +42,11 @@
             serverSide: true,
             ajax: '{{action([\App\Http\Controllers\ProjectController::class, "index"])}}',
             columns: [
-                { data: 'name', name: 'name' },
-                { data: 'contact_name', name: 'contact_name' },
-                { data: 'status', name: 'status' },
-                { data: 'start_date', name: 'start_date' },
-                { data: 'end_date', name: 'end_date' },
+                { data: 'name', name: 'projects.name' },
+                { data: 'contact_name', name: 'c.name' },
+                { data: 'status', name: 'projects.status' },
+                { data: 'start_date', name: 'projects.start_date' },
+                { data: 'end_date', name: 'projects.end_date' },
                 { data: 'action', name: 'action', orderable: false, searchable: false },
             ],
         });

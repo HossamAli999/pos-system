@@ -45,8 +45,8 @@
             serverSide: true,
             ajax: '{{action([\App\Http\Controllers\Hr\DesignationController::class, "index"])}}',
             columns: [
-                { data: 'name', name: 'name' },
-                { data: 'department_name', name: 'department_name' },
+                { data: 'name', name: 'hr_designations.name' },
+                { data: 'department_name', name: 'd.name' },
                 { data: 'action', name: 'action', orderable: false, searchable: false },
             ],
         });

@@ -59,6 +59,10 @@ class AttendanceController extends Controller
             }
 
             return DataTables::of($logs)
+                // the name is composed in SQL: search it the same way
+                ->filterColumn('employee_name', function ($query, $keyword) {
+                    $query->whereRaw("CONCAT(COALESCE(e.first_name, ''), ' ', COALESCE(e.last_name, '')) like ?", ["%{$keyword}%"]);
+                })
                 ->editColumn('clock_in', '@if(!empty($clock_in)){{@format_datetime($clock_in)}}@endif')
                 ->editColumn('clock_out', '@if(!empty($clock_out)){{@format_datetime($clock_out)}}@endif')
                 ->addColumn('action', function ($row) {

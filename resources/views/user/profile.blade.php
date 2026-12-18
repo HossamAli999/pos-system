@@ -26,7 +26,7 @@
             </div>
             <div class="box-body">
                 <div class="form-group">
-                    {!! Form::label('current_password', __('user.current_password') . ':', ['class' => 'col-sm-3 control-label']) !!}
+                    {!! Form::label('current_password', __('user.current_password') . ':*', ['class' => 'col-sm-3 control-label']) !!}
                     <div class="col-sm-9">
                         <div class="input-group">
                             <span class="input-group-addon">
@@ -37,7 +37,7 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    {!! Form::label('new_password', __('user.new_password') . ':', ['class' => 'col-sm-3 control-label']) !!}
+                    {!! Form::label('new_password', __('user.new_password') . ':*', ['class' => 'col-sm-3 control-label']) !!}
                     <div class="col-sm-9">
                         <div class="input-group">
                             <span class="input-group-addon">
@@ -48,7 +48,7 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    {!! Form::label('confirm_password', __('user.confirm_new_password') . ':', ['class' => 'col-sm-3 control-label']) !!}
+                    {!! Form::label('confirm_password', __('user.confirm_new_password') . ':*', ['class' => 'col-sm-3 control-label']) !!}
                     <div class="col-sm-9">
                         <div class="input-group">
                             <span class="input-group-addon">
@@ -84,7 +84,7 @@
                     </div>
                 </div>
                 <div class="form-group col-md-5">
-                    {!! Form::label('first_name', __('business.first_name') . ':') !!}
+                    {!! Form::label('first_name', __('business.first_name') . ':*') !!}
                     <div class="input-group">
                         <span class="input-group-addon">
                             <i class="fa fa-info"></i>

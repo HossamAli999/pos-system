@@ -79,7 +79,7 @@ return [
 
     'unit_allow_decimal' => 'Decimals allows you to sell the related products in fractions.',
 
-    'print_label' => 'Add products ->Choose informations to show in Labels -> Select Barcode Setting -> Preview Labels -> Print',
+    'print_label' => 'Add products ->Choose the information to show in Labels -> Select Barcode Setting -> Preview Labels -> Print',
 
     'expense_for' => 'Choose the user for which expense is related to. <i>(Optional)</i><br/><small>Example: Salary of an employee.</small>',
 

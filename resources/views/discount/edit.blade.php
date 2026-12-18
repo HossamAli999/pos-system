@@ -42,7 +42,7 @@
         </div>
         <div class="col-md-6">
           <div class="form-group">
-            {!! Form::label('priority', __( 'lang_v1.priority' ) . ':') !!}
+            {!! Form::label('priority', __( 'lang_v1.priority' ) . ':*') !!}
               {!! Form::text('priority', $discount->priority, ['class' => 'form-control input_number', 'required', 'placeholder' => __( 'lang_v1.priority' ) ]); !!}
           </div>
         </div>
@@ -60,13 +60,13 @@
         </div>
         <div class="col-md-6">
           <div class="form-group">
-            {!! Form::label('starts_at', __( 'lang_v1.starts_at' ) . ':') !!}
+            {!! Form::label('starts_at', __( 'lang_v1.starts_at' ) . ':*') !!}
               {!! Form::text('starts_at', $starts_at, ['class' => 'form-control discount_date', 'required', 'placeholder' => __( 'lang_v1.starts_at' ), 'readonly' ]); !!}
           </div>
         </div>
         <div class="col-md-6">
           <div class="form-group">
-            {!! Form::label('ends_at', __( 'lang_v1.ends_at' ) . ':') !!}
+            {!! Form::label('ends_at', __( 'lang_v1.ends_at' ) . ':*') !!}
               {!! Form::text('ends_at', $ends_at, ['class' => 'form-control discount_date', 'required', 'placeholder' => __( 'lang_v1.ends_at' ), 'readonly' ]); !!}
           </div>
         </div>

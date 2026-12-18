@@ -63,7 +63,7 @@
                     </div>
                     <div class="col-sm-6 sequential_field @if($invoice->number_type == 'random') hide @endif">
                         <div class="form-group">
-                            {!! Form::label('start_number', __( 'invoice.start_number' ) . ':') !!}
+                            {!! Form::label('start_number', __( 'invoice.start_number' ) . ':*') !!}
                             <div class="input-group col-md-12 col-sm-12">
                                 <span class="input-group-addon">
                                     <i class="fa fa-info"></i>
@@ -75,7 +75,7 @@
                     <div class="clearfix">
                         <div class="col-sm-6">
                             <div class="form-group">
-                                {!! Form::label('total_digits', __( 'invoice.total_digits' ) . ':') !!}
+                                {!! Form::label('total_digits', __( 'invoice.total_digits' ) . ':*') !!}
                                 <div class="input-group col-md-12 col-sm-12">
                                     <span class="input-group-addon">
                                         <i class="fa fa-info"></i>

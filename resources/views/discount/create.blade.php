@@ -43,7 +43,7 @@
         </div>
         <div class="col-md-6">
           <div class="form-group">
-            {!! Form::label('priority', __( 'lang_v1.priority' ) . ':') !!} @show_tooltip(__('lang_v1.discount_priority_help'))
+            {!! Form::label('priority', __( 'lang_v1.priority' ) . ':*') !!} @show_tooltip(__('lang_v1.discount_priority_help'))
               {!! Form::text('priority', null, ['class' => 'form-control input_number', 'required', 'placeholder' => __( 'lang_v1.priority' ) ]); !!}
           </div>
         </div>
@@ -63,13 +63,13 @@
         <div class="clearfix"></div>
         <div class="col-md-6">
           <div class="form-group">
-            {!! Form::label('starts_at', __( 'lang_v1.starts_at' ) . ':') !!}
+            {!! Form::label('starts_at', __( 'lang_v1.starts_at' ) . ':*') !!}
               {!! Form::text('starts_at', null, ['class' => 'form-control discount_date', 'required', 'placeholder' => __( 'lang_v1.starts_at' ), 'readonly' ]); !!}
           </div>
         </div>
         <div class="col-md-6">
           <div class="form-group">
-            {!! Form::label('ends_at', __( 'lang_v1.ends_at' ) . ':') !!}
+            {!! Form::label('ends_at', __( 'lang_v1.ends_at' ) . ':*') !!}
               {!! Form::text('ends_at', null, ['class' => 'form-control discount_date', 'required', 'placeholder' => __( 'lang_v1.ends_at' ), 'readonly' ]); !!}
           </div>
         </div>

@@ -19,6 +19,10 @@ class VariationTemplateController extends Controller
      */
     public function index()
     {
+        if (! auth()->user()->can('product.view') && ! auth()->user()->can('product.create') && ! auth()->user()->can('product.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
 
@@ -59,6 +63,10 @@ class VariationTemplateController extends Controller
      */
     public function create()
     {
+        if (! auth()->user()->can('product.create') && ! auth()->user()->can('product.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         return view('variation.create');
     }
 
@@ -70,6 +78,10 @@ class VariationTemplateController extends Controller
      */
     public function store(Request $request)
     {
+        if (! auth()->user()->can('product.create') && ! auth()->user()->can('product.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
             $input = $request->only(['name']);
             $input['business_id'] = $request->session()->get('user.business_id');
@@ -110,6 +122,10 @@ class VariationTemplateController extends Controller
      */
     public function edit($id)
     {
+        if (! auth()->user()->can('product.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
             $variation = VariationTemplate::where('business_id', $business_id)
@@ -129,6 +145,10 @@ class VariationTemplateController extends Controller
      */
     public function update(Request $request, $id)
     {
+        if (! auth()->user()->can('product.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             try {
                 $input = $request->only(['name']);
@@ -195,6 +215,10 @@ class VariationTemplateController extends Controller
      */
     public function destroy($id)
     {
+        if (! auth()->user()->can('product.delete') && ! auth()->user()->can('product.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             try {
                 $business_id = request()->session()->get('user.business_id');

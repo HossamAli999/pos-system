@@ -160,8 +160,7 @@ class ModuleUtil extends Util
                 if (! in_array($key, $category_types)) {
                     $category_types[] = $key;
                 } else {
-                    echo __('lang_v1.duplicate_taxonomy_type_found');
-                    exit;
+                    abort(500, __('lang_v1.duplicate_taxonomy_type_found'));
                 }
 
                 if ($category_type == $key) {
@@ -171,8 +170,7 @@ class ModuleUtil extends Util
         }
 
         if (! in_array($category_type, $category_types)) {
-            echo __('lang_v1.taxonomy_type_not_found');
-            exit;
+            abort(404, __('lang_v1.taxonomy_type_not_found'));
         }
 
         return $module_data;

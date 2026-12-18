@@ -164,9 +164,23 @@ class LeaveRequestController extends Controller
      */
     public function cancel(Request $request, $id)
     {
-        try {
-            $business_id = $request->session()->get('user.business_id');
+        $business_id = $request->session()->get('user.business_id');
 
+        // Managers may cancel any request; everyone else only their own.
+        if (! auth()->user()->can('leave_request.view_all') && ! auth()->user()->can('leave_request.approve')) {
+            $own = LeaveRequest::where('business_id', $business_id)
+                ->where('id', $id)
+                ->whereHas('employee', function ($q) {
+                    $q->where('user_id', auth()->user()->id);
+                })
+                ->exists();
+
+            if (! $own) {
+                abort(403, 'Unauthorized action.');
+            }
+        }
+
+        try {
             $this->leaveUtil->cancel($id, $business_id);
 
             $output = ['success' => true, 'msg' => __('hr.leave_request_cancelled_success')];

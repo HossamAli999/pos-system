@@ -77,7 +77,7 @@ class ContactController extends Controller
             } elseif ($type == 'customer') {
                 return $this->indexCustomer();
             } else {
-                exit('Not Found');
+                abort(404);
             }
         }
 
@@ -960,8 +960,7 @@ class ContactController extends Controller
                 $valid = 'false';
             }
         }
-        echo $valid;
-        exit;
+        return response($valid);
     }
 
     /**
@@ -1403,6 +1402,12 @@ class ContactController extends Controller
      */
     public function getSupplierStockReport($supplier_id)
     {
+        if (! (auth()->user()->can('supplier.view') || auth()->user()->can('supplier.view_own'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $business_id = request()->session()->get('user.business_id');
+
         //TODO: current stock not calculating stock transferred from other location
         $pl_query_string = $this->commonUtil->get_pl_quantity_sum_string();
         $query = PurchaseLine::join('transactions as t', 't.id', '=', 'purchase_lines.transaction_id')
@@ -1411,6 +1416,7 @@ class ContactController extends Controller
                         ->join('product_variations as pv', 'v.product_variation_id', '=', 'pv.id')
                         ->join('units as u', 'p.unit_id', '=', 'u.id')
                         ->whereIn('t.type', ['purchase', 'purchase_return'])
+                        ->where('t.business_id', $business_id)
                         ->where('t.contact_id', $supplier_id)
                         ->select(
                             'p.name as product_name',

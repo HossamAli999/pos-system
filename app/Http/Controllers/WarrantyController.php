@@ -15,6 +15,10 @@ class WarrantyController extends Controller
      */
     public function index()
     {
+        if (! auth()->user()->can('product.view') && ! auth()->user()->can('product.create') && ! auth()->user()->can('product.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->session()->get('user.business_id');
 
         if (request()->ajax()) {
@@ -44,6 +48,10 @@ class WarrantyController extends Controller
      */
     public function create()
     {
+        if (! auth()->user()->can('product.create') && ! auth()->user()->can('product.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         return view('warranties.create');
     }
 
@@ -55,6 +63,10 @@ class WarrantyController extends Controller
      */
     public function store(Request $request)
     {
+        if (! auth()->user()->can('product.create') && ! auth()->user()->can('product.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->session()->get('user.business_id');
 
         try {
@@ -85,6 +97,10 @@ class WarrantyController extends Controller
      */
     public function edit($id)
     {
+        if (! auth()->user()->can('product.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->session()->get('user.business_id');
 
         if (request()->ajax()) {
@@ -104,6 +120,10 @@ class WarrantyController extends Controller
      */
     public function update(Request $request, $id)
     {
+        if (! auth()->user()->can('product.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->session()->get('user.business_id');
 
         if (request()->ajax()) {

@@ -229,6 +229,10 @@ class SellingPriceGroupController extends Controller
      */
     public function export()
     {
+        if (! (auth()->user()->can('product.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->user()->business_id;
         $price_groups = SellingPriceGroup::where('business_id', $business_id)->active()->get();
 
@@ -277,6 +281,10 @@ class SellingPriceGroupController extends Controller
      */
     public function import(Request $request)
     {
+        if (! (auth()->user()->can('product.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
             $notAllowed = $this->commonUtil->notAllowedInDemo();
             if (! empty($notAllowed)) {

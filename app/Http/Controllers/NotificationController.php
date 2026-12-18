@@ -38,6 +38,8 @@ class NotificationController extends Controller
      */
     public function getTemplate($id, $template_for)
     {
+        $this->authorizeNotification();
+
         $business_id = request()->session()->get('user.business_id');
 
         $notification_template = NotificationTemplate::getTemplate($business_id, $template_for);
@@ -47,15 +49,15 @@ class NotificationController extends Controller
         if ($template_for == 'new_booking') {
             $transaction = Booking::where('business_id', $business_id)
                             ->with(['customer'])
-                            ->find($id);
+                            ->findOrFail($id);
 
             $contact = $transaction->customer;
         } elseif ($template_for == 'send_ledger') {
-            $contact = Contact::find($id);
+            $contact = Contact::where('business_id', $business_id)->findOrFail($id);
         } else {
             $transaction = Transaction::where('business_id', $business_id)
                             ->with(['contact'])
-                            ->find($id);
+                            ->findOrFail($id);
 
             $contact = $transaction->contact;
         }
@@ -96,9 +98,8 @@ class NotificationController extends Controller
      */
     public function send(Request $request)
     {
-        // if (!auth()->user()->can('send_notification')) {
-        //     abort(403, 'Unauthorized action.');
-        // }
+        $this->authorizeNotification();
+
         $notAllowed = $this->notificationUtil->notAllowedInDemo();
         if (! empty($notAllowed)) {
             return $notAllowed;
@@ -115,7 +116,7 @@ class NotificationController extends Controller
             $transaction_id = $request->input('transaction_id');
             $business_id = request()->session()->get('business.id');
 
-            $transaction = ! empty($transaction_id) ? Transaction::find($transaction_id) : null;
+            $transaction = ! empty($transaction_id) ? Transaction::where('business_id', $business_id)->findOrFail($transaction_id) : null;
 
             $orig_data = [
                 'email_body' => $data['email_body'],
@@ -209,5 +210,25 @@ class NotificationController extends Controller
         }
 
         return $output;
+    }
+
+    /**
+     * Notifications are sent from sales, purchases, orders, bookings and
+     * contact ledgers, so any user who can see one of those may send them.
+     */
+    private function authorizeNotification()
+    {
+        $abilities = ['sell.view', 'sell.create', 'direct_sell.access', 'direct_sell.view', 'view_own_sell_only',
+            'so.view_all', 'so.view_own', 'purchase.view', 'purchase.create', 'view_own_purchase',
+            'purchase_order.view_all', 'purchase_order.view_own', 'customer.view', 'customer.view_own',
+            'supplier.view', 'supplier.view_own', 'crud_all_bookings', 'crud_own_bookings', ];
+
+        foreach ($abilities as $ability) {
+            if (auth()->user()->can($ability)) {
+                return;
+            }
+        }
+
+        abort(403, 'Unauthorized action.');
     }
 }

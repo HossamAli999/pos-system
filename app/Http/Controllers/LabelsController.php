@@ -199,9 +199,8 @@ class LabelsController extends Controller
                     $is_last = true;
                 }
 
-                $output = view('labels.partials.preview_2')
+                $html .= view('labels.partials.preview_2')
                             ->with(compact('print', 'page_products', 'business_name', 'barcode_details', 'margin_top', 'margin_left', 'paper_width', 'paper_height', 'is_first', 'is_last', 'factor'))->render();
-                print_r($output);
                 //$mpdf->WriteHTML($output);
 
                 // if($i < $len - 1){
@@ -212,8 +211,7 @@ class LabelsController extends Controller
                 $i++;
             }
 
-            print_r('<script>window.print()</script>');
-            exit;
+            return response($html.'<script>window.print()</script>');
             //return $output;
 
             //$mpdf->Output();
@@ -237,6 +235,6 @@ class LabelsController extends Controller
             $output = __('lang_v1.barcode_label_error');
         }
 
-        //return $output;
+        return response($output);
     }
 }

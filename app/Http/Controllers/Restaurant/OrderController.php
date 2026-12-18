@@ -116,7 +116,10 @@ class OrderController extends Controller
             $business_id = request()->session()->get('user.business_id');
             $user_id = request()->session()->get('user.id');
 
-            $query = TransactionSellLine::where('id', $id);
+            $query = TransactionSellLine::where('id', $id)
+                ->whereHas('transaction', function ($q) use ($business_id) {
+                    $q->where('business_id', $business_id);
+                });
 
             if ($this->restUtil->is_service_staff($user_id)) {
                 $query->where('res_service_staff_id', $user_id);

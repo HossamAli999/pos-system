@@ -292,8 +292,7 @@ class BusinessLocationController extends Controller
                 $valid = 'false';
             }
         }
-        echo $valid;
-        exit;
+        return response($valid);
     }
 
     /**

@@ -2809,6 +2809,10 @@ class ReportController extends Controller
      */
     public function serviceStaffLineOrders()
     {
+        if (! (auth()->user()->can('sales_representative.view'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->session()->get('user.business_id');
 
         $query = TransactionSellLine::leftJoin('transactions as t', 't.id', '=', 'transaction_sell_lines.transaction_id')
@@ -2921,6 +2925,10 @@ class ReportController extends Controller
      */
     public function getProfit($by = null)
     {
+        if (! (auth()->user()->can('profit_loss_report.view'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->session()->get('user.business_id');
 
         $query = TransactionSellLine::join('transactions as sale', 'transaction_sell_lines.transaction_id', '=', 'sale.id')
@@ -3280,6 +3288,10 @@ class ReportController extends Controller
      */
     public function getStockValue()
     {
+        if (! (auth()->user()->can('stock_report.view'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->session()->get('user.business_id');
         $end_date = \Carbon::now()->format('Y-m-d');
         $location_id = request()->input('location_id');

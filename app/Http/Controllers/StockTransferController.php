@@ -538,6 +538,10 @@ class StockTransferController extends Controller
      */
     public function printInvoice($id)
     {
+        if (! (auth()->user()->can('purchase.view'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
             $business_id = request()->session()->get('user.business_id');
 

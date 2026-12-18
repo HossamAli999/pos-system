@@ -33,9 +33,7 @@ class TaxonomyController extends Controller
     public function index()
     {
         $category_type = request()->get('type');
-        if ($category_type == 'product' && ! auth()->user()->can('category.view') && ! auth()->user()->can('category.create')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorizeType($category_type, ['category.view', 'category.create']);
 
         if (request()->ajax()) {
             $can_edit = true;
@@ -97,9 +95,7 @@ class TaxonomyController extends Controller
     public function create()
     {
         $category_type = request()->get('type');
-        if ($category_type == 'product' && ! auth()->user()->can('category.create')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorizeType($category_type, ['category.create']);
         $business_id = request()->session()->get('user.business_id');
 
         $module_category_data = $this->moduleUtil->getTaxonomyData($category_type);
@@ -130,9 +126,7 @@ class TaxonomyController extends Controller
     public function store(Request $request)
     {
         $category_type = request()->input('category_type');
-        if ($category_type == 'product' && ! auth()->user()->can('category.create')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorizeType($category_type, ['category.create']);
 
         try {
             $input = $request->only(['name', 'short_code', 'category_type', 'description']);
@@ -169,9 +163,7 @@ class TaxonomyController extends Controller
     public function edit($id)
     {
         $category_type = request()->get('type');
-        if ($category_type == 'product' && ! auth()->user()->can('category.update')) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorizeType($category_type, ['category.update']);
 
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
@@ -294,5 +286,28 @@ class TaxonomyController extends Controller
             return view('taxonomy.ajax_index')
                 ->with(compact('module_category_data', 'category_type'));
         }
+    }
+
+    /**
+     * Product categories need the category.* permission. Other types come
+     * from a module's addTaxonomies hook: getTaxonomyData() rejects unknown
+     * ones, so a bare request can't file rows under an invented type.
+     */
+    private function authorizeType($category_type, array $abilities)
+    {
+        if (empty($category_type)) {
+            abort(404, __('lang_v1.taxonomy_type_not_found'));
+        }
+
+        if ($category_type == 'product') {
+            foreach ($abilities as $ability) {
+                if (auth()->user()->can($ability)) {
+                    return;
+                }
+            }
+            abort(403, 'Unauthorized action.');
+        }
+
+        $this->moduleUtil->getTaxonomyData($category_type);
     }
 }

@@ -1985,7 +1985,7 @@ class SellPosController extends Controller
             return view('sale_pos.partials.show_invoice')
                     ->with(compact('receipt', 'title', 'payment_link'));
         } else {
-            exit(__('messages.something_went_wrong'));
+            abort(404, __('messages.something_went_wrong'));
         }
     }
 
@@ -2015,7 +2015,7 @@ class SellPosController extends Controller
             return view('sale_pos.partials.guest_payment_form')
                     ->with(compact('transaction', 'title', 'pos_settings', 'total_payable', 'total_payable_formatted', 'date_formatted', 'total_amount', 'total_paid', 'business_details'));
         } else {
-            exit(__('messages.something_went_wrong'));
+            abort(404, __('messages.something_went_wrong'));
         }
     }
 
@@ -2847,6 +2847,10 @@ class SellPosController extends Controller
 
     public function showServiceStaffAvailibility()
     {
+        if (! auth()->user()->can('sell.create')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $location_id = request()->input('location_id');
         $business_id = request()->session()->get('user.business_id');
 
@@ -2858,7 +2862,12 @@ class SellPosController extends Controller
 
     public function pauseResumeServiceStaffTimer($user_id)
     {
-        $service_staff = User::find($user_id);
+        if (! auth()->user()->can('sell.create')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $service_staff = User::where('business_id', request()->session()->get('user.business_id'))
+                            ->findOrFail($user_id);
         if (empty($service_staff->paused_at)) {
             $service_staff->paused_at = \Carbon::now();
         } else {
@@ -2875,7 +2884,12 @@ class SellPosController extends Controller
 
     public function markAsAvailable($user_id)
     {
-        $service_staff = User::where('id', $user_id)
+        if (! auth()->user()->can('sell.create')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $service_staff = User::where('business_id', request()->session()->get('user.business_id'))
+                            ->where('id', $user_id)
                             ->update(['paused_at' => null, 'available_at' => null]);
 
         return ['success' => true];

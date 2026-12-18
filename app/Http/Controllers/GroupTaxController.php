@@ -15,6 +15,10 @@ class GroupTaxController extends Controller
      */
     public function index()
     {
+        if (! auth()->user()->can('tax_rate.view') && ! auth()->user()->can('tax_rate.create')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
 
@@ -51,6 +55,10 @@ class GroupTaxController extends Controller
      */
     public function create()
     {
+        if (! auth()->user()->can('tax_rate.create')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->session()->get('user.business_id');
         $taxes = TaxRate::where('business_id', $business_id)->where('is_tax_group', '0')->pluck('name', 'id');
 
@@ -66,6 +74,10 @@ class GroupTaxController extends Controller
      */
     public function store(Request $request)
     {
+        if (! auth()->user()->can('tax_rate.create')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
             $input['name'] = $request->input('name');
             $input['business_id'] = $request->session()->get('user.business_id');
@@ -105,6 +117,10 @@ class GroupTaxController extends Controller
      */
     public function edit($id)
     {
+        if (! auth()->user()->can('tax_rate.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
             $tax_rate = TaxRate::where('business_id', $business_id)->with(['sub_taxes'])->find($id);
@@ -130,6 +146,10 @@ class GroupTaxController extends Controller
      */
     public function update(Request $request, $id)
     {
+        if (! auth()->user()->can('tax_rate.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             try {
                 $business_id = $request->session()->get('user.business_id');
@@ -170,6 +190,10 @@ class GroupTaxController extends Controller
      */
     public function destroy($id)
     {
+        if (! auth()->user()->can('tax_rate.delete')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             try {
                 $business_id = request()->user()->business_id;

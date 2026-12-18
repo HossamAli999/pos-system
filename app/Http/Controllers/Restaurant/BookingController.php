@@ -134,7 +134,7 @@ class BookingController extends Controller
                     ];
                 }
             } else {
-                exit(__('messages.something_went_wrong'));
+                throw new \Exception(__('messages.something_went_wrong'));
             }
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

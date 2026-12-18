@@ -1017,11 +1017,10 @@ class ProductController extends Controller
             $html = '<option value="">None</option>';
             if (! empty($sub_categories)) {
                 foreach ($sub_categories as $sub_category) {
-                    $html .= '<option value="'.$sub_category->id.'">'.$sub_category->name.'</option>';
+                    $html .= '<option value="'.$sub_category->id.'">'.e($sub_category->name).'</option>';
                 }
             }
-            echo $html;
-            exit;
+            return response($html);
         }
     }
 
@@ -1092,6 +1091,10 @@ class ProductController extends Controller
      */
     public function getVariationValueRow(Request $request)
     {
+        if (! (auth()->user()->can('product.create') || auth()->user()->can('product.update'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = $request->session()->get('user.business_id');
         $business = Business::findorfail($business_id);
         $profit_percent = $business->default_profit_percent;

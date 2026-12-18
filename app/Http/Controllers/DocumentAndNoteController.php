@@ -6,6 +6,7 @@ use App\DocumentAndNote;
 use App\Media;
 use App\User;
 use App\Utils\ModuleUtil;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
@@ -41,6 +42,7 @@ class DocumentAndNoteController extends Controller
             $notable_id = request()->get('notable_id');
             //model name like App\User
             $notable_type = request()->get('notable_type');
+            $this->authorizeNotable($notable_type, 'view');
 
             $document_note = DocumentAndNote::where('business_id', $business_id)
                 ->where('notable_id', $notable_id)
@@ -195,6 +197,7 @@ class DocumentAndNoteController extends Controller
         $notable_id = request()->get('notable_id');
         //model name like App\User
         $notable_type = request()->get('notable_type');
+        $this->authorizeNotable($notable_type, 'create');
 
         return view('documents_and_notes.create')
             ->with(compact('notable_id', 'notable_type'));
@@ -214,6 +217,7 @@ class DocumentAndNoteController extends Controller
             $notable_id = request()->get('notable_id');
             //model name like App\User
             $notable_type = request()->get('notable_type');
+            $this->authorizeNotable($notable_type, 'create');
 
             $input = $request->only('heading', 'description', 'is_private');
             $input['business_id'] = request()->session()->get('user.business_id');
@@ -269,6 +273,7 @@ class DocumentAndNoteController extends Controller
         $notable_id = request()->get('notable_id');
         //model name like App\User
         $notable_type = request()->get('notable_type');
+        $this->authorizeNotable($notable_type, 'view');
 
         $business_id = request()->session()->get('user.business_id');
         $document_note = DocumentAndNote::where('business_id', $business_id)
@@ -276,6 +281,7 @@ class DocumentAndNoteController extends Controller
             ->where('notable_type', $notable_type)
             ->with('media', 'createdBy')
             ->findOrFail($id);
+        $this->abortIfPrivate($document_note);
 
         return view('documents_and_notes.show')
             ->with(compact('document_note'));
@@ -293,12 +299,14 @@ class DocumentAndNoteController extends Controller
         $notable_id = request()->get('notable_id');
         //model name like App\User
         $notable_type = request()->get('notable_type');
+        $this->authorizeNotable($notable_type, 'create');
 
         $business_id = request()->session()->get('user.business_id');
         $document_note = DocumentAndNote::where('business_id', $business_id)
         ->where('notable_id', $notable_id)
         ->where('notable_type', $notable_type)
         ->findOrFail($id);
+        $this->abortIfPrivate($document_note);
 
         return view('documents_and_notes.edit')
             ->with(compact('notable_id', 'document_note', 'notable_type'));
@@ -319,6 +327,7 @@ class DocumentAndNoteController extends Controller
             $notable_id = request()->get('notable_id');
             //model name like App\User
             $notable_type = request()->get('notable_type');
+            $this->authorizeNotable($notable_type, 'create');
 
             $business_id = request()->session()->get('user.business_id');
 
@@ -329,6 +338,7 @@ class DocumentAndNoteController extends Controller
                 ->where('notable_id', $notable_id)
                 ->where('notable_type', $notable_type)
                 ->findOrFail($id);
+            $this->abortIfPrivate($document_note);
 
             DB::beginTransaction();
 
@@ -381,11 +391,13 @@ class DocumentAndNoteController extends Controller
             $notable_id = request()->get('notable_id');
             //model name like App\User
             $notable_type = request()->get('notable_type');
+            $this->authorizeNotable($notable_type, 'delete');
 
             $document_note = DocumentAndNote::where('business_id', $business_id)
                 ->where('notable_id', $notable_id)
                 ->where('notable_type', $notable_type)
                 ->findOrFail($id);
+            $this->abortIfPrivate($document_note);
 
             DB::beginTransaction();
 
@@ -452,11 +464,53 @@ class DocumentAndNoteController extends Controller
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
             $notable_type = $request->get('notable_type');
+            $this->authorizeNotable($notable_type, 'view');
             $notable_id = $request->get('notable_id');
             $permissions = $this->__getPermission($business_id, $notable_id, $notable_type);
 
             return view('documents_and_notes.index')
                 ->with(compact('permissions', 'notable_type', 'notable_id'));
+        }
+    }
+
+    /**
+     * notable_type arrives in the request and store() calls it as a class, so
+     * only the types this app (or a module's addDocumentAndNotes hook) knows
+     * are accepted, each behind the permission that guards its own page.
+     */
+    private function authorizeNotable($notable_type, $action)
+    {
+        $abilities = [
+            User::class => ['view' => ['user.view'], 'create' => ['user.update'], 'delete' => ['user.update']],
+            \App\Contact::class => [
+                'view' => ['customer.view', 'supplier.view', 'customer.view_own', 'supplier.view_own'],
+                'create' => ['customer.update', 'supplier.update'],
+                'delete' => ['customer.update', 'supplier.update'],
+            ],
+        ];
+
+        if (isset($abilities[$notable_type])) {
+            foreach ($abilities[$notable_type][$action] as $ability) {
+                if (auth()->user()->can($ability)) {
+                    return;
+                }
+            }
+            abort(403, 'Unauthorized action.');
+        }
+
+        $permissions = $this->__getPermission(request()->session()->get('user.business_id'), request()->get('notable_id'), $notable_type);
+        if (empty($permissions) || ! in_array($action, $permissions)) {
+            abort(403, 'Unauthorized action.');
+        }
+    }
+
+    /**
+     * A private note is visible to its author only.
+     */
+    private function abortIfPrivate($document_note)
+    {
+        if (! empty($document_note->is_private) && $document_note->created_by != auth()->user()->id) {
+            abort(404);
         }
     }
 }

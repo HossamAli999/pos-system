@@ -1583,7 +1583,6 @@ class SellController extends Controller
 
         Artisan::call('pos:mapPurchaseSell');
 
-        echo 'Mapping reset success';
-        exit;
+        return response('Mapping reset success');
     }
 }

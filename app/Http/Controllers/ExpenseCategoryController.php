@@ -223,10 +223,9 @@ class ExpenseCategoryController extends Controller
         $html = '<option value="">'.__('lang_v1.none').'</option>';
         if (! empty($sub_categories)) {
             foreach ($sub_categories as $sub_category) {
-                $html .= '<option value="'.$sub_category->id.'">'.$sub_category->name.'</option>';
+                $html .= '<option value="'.$sub_category->id.'">'.e($sub_category->name).'</option>';
             }
         }
-        echo $html;
-        exit;
+        return response($html);
     }
 }

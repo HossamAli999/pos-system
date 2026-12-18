@@ -438,9 +438,10 @@ class PurchaseController extends Controller
      */
     public function show($id)
     {
-        // if (!auth()->user()->can('purchase.view')) {
-        //     abort(403, 'Unauthorized action.');
-        // }
+        if (! (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('view_own_purchase') || auth()->user()->can('purchase_order.view_all') || auth()->user()->can('purchase_order.view_own') || auth()->user()->can('purchase_requisition.view_all') || auth()->user()->can('purchase_requisition.view_own'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
 
         $business_id = request()->session()->get('user.business_id');
         $taxes = TaxRate::where('business_id', $business_id)
@@ -1298,6 +1299,10 @@ class PurchaseController extends Controller
      */
     public function printInvoice($id)
     {
+        if (! (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('view_own_purchase') || auth()->user()->can('purchase_order.view_all') || auth()->user()->can('purchase_order.view_own') || auth()->user()->can('purchase_requisition.view_all') || auth()->user()->can('purchase_requisition.view_own'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
             $business_id = request()->session()->get('user.business_id');
             $taxes = TaxRate::where('business_id', $business_id)

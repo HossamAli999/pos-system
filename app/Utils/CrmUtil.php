@@ -36,6 +36,8 @@ class CrmUtil extends Util
             'variations' => array_column($input['products'] ?? [], 'variation_id'),
         ]);
 
+        $lead_products = $this->checkLeadProducts($input['products'] ?? []);
+
         $pipeline_id = $input['pipeline_id'] ?? null;
         if (empty($pipeline_id)) {
             $pipeline = CrmPipeline::defaultFor($business_id);
@@ -52,10 +54,10 @@ class CrmUtil extends Util
         }
 
         if (empty($pipeline_id)) {
-            throw new \Exception(__('crm.no_pipeline_configured'));
+            throw new \InvalidArgumentException(__('crm.no_pipeline_configured'));
         }
         if (empty($stage_id)) {
-            throw new \Exception(__('crm.pipeline_has_no_stages'));
+            throw new \InvalidArgumentException(__('crm.pipeline_has_no_stages'));
         }
 
         $ref_count = $this->setAndGetReferenceCount('crm_lead', $business_id);
@@ -78,23 +80,65 @@ class CrmUtil extends Util
             'created_by' => $user_id,
         ]);
 
-        if (! empty($input['products'])) {
-            foreach ($input['products'] as $p) {
-                if (empty($p['product_id']) || empty($p['variation_id'])) {
-                    continue;
-                }
-
-                CrmLeadProduct::create([
-                    'crm_lead_id' => $lead->id,
-                    'product_id' => $p['product_id'],
-                    'variation_id' => $p['variation_id'],
-                    'quantity' => ! empty($p['quantity']) ? $this->num_uf($p['quantity']) : 1,
-                    'unit_price' => ! empty($p['unit_price']) ? $this->num_uf($p['unit_price']) : 0,
-                ]);
-            }
+        foreach ($lead_products as $p) {
+            CrmLeadProduct::create(['crm_lead_id' => $lead->id] + $p);
         }
 
         return $lead->fresh('lead_products');
+    }
+
+    /**
+     * The product lines of a lead form, cleaned: blank rows are skipped, the
+     * variation must belong to the product, the quantity must be above zero
+     * and the price not negative.
+     */
+    public function checkLeadProducts(array $rows)
+    {
+        $lines = [];
+        foreach ($rows as $p) {
+            if (empty($p['product_id']) || empty($p['variation_id'])) {
+                continue;
+            }
+
+            $quantity = isset($p['quantity']) && $p['quantity'] !== '' ? $this->num_uf($p['quantity']) : 1;
+            $unit_price = isset($p['unit_price']) && $p['unit_price'] !== '' ? $this->num_uf($p['unit_price']) : 0;
+            if ($quantity <= 0) {
+                throw new \InvalidArgumentException(__('crm.error_invalid_product_quantity'));
+            }
+            if ($unit_price < 0) {
+                throw new \InvalidArgumentException(__('crm.error_invalid_product_price'));
+            }
+            if (! \App\Variation::where('id', $p['variation_id'])->where('product_id', $p['product_id'])->exists()) {
+                throw new \App\Exceptions\CrossBusinessReferenceException();
+            }
+
+            $lines[] = [
+                'product_id' => $p['product_id'],
+                'variation_id' => $p['variation_id'],
+                'quantity' => $quantity,
+                'unit_price' => $unit_price,
+            ];
+        }
+
+        return $lines;
+    }
+
+    /**
+     * Limits a crm_leads query to what the current user may see: every lead
+     * with crm_lead.view_all, otherwise the leads assigned to or created by
+     * them.
+     */
+    public function restrictToVisible($query, $user = null)
+    {
+        $user = $user ?: auth()->user();
+        if ($user->can('crm_lead.view_all')) {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($user) {
+            $q->where('crm_leads.assigned_to', $user->id)
+                ->orWhere('crm_leads.created_by', $user->id);
+        });
     }
 
     public function updateLead($lead_id, array $input, $business_id)
@@ -218,12 +262,20 @@ class CrmUtil extends Util
      */
     public function convertLeadToCustomer($lead_id, $business_id, $user_id)
     {
-        $lead = CrmLead::where('business_id', $business_id)->findOrFail($lead_id);
+        return DB::transaction(function () use ($lead_id, $business_id, $user_id) {
+            // Locked so that two clicks at once make one customer, not two.
+            $lead = CrmLead::where('business_id', $business_id)->lockForUpdate()->findOrFail($lead_id);
 
-        if (! empty($lead->converted_contact_id)) {
-            return Contact::find($lead->converted_contact_id);
-        }
+            if (! empty($lead->converted_contact_id)) {
+                return Contact::find($lead->converted_contact_id);
+            }
 
+            return $this->createCustomerFromLead($lead, $business_id, $user_id);
+        });
+    }
+
+    private function createCustomerFromLead(CrmLead $lead, $business_id, $user_id)
+    {
         $result = $this->contactUtil->createNewContact([
             'business_id' => $business_id,
             'type' => 'customer',
@@ -264,7 +316,7 @@ class CrmUtil extends Util
         }
 
         if ($lead->lead_products->isEmpty()) {
-            throw new \Exception(__('crm.no_products_to_convert'));
+            throw new \InvalidArgumentException(__('crm.no_products_to_convert'));
         }
 
         $products = [];

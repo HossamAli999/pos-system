@@ -61,11 +61,12 @@ class ProjectTaskController extends Controller
         }
 
         try {
+            $this->projectUtil->findVisibleTask($id, $request->session()->get('user.business_id'));
             $task = $this->projectUtil->updateTaskStatus($id, $request->input('status'), $request->session()->get('user.business_id'));
 
             $output = ['success' => true, 'msg' => __('project.task_status_updated_success')];
-        } catch (\Exception $e) {
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+        } catch (\Throwable $e) {
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return $output;
@@ -82,15 +83,13 @@ class ProjectTaskController extends Controller
 
         try {
             $user_id = $request->session()->get('user.id');
-            $task = $this->projectUtil->findTask($id, $request->session()->get('user.business_id'));
+            $task = $this->projectUtil->findVisibleTask($id, $request->session()->get('user.business_id'));
 
             $this->projectUtil->addComment($id, $request->input('comment'), $user_id);
 
             $output = ['success' => true, 'msg' => __('project.comment_added_success')];
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+        } catch (\Throwable $e) {
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->back()->with('status', $output);
@@ -107,15 +106,13 @@ class ProjectTaskController extends Controller
 
         try {
             $user_id = $request->session()->get('user.id');
-            $this->projectUtil->findTask($id, $request->session()->get('user.business_id'));
+            $this->projectUtil->findVisibleTask($id, $request->session()->get('user.business_id'));
 
             $this->projectUtil->logTime($id, $user_id, $request->input('log_date'), $this->commonUtil->num_uf($request->input('hours')), $request->input('notes'));
 
             $output = ['success' => true, 'msg' => __('project.time_logged_success')];
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+        } catch (\Throwable $e) {
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->back()->with('status', $output);

@@ -41,4 +41,8 @@ return [
     'notes' => 'ملاحظات',
     'time_logged_success' => 'تم تسجيل الوقت بنجاح.',
     'total_hours_logged' => 'إجمالي الساعات المسجلة',
+    'error_invalid_task_status' => 'حالة المهمة غير معروفة.',
+    'error_empty_comment' => 'اكتب التعليق قبل الحفظ.',
+    'error_invalid_hours' => 'يجب أن تكون الساعات أكبر من 0 ولا تزيد على 24.',
+    'error_invalid_log_date' => 'أدخل تاريخًا صحيحًا لتسجيل الوقت.',
 ];

@@ -36,9 +36,7 @@ class ProjectController extends Controller
                 ->leftjoin('contacts as c', 'projects.contact_id', '=', 'c.id')
                 ->select(['projects.id', 'projects.name', 'c.name as contact_name', 'projects.status', 'projects.start_date', 'projects.end_date']);
 
-            if (! auth()->user()->can('project.view_all')) {
-                $projects->where('projects.created_by', auth()->user()->id);
-            }
+            $this->projectUtil->restrictToVisible($projects);
 
             return DataTables::of($projects)
                 ->editColumn('status', function ($row) {
@@ -119,14 +117,14 @@ class ProjectController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-        $project = Project::where('business_id', $business_id)
+        $project = $this->projectUtil->restrictToVisible(Project::where('projects.business_id', $business_id))
             ->with(['contact', 'tasks.assigned_to_user', 'tasks.comments', 'tasks.time_logs'])
             ->findOrFail($id);
 
         $tasks_by_status = $project->tasks->groupBy('status');
         $users = User::forDropdown($business_id, true);
 
-        $statuses = ['todo', 'in_progress', 'review', 'done'];
+        $statuses = ProjectUtil::TASK_STATUSES;
 
         return view('project.show')->with(compact('project', 'tasks_by_status', 'users', 'statuses'));
     }

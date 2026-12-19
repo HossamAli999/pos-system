@@ -116,4 +116,6 @@ return [
     'on' => 'on',
     'no_stages_in_pipeline' => 'No stages in this pipeline yet. Add stages to start moving leads across the board.',
     'add_stages' => 'Add stages',
+    'error_invalid_product_quantity' => 'Each product quantity must be greater than zero.',
+    'error_invalid_product_price' => 'A product price cannot be negative.',
 ];

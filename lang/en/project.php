@@ -46,4 +46,8 @@ return [
     'notes' => 'Notes',
     'time_logged_success' => 'Time logged successfully.',
     'total_hours_logged' => 'Total hours logged',
+    'error_invalid_task_status' => 'Unknown task status.',
+    'error_empty_comment' => 'Write a comment before saving.',
+    'error_invalid_hours' => 'Hours must be more than 0 and no more than 24.',
+    'error_invalid_log_date' => 'Enter a valid date for the time log.',
 ];

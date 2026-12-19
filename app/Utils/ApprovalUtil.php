@@ -63,31 +63,43 @@ class ApprovalUtil extends Util
     public function recordDecision($approval_request_id, $user_id, $action, $comment = null)
     {
         if (! in_array($action, ['approved', 'rejected'])) {
-            throw new \Exception(__('approval.invalid_action'));
+            throw new \InvalidArgumentException(__('approval.invalid_action'));
         }
 
-        $approval_request = ApprovalRequest::with(['current_step', 'workflow'])->findOrFail($approval_request_id);
+        // one transaction with the module's own update: a decision that the
+        // module cannot apply (a leave beyond the balance, say) is not kept
+        return DB::transaction(function () use ($approval_request_id, $user_id, $action, $comment) {
+            // locked: two approvers of a step deciding at once must not both move it on
+            $approval_request = ApprovalRequest::lockForUpdate()->findOrFail($approval_request_id);
+            $approval_request->load(['current_step', 'workflow']);
 
-        if ($approval_request->status != 'pending') {
-            throw new \Exception(__('approval.request_already_completed'));
-        }
+            if ($approval_request->status != 'pending') {
+                throw new \InvalidArgumentException(__('approval.request_already_completed'));
+            }
 
-        $current_step = $approval_request->current_step;
-        $user = User::findOrFail($user_id);
+            $current_step = $approval_request->current_step;
+            $user = User::findOrFail($user_id);
 
-        // A step's approver can be "anyone with permission X", which is not
-        // tenant-specific: without this, a user of another business holding
-        // that permission could decide this business's requests.
-        if ($approval_request->business_id != $user->business_id) {
-            throw new \Exception(__('approval.not_authorized_to_decide'));
-        }
+            // A step's approver can be "anyone with permission X", which is not
+            // tenant-specific: without this, a user of another business holding
+            // that permission could decide this business's requests.
+            if ($approval_request->business_id != $user->business_id) {
+                throw new \InvalidArgumentException(__('approval.not_authorized_to_decide'));
+            }
 
-        if (empty($current_step) || ! $current_step->canBeActedOnBy($user)) {
-            throw new \Exception(__('approval.not_authorized_to_decide'));
-        }
+            if (empty($current_step) || ! $current_step->canBeActedOnBy($user)) {
+                throw new \InvalidArgumentException(__('approval.not_authorized_to_decide'));
+            }
 
-        DB::beginTransaction();
-        try {
+            // no one approves their own request, and each step of a workflow
+            // is a different person's decision
+            if ($action == 'approved' && $approval_request->requested_by == $user_id) {
+                throw new \InvalidArgumentException(__('approval.cannot_approve_own_request'));
+            }
+            if ($action == 'approved' && ApprovalAction::where('approval_request_id', $approval_request->id)->where('user_id', $user_id)->where('action', 'approved')->exists()) {
+                throw new \InvalidArgumentException(__('approval.already_approved_a_step'));
+            }
+
             ApprovalAction::create([
                 'approval_request_id' => $approval_request->id,
                 'approval_step_id' => $current_step->id,
@@ -116,17 +128,12 @@ class ApprovalUtil extends Util
 
             $approval_request->save();
 
-            DB::commit();
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+            if (in_array($approval_request->status, ['approved', 'rejected'])) {
+                $this->notifyModule($approval_request);
+            }
 
-        if (in_array($approval_request->status, ['approved', 'rejected'])) {
-            $this->notifyModule($approval_request);
-        }
-
-        return $approval_request->fresh();
+            return $approval_request->fresh();
+        });
     }
 
     /**

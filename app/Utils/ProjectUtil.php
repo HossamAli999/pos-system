@@ -6,9 +6,12 @@ use App\Project;
 use App\ProjectTask;
 use App\ProjectTaskComment;
 use App\ProjectTimeLog;
+use DB;
 
 class ProjectUtil extends Util
 {
+    const TASK_STATUSES = ['todo', 'in_progress', 'review', 'done'];
+
     public function createProject(array $input, $business_id, $user_id)
     {
         $this->assertBelongsToBusiness($business_id, ['contacts' => $input['contact_id'] ?? null]);
@@ -73,8 +76,45 @@ class ProjectUtil extends Util
         })->findOrFail($task_id);
     }
 
+    /**
+     * Limits a projects query to what the current user may see: everything
+     * with project.view_all, otherwise the projects they created or have a
+     * task assigned in.
+     */
+    public function restrictToVisible($query, $user = null)
+    {
+        $user = $user ?: auth()->user();
+        if ($user->can('project.view_all')) {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($user) {
+            $q->where('projects.created_by', $user->id)
+                ->orWhereExists(function ($sub) use ($user) {
+                    $sub->select(DB::raw(1))->from('project_tasks as pt_vis')
+                        ->whereColumn('pt_vis.project_id', 'projects.id')
+                        ->where('pt_vis.assigned_to', $user->id);
+                });
+        });
+    }
+
+    /**
+     * A task of a project the current user may see (404 otherwise).
+     */
+    public function findVisibleTask($task_id, $business_id)
+    {
+        $task = $this->findTask($task_id, $business_id);
+        $this->restrictToVisible(\App\Project::where('projects.id', $task->project_id))->firstOrFail();
+
+        return $task;
+    }
+
     public function updateTaskStatus($task_id, $status, $business_id)
     {
+        if (! in_array($status, self::TASK_STATUSES, true)) {
+            throw new \InvalidArgumentException(__('project.error_invalid_task_status'));
+        }
+
         $task = $this->findTask($task_id, $business_id);
         $task->status = $status;
         $task->save();
@@ -84,6 +124,11 @@ class ProjectUtil extends Util
 
     public function addComment($task_id, $comment, $user_id)
     {
+        $comment = trim((string) $comment);
+        if ($comment === '') {
+            throw new \InvalidArgumentException(__('project.error_empty_comment'));
+        }
+
         return ProjectTaskComment::create([
             'project_task_id' => $task_id,
             'comment' => $comment,
@@ -93,6 +138,16 @@ class ProjectUtil extends Util
 
     public function logTime($task_id, $user_id, $log_date, $hours, $notes = null)
     {
+        $hours = (float) $hours;
+        if ($hours <= 0 || $hours > 24) {
+            throw new \InvalidArgumentException(__('project.error_invalid_hours'));
+        }
+
+        $date = is_string($log_date) ? \DateTime::createFromFormat('!Y-m-d', $log_date) : false;
+        if (! $date || $date->format('Y-m-d') !== $log_date) {
+            throw new \InvalidArgumentException(__('project.error_invalid_log_date'));
+        }
+
         return ProjectTimeLog::create([
             'project_task_id' => $task_id,
             'user_id' => $user_id,

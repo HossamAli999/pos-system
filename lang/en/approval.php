@@ -66,4 +66,6 @@ return [
     'not_authorized_to_decide' => 'You are not authorized to decide on this approval request.',
     'request_approved' => 'Request approved.',
     'request_rejected' => 'Request rejected.',
+    'cannot_approve_own_request' => 'You cannot approve your own request.',
+    'already_approved_a_step' => 'You already approved a step of this request; the next step needs someone else.',
 ];

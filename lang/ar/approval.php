@@ -57,4 +57,6 @@ return [
     'not_authorized_to_decide' => 'ليس لديك صلاحية اتخاذ قرار في طلب الموافقة هذا.',
     'request_approved' => 'تم اعتماد الطلب.',
     'request_rejected' => 'تم رفض الطلب.',
+    'cannot_approve_own_request' => 'لا يمكنك اعتماد طلبك الخاص.',
+    'already_approved_a_step' => 'سبق أن اعتمدت مرحلة من هذا الطلب؛ المرحلة التالية تحتاج شخصًا آخر.',
 ];

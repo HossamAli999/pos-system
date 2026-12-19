@@ -49,7 +49,7 @@ class ApprovalController extends Controller
             ];
         } catch (\Exception $e) {
             $output = ['success' => false,
-                'msg' => $e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 

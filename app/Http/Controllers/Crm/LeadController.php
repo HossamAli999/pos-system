@@ -53,9 +53,7 @@ class LeadController extends Controller
                     DB::raw("CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) as assigned_to_name"),
                 ]);
 
-            if (! auth()->user()->can('crm_lead.view_all')) {
-                $leads->where('crm_leads.assigned_to', auth()->user()->id);
-            }
+            $this->crmUtil->restrictToVisible($leads);
 
             return DataTables::of($leads)
                 // the name is composed in SQL: search it the same way
@@ -99,9 +97,7 @@ class LeadController extends Controller
         if (! empty($pipeline)) {
             $query = CrmLead::where('business_id', $business_id)->where('pipeline_id', $pipeline->id);
 
-            if (! auth()->user()->can('crm_lead.view_all')) {
-                $query->where('assigned_to', auth()->user()->id);
-            }
+            $this->crmUtil->restrictToVisible($query);
 
             $leads = $query->get()->groupBy('stage_id');
         }
@@ -114,6 +110,10 @@ class LeadController extends Controller
      */
     public function postMoveStage(Request $request)
     {
+        if (! auth()->user()->can('crm_lead.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
             $business_id = $request->session()->get('user.business_id');
 
@@ -167,10 +167,8 @@ class LeadController extends Controller
             $output = ['success' => true, 'msg' => __('crm.lead_added_success')];
 
             return redirect()->action([\App\Http\Controllers\Crm\LeadController::class, 'show'], [$lead->id])->with('status', $output);
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => $e->getMessage() ?: __('messages.something_went_wrong')];
+        } catch (\Throwable $e) {
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
 
             return redirect()->action([\App\Http\Controllers\Crm\LeadController::class, 'create'])->with('status', $output);
         }
@@ -190,7 +188,7 @@ class LeadController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        $lead = CrmLead::where('business_id', $business_id)
+        $lead = $this->crmUtil->restrictToVisible(CrmLead::where('crm_leads.business_id', $business_id))
             ->with(['contact', 'source', 'assigned_to_user', 'pipeline.stages', 'stage', 'activities', 'lead_products.product', 'lead_products.variation', 'stage_history.to_stage', 'stage_history.changed_by_user'])
             ->findOrFail($id);
 
@@ -313,22 +311,21 @@ class LeadController extends Controller
      */
     public function convertToQuotation(Request $request, $id)
     {
-        if (! auth()->user()->can('crm_lead.update')) {
+        $location_id = $request->input('location_id');
+        if (! auth()->user()->can('crm_lead.update') || ! auth()->user()->can_access_this_location($location_id)) {
             abort(403, 'Unauthorized action.');
         }
 
         try {
             $business_id = $request->session()->get('user.business_id');
 
-            $quotation = $this->crmUtil->convertLeadToQuotation($id, $business_id, $request->input('location_id'), auth()->user()->id);
+            $quotation = $this->crmUtil->convertLeadToQuotation($id, $business_id, $location_id, auth()->user()->id);
 
             $output = ['success' => true, 'msg' => __('crm.converted_to_quotation_success')];
 
             return redirect()->action([\App\Http\Controllers\SellController::class, 'edit'], [$quotation->id])->with('status', $output);
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => $e->getMessage() ?: __('messages.something_went_wrong')];
+        } catch (\Throwable $e) {
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
 
             return redirect()->action([\App\Http\Controllers\Crm\LeadController::class, 'show'], [$id])->with('status', $output);
         }

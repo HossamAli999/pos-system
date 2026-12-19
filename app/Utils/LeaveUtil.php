@@ -50,9 +50,29 @@ class LeaveUtil extends Util
             'leave_types' => $leave_type_id,
         ]);
 
-        $start = \Carbon::parse($start_date);
-        $end = \Carbon::parse($end_date);
+        try {
+            $start = \Carbon::parse($start_date)->startOfDay();
+            $end = \Carbon::parse($end_date)->startOfDay();
+        } catch (\Throwable $e) {
+            throw new \InvalidArgumentException(__('hr.error_leave_dates'));
+        }
+        if ($end->lt($start)) {
+            throw new \InvalidArgumentException(__('hr.error_leave_dates'));
+        }
+        $start_date = $start->toDateString();
+        $end_date = $end->toDateString();
         $days_requested = (int) $start->diffInDays($end, true) + 1;
+
+        // one leave at a time: no overlap with a pending or approved request
+        $overlap = LeaveRequest::where('business_id', $business_id)->where('employee_id', $employee_id)
+            ->whereIn('status', ['pending', 'approved'])
+            ->where('start_date', '<=', $end_date)->where('end_date', '>=', $start_date)
+            ->exists();
+        if ($overlap) {
+            throw new \InvalidArgumentException(__('hr.error_leave_overlap'));
+        }
+
+        $this->checkBalance($employee_id, $leave_type_id, $start, $end);
 
         $leave_request = LeaveRequest::create([
             'business_id' => $business_id,
@@ -86,21 +106,75 @@ class LeaveUtil extends Util
     {
         $status = $decision == 'approved' ? 'approved' : 'rejected';
 
-        $leave_request = LeaveRequest::where('business_id', $business_id)->findOrFail($leave_request_id);
+        return \DB::transaction(function () use ($leave_request_id, $status, $user_id, $business_id) {
+            // locked: two managers deciding at once must not both count the days
+            $leave_request = LeaveRequest::where('business_id', $business_id)->lockForUpdate()->findOrFail($leave_request_id);
 
-        if ($leave_request->status != 'pending') {
-            throw new \Exception(__('approval.request_already_completed'));
-        }
+            if ($leave_request->status != 'pending') {
+                throw new \InvalidArgumentException(__('approval.request_already_completed'));
+            }
 
-        if (! empty($leave_request->approval_request_id)) {
-            $this->approvalUtil->recordDecision($leave_request->approval_request_id, $user_id, $status);
+            if (! empty($leave_request->approval_request_id)) {
+                $this->approvalUtil->recordDecision($leave_request->approval_request_id, $user_id, $status);
+
+                return $leave_request->fresh();
+            }
+
+            $this->finalizeDecision($leave_request, $status, $user_id);
 
             return $leave_request->fresh();
+        });
+    }
+
+    /**
+     * The days of a leave, split by year: a leave over new year counts
+     * against each year's balance for its own days.
+     *
+     * @return array [year => days]
+     */
+    public function daysByYear($start, $end)
+    {
+        $start = \Carbon::parse($start)->startOfDay();
+        $end = \Carbon::parse($end)->startOfDay();
+        $years = [];
+        for ($y = $start->year; $y <= $end->year; $y++) {
+            $from = $start->copy()->max(\Carbon::create($y, 1, 1));
+            $to = $end->copy()->min(\Carbon::create($y, 12, 31));
+            $years[$y] = (int) $from->diffInDays($to, true) + 1;
         }
 
-        $this->finalizeDecision($leave_request, $status, $user_id);
+        return $years;
+    }
 
-        return $leave_request->fresh();
+    /**
+     * A leave type with a yearly allowance cannot be taken beyond what is
+     * left: allocated plus carried forward, less used and less other requests
+     * still waiting. A type with no allowance set (0) has no limit.
+     */
+    public function checkBalance($employee_id, $leave_type_id, $start, $end, $except_request_id = null)
+    {
+        $leave_type = LeaveType::findOrFail($leave_type_id);
+        if (empty((float) $leave_type->days_allowed_per_year)) {
+            return;
+        }
+
+        foreach ($this->daysByYear($start, $end) as $year => $days) {
+            $balance = $this->getOrCreateBalance($employee_id, $leave_type_id, $year);
+            $pending = 0;
+            LeaveRequest::where('employee_id', $employee_id)->where('leave_type_id', $leave_type_id)
+                ->where('status', 'pending')
+                ->when($except_request_id, fn ($q) => $q->where('id', '!=', $except_request_id))
+                ->whereYear('start_date', '<=', $year)->whereYear('end_date', '>=', $year)
+                ->get()
+                ->each(function ($r) use (&$pending, $year) {
+                    $pending += $this->daysByYear($r->start_date, $r->end_date)[$year] ?? 0;
+                });
+
+            $left = $balance->allocated_days + $balance->carried_forward_days - $balance->used_days - $pending;
+            if ($days > $left + 0.0001) {
+                throw new \InvalidArgumentException(__('hr.error_leave_balance', ['days' => max(0, $left), 'year' => $year]));
+            }
+        }
     }
 
     /**
@@ -112,16 +186,22 @@ class LeaveUtil extends Util
      */
     public function finalizeDecision(LeaveRequest $leave_request, $status, $user_id)
     {
+        if ($status == 'approved') {
+            // the balance may have been used since the request was made
+            $this->checkBalance($leave_request->employee_id, $leave_request->leave_type_id, $leave_request->start_date, $leave_request->end_date, $leave_request->id);
+        }
+
         $leave_request->status = $status;
         $leave_request->decided_by = $user_id;
         $leave_request->decided_at = \Carbon::now();
         $leave_request->save();
 
         if ($status == 'approved') {
-            $year = $leave_request->start_date->year;
-            $balance = $this->getOrCreateBalance($leave_request->employee_id, $leave_request->leave_type_id, $year);
-            $balance->used_days += $leave_request->days_requested;
-            $balance->save();
+            foreach ($this->daysByYear($leave_request->start_date, $leave_request->end_date) as $year => $days) {
+                $balance = $this->getOrCreateBalance($leave_request->employee_id, $leave_request->leave_type_id, $year);
+                $balance->used_days += $days;
+                $balance->save();
+            }
         }
 
         return $leave_request;
@@ -131,13 +211,15 @@ class LeaveUtil extends Util
     {
         $leave_request = LeaveRequest::where('business_id', $business_id)->findOrFail($leave_request_id);
 
-        if ($leave_request->status == 'pending') {
-            $leave_request->status = 'cancelled';
-            $leave_request->save();
+        if ($leave_request->status != 'pending') {
+            throw new \InvalidArgumentException(__('approval.request_already_completed'));
+        }
 
-            if (! empty($leave_request->approval_request_id)) {
-                $this->approvalUtil->cancel($leave_request->approval_request_id);
-            }
+        $leave_request->status = 'cancelled';
+        $leave_request->save();
+
+        if (! empty($leave_request->approval_request_id)) {
+            $this->approvalUtil->cancel($leave_request->approval_request_id);
         }
 
         return $leave_request;

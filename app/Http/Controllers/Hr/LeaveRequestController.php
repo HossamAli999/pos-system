@@ -118,7 +118,7 @@ class LeaveRequestController extends Controller
             }
 
             if (empty($employee_id)) {
-                throw new \Exception(__('hr.no_linked_employee_record'));
+                throw new \InvalidArgumentException(__('hr.no_linked_employee_record'));
             }
 
             $this->leaveUtil->requestLeave(
@@ -133,9 +133,7 @@ class LeaveRequestController extends Controller
 
             $output = ['success' => true, 'msg' => __('hr.leave_request_added_success')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => $e->getMessage() ?: __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\Hr\LeaveRequestController::class, 'index'])->with('status', $output);
@@ -157,7 +155,7 @@ class LeaveRequestController extends Controller
 
             $output = ['success' => true, 'msg' => __('approval.request_'.($request->input('action') == 'approved' ? 'approved' : 'rejected'))];
         } catch (\Exception $e) {
-            $output = ['success' => false, 'msg' => $e->getMessage()];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return $output;
@@ -189,7 +187,7 @@ class LeaveRequestController extends Controller
 
             $output = ['success' => true, 'msg' => __('hr.leave_request_cancelled_success')];
         } catch (\Exception $e) {
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return $output;

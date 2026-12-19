@@ -18,7 +18,7 @@ class AttendanceUtil extends Util
             ->first();
 
         if (! empty($log) && ! empty($log->clock_in)) {
-            throw new \Exception(__('hr.already_clocked_in'));
+            throw new \InvalidArgumentException(__('hr.already_clocked_in'));
         }
 
         if (empty($log)) {
@@ -61,24 +61,51 @@ class AttendanceUtil extends Util
     {
         $today = \Carbon::now()->toDateString();
 
+        // the open log: today's, or yesterday's for a shift that ran past midnight
         $log = AttendanceLog::where('employee_id', $employee_id)
-            ->where('attendance_date', $today)
+            ->whereIn('attendance_date', [$today, \Carbon::now()->subDay()->toDateString()])
+            ->whereNotNull('clock_in')->whereNull('clock_out')
+            ->orderByDesc('attendance_date')
             ->first();
 
-        if (empty($log) || empty($log->clock_in)) {
-            throw new \Exception(__('hr.not_clocked_in'));
+        if (empty($log)) {
+            $closed = AttendanceLog::where('employee_id', $employee_id)->where('attendance_date', $today)->whereNotNull('clock_out')->exists();
+            throw new \InvalidArgumentException(__($closed ? 'hr.already_clocked_out' : 'hr.not_clocked_in'));
         }
 
-        if (! empty($log->clock_out)) {
-            throw new \Exception(__('hr.already_clocked_out'));
-        }
-
-        $clock_in = \Carbon::parse($log->clock_in);
         $log->clock_out = \Carbon::now();
-        $log->total_hours = round((int) $clock_in->diffInMinutes($log->clock_out, true) / 60, 2);
+        $log->total_hours = $this->hoursBetween($log->clock_in, $log->clock_out);
         $log->save();
 
         return $log;
+    }
+
+    public const STATUSES = ['present', 'late', 'half_day', 'absent'];
+
+    /**
+     * Hours worked between two times; a clock-out earlier than the clock-in
+     * is on the next day (a night shift).
+     */
+    public function hoursBetween($clock_in, $clock_out)
+    {
+        if (empty($clock_in) || empty($clock_out)) {
+            return null;
+        }
+        $in = \Carbon::parse($clock_in);
+        $out = \Carbon::parse($clock_out);
+        if ($out->lt($in)) {
+            $out->addDay();
+        }
+
+        return round((int) $in->diffInMinutes($out, true) / 60, 2);
+    }
+
+    /** A status as written in a form or file, or null when it is not one we keep. */
+    public function normalizeStatus($status)
+    {
+        $status = str_replace([' ', '-'], '_', strtolower(trim((string) $status)));
+
+        return in_array($status, self::STATUSES) ? $status : null;
     }
 
     /**
@@ -177,9 +204,25 @@ class AttendanceUtil extends Util
                 continue;
             }
 
-            $clock_in = ! empty($row[2]) ? \Carbon::parse($date.' '.$row[2]) : null;
-            $clock_out = ! empty($row[3]) ? \Carbon::parse($date.' '.$row[3]) : null;
-            $total_hours = (! empty($clock_in) && ! empty($clock_out)) ? round((int) $clock_in->diffInMinutes($clock_out, true) / 60, 2) : null;
+            try {
+                $clock_in = ! empty($row[2]) ? \Carbon::parse($date.' '.$row[2]) : null;
+                $clock_out = ! empty($row[3]) ? \Carbon::parse($date.' '.$row[3]) : null;
+            } catch (\Exception $e) {
+                $errors[] = __('hr.import_row_invalid_time', ['row' => $row_no]);
+
+                continue;
+            }
+            if (! empty($clock_in) && ! empty($clock_out) && $clock_out->lt($clock_in)) {
+                $clock_out->addDay();   // a night shift ends the next day
+            }
+            $total_hours = $this->hoursBetween($clock_in, $clock_out);
+
+            $status = ! empty($row[4]) ? $this->normalizeStatus($row[4]) : 'present';
+            if (empty($status)) {
+                $errors[] = __('hr.import_row_invalid_status', ['row' => $row_no]);
+
+                continue;
+            }
 
             AttendanceLog::updateOrCreate(
                 ['employee_id' => $employee->id, 'attendance_date' => $date],
@@ -190,7 +233,7 @@ class AttendanceUtil extends Util
                     'clock_out' => $clock_out,
                     'total_hours' => $total_hours,
                     'source' => 'import',
-                    'status' => ! empty($row[4]) ? $row[4] : 'present',
+                    'status' => $status,
                 ]
             );
             $imported++;

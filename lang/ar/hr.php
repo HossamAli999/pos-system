@@ -214,4 +214,10 @@ return [
     'payroll_invalid_period' => 'يجب أن تنتهي الفترة في يوم بدايتها أو بعده، وألا تزيد على سنة.',
     'payroll_period_overlaps' => 'موجود بالفعل في مسير رواتب آخر لجزء من هذه الفترة: :names. ألغِ ذلك المسير أو غيّر التواريخ.',
     'not_employed_deduction' => 'أيام خارج فترة التعيين (:days)',
+    'error_leave_dates' => 'أدخل تواريخ صحيحة، تاريخ النهاية في يوم البداية أو بعده.',
+    'error_leave_overlap' => 'لدى الموظف طلب إجازة بالفعل في بعض هذه الأيام.',
+    'error_leave_balance' => 'رصيد الإجازة غير كافٍ: المتبقي :days يوم في :year.',
+    'error_attendance_input' => 'راجع التاريخ والأوقات والحالة.',
+    'import_row_invalid_time' => 'الصف :row: وقت الحضور أو الانصراف غير صحيح.',
+    'import_row_invalid_status' => 'الصف :row: يجب أن تكون الحالة present أو late أو half_day أو absent.',
 ];

@@ -235,4 +235,10 @@ return [
     'payroll_invalid_period' => 'The period must end on or after its start, and be a year long at most.',
     'payroll_period_overlaps' => 'Already in another payroll run for part of this period: :names. Cancel that run or change the dates.',
     'not_employed_deduction' => 'Days outside employment (:days)',
+    'error_leave_dates' => 'Enter valid dates, the end on or after the start.',
+    'error_leave_overlap' => 'The employee already has a leave request for some of these days.',
+    'error_leave_balance' => 'Not enough leave balance: :days day(s) left in :year.',
+    'error_attendance_input' => 'Check the date, the times and the status.',
+    'import_row_invalid_time' => 'Row :row: the clock-in or clock-out time is not valid.',
+    'import_row_invalid_status' => 'Row :row: the status must be present, late, half_day or absent.',
 ];

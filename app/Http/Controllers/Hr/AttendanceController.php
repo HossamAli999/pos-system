@@ -95,7 +95,7 @@ class AttendanceController extends Controller
 
             $output = ['success' => true, 'msg' => __('hr.clocked_in_success'), 'clock_in' => $this->commonUtil->format_date($log->clock_in, true)];
         } catch (\Exception $e) {
-            $output = ['success' => false, 'msg' => $e->getMessage()];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return $output;
@@ -114,7 +114,7 @@ class AttendanceController extends Controller
 
             $output = ['success' => true, 'msg' => __('hr.clocked_out_success'), 'total_hours' => $log->total_hours];
         } catch (\Exception $e) {
-            $output = ['success' => false, 'msg' => $e->getMessage()];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return $output;
@@ -145,10 +145,17 @@ class AttendanceController extends Controller
             $business_id = $request->session()->get('user.business_id');
             $employee = Employee::where('business_id', $business_id)->findOrFail($request->input('employee_id'));
 
-            $date = $request->input('attendance_date');
-            $clock_in = ! empty($request->input('clock_in')) ? $date.' '.$request->input('clock_in') : null;
-            $clock_out = ! empty($request->input('clock_out')) ? $date.' '.$request->input('clock_out') : null;
-            $total_hours = (! empty($clock_in) && ! empty($clock_out)) ? round((int) \Carbon::parse($clock_in)->diffInMinutes(\Carbon::parse($clock_out), true) / 60, 2) : null;
+            try {
+                $date = \Carbon::parse($request->input('attendance_date'))->toDateString();
+            } catch (\Throwable $e) {
+                throw new \InvalidArgumentException(__('hr.error_attendance_input'));
+            }
+            [$clock_in, $clock_out] = $this->clockTimes($date, $request);
+            $total_hours = $this->attendanceUtil->hoursBetween($clock_in, $clock_out);
+            $status = $this->attendanceUtil->normalizeStatus($request->input('status', 'present'));
+            if (empty($status)) {
+                throw new \InvalidArgumentException(__('hr.error_attendance_input'));
+            }
 
             AttendanceLog::updateOrCreate(
                 ['employee_id' => $employee->id, 'attendance_date' => $date],
@@ -159,16 +166,14 @@ class AttendanceController extends Controller
                     'clock_out' => $clock_out,
                     'total_hours' => $total_hours,
                     'source' => 'manual',
-                    'status' => $request->input('status', 'present'),
+                    'status' => $status,
                     'approved_by' => auth()->user()->id,
                 ]
             );
 
             $output = ['success' => true, 'msg' => __('hr.attendance_saved_success')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\Hr\AttendanceController::class, 'index'])->with('status', $output);
@@ -198,21 +203,22 @@ class AttendanceController extends Controller
             $log = AttendanceLog::where('business_id', $business_id)->findOrFail($id);
 
             $date = $log->attendance_date->toDateString();
-            $clock_in = ! empty($request->input('clock_in')) ? $date.' '.$request->input('clock_in') : null;
-            $clock_out = ! empty($request->input('clock_out')) ? $date.' '.$request->input('clock_out') : null;
+            [$clock_in, $clock_out] = $this->clockTimes($date, $request);
+            $status = $this->attendanceUtil->normalizeStatus($request->input('status', $log->status));
+            if (empty($status)) {
+                throw new \InvalidArgumentException(__('hr.error_attendance_input'));
+            }
 
             $log->clock_in = $clock_in;
             $log->clock_out = $clock_out;
-            $log->total_hours = (! empty($clock_in) && ! empty($clock_out)) ? round((int) \Carbon::parse($clock_in)->diffInMinutes(\Carbon::parse($clock_out), true) / 60, 2) : null;
-            $log->status = $request->input('status', $log->status);
+            $log->total_hours = $this->attendanceUtil->hoursBetween($clock_in, $clock_out);
+            $log->status = $status;
             $log->approved_by = auth()->user()->id;
             $log->save();
 
             $output = ['success' => true, 'msg' => __('hr.attendance_saved_success')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\Hr\AttendanceController::class, 'index'])->with('status', $output);
@@ -251,9 +257,7 @@ class AttendanceController extends Controller
 
             $output = ['success' => true, 'msg' => $msg];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\Hr\AttendanceController::class, 'index'])->with('status', $output);
@@ -313,9 +317,7 @@ class AttendanceController extends Controller
 
             $output = ['success' => true, 'msg' => __('hr.shift_added_success')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return $output;
@@ -349,9 +351,7 @@ class AttendanceController extends Controller
 
             $output = ['success' => true, 'msg' => __('hr.shift_updated_success')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return $output;
@@ -369,9 +369,7 @@ class AttendanceController extends Controller
 
             $output = ['success' => true, 'msg' => __('hr.shift_deleted_success')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return $output;
@@ -436,9 +434,7 @@ class AttendanceController extends Controller
 
             $output = ['success' => true, 'msg' => __('hr.holiday_added_success')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return $output;
@@ -456,11 +452,28 @@ class AttendanceController extends Controller
 
             $output = ['success' => true, 'msg' => __('hr.holiday_deleted_success')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return $output;
+    }
+
+    /**
+     * Clock-in and clock-out of a form on a day, as datetimes; a clock-out
+     * before the clock-in is the next morning (a night shift).
+     */
+    private function clockTimes($date, Request $request): array
+    {
+        try {
+            $in = ! empty($request->input('clock_in')) ? \Carbon::parse($date.' '.$request->input('clock_in')) : null;
+            $out = ! empty($request->input('clock_out')) ? \Carbon::parse($date.' '.$request->input('clock_out')) : null;
+        } catch (\Throwable $e) {
+            throw new \InvalidArgumentException(__('hr.error_attendance_input'));
+        }
+        if ($in && $out && $out->lt($in)) {
+            $out->addDay();
+        }
+
+        return [$in, $out];
     }
 }

@@ -133,18 +133,19 @@ class ManageUserController extends Controller
 
             $request['max_sales_discount_percent'] = ! is_null($request->input('max_sales_discount_percent')) ? $this->moduleUtil->num_uf($request->input('max_sales_discount_percent')) : null;
 
+            DB::beginTransaction();
             $user = $this->moduleUtil->createUser($request);
+            DB::commit();
 
             event(new UserCreatedOrModified($user, 'added'));
 
             $output = ['success' => 1,
                 'msg' => __('user.user_added'),
             ];
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
+        } catch (\Throwable $e) {
+            DB::rollBack();
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
@@ -242,6 +243,9 @@ class ManageUserController extends Controller
         }
 
         try {
+            // first: the catch below rolls back, and must only undo its own work
+            DB::beginTransaction();
+
             $user_data = $request->only(['surname', 'first_name', 'last_name', 'email', 'selected_contacts', 'marital_status',
                 'blood_group', 'contact_number', 'fb_link', 'twitter_link', 'social_media_1',
                 'social_media_2', 'permanent_address', 'current_address',
@@ -270,7 +274,7 @@ class ManageUserController extends Controller
             //Sales commission percentage
             $user_data['cmmsn_percent'] = ! empty($user_data['cmmsn_percent']) ? $this->moduleUtil->num_uf($user_data['cmmsn_percent']) : 0;
 
-            $user_data['max_sales_discount_percent'] = ! is_null($user_data['max_sales_discount_percent']) ? $this->moduleUtil->num_uf($user_data['max_sales_discount_percent']) : null;
+            $user_data['max_sales_discount_percent'] = ! is_null($user_data['max_sales_discount_percent'] ?? null) ? $this->moduleUtil->num_uf($user_data['max_sales_discount_percent']) : null;
 
             if (! empty($request->input('dob'))) {
                 $user_data['dob'] = $this->moduleUtil->uf_date($request->input('dob'));
@@ -279,8 +283,6 @@ class ManageUserController extends Controller
             if (! empty($request->input('bank_details'))) {
                 $user_data['bank_details'] = json_encode($request->input('bank_details'));
             }
-
-            DB::beginTransaction();
 
             if ($user_data['allow_login'] && $request->has('username')) {
                 $user_data['username'] = $request->input('username');
@@ -297,6 +299,10 @@ class ManageUserController extends Controller
 
             $user = User::where('business_id', $business_id)
                           ->findOrFail($id);
+            $this->assertMayManage($user, $business_id);
+
+            $contact_ids = $user_data['selected_contacts'] == 1 ? (array) $request->get('selected_contact_ids') : [];
+            $this->moduleUtil->assertBelongsToBusiness($business_id, ['contacts' => $contact_ids]);
 
             $user->update($user_data);
             $role_id = $request->input('role');
@@ -307,13 +313,13 @@ class ManageUserController extends Controller
                 $all_admins = $this->getAdmins();
                 //If only one admin then can not change role
                 if ($is_admin && count($all_admins) <= 1) {
-                    throw new \Exception(__('lang_v1.cannot_change_role'));
+                    throw new \InvalidArgumentException(__('lang_v1.cannot_change_role'));
                 }
+                $role = $this->moduleUtil->assignableRole($business_id, $role_id);
                 if (! empty($previous_role)) {
                     $user->removeRole($user_role->name);
                 }
 
-                $role = Role::findOrFail($role_id);
                 $user->assignRole($role->name);
             }
 
@@ -321,11 +327,6 @@ class ManageUserController extends Controller
             $this->moduleUtil->giveLocationPermissions($user, $request);
 
             //Assign selected contacts
-            if ($user_data['selected_contacts'] == 1) {
-                $contact_ids = $request->get('selected_contact_ids');
-            } else {
-                $contact_ids = [];
-            }
             $user->contactAccess()->sync($contact_ids);
 
             //Update module fields for user
@@ -340,13 +341,11 @@ class ManageUserController extends Controller
             ];
 
             DB::commit();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
 
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
@@ -385,6 +384,10 @@ class ManageUserController extends Controller
 
                 $user = User::where('business_id', $business_id)
                     ->findOrFail($id);
+                $this->assertMayManage($user, $business_id);
+                if ($user->id == auth()->user()->id) {
+                    throw new \InvalidArgumentException(__('lang_v1.error_cannot_delete_self'));
+                }
 
                 $this->moduleUtil->activityLog($user, 'deleted', null, ['name' => $user->user_full_name, 'id' => $user->id]);
 
@@ -394,15 +397,24 @@ class ManageUserController extends Controller
                 $output = ['success' => true,
                     'msg' => __('user.user_delete_success'),
                 ];
-            } catch (\Exception $e) {
-                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
+            } catch (\Throwable $e) {
                 $output = ['success' => false,
-                    'msg' => __('messages.something_went_wrong'),
+                    'msg' => $this->userErrorMessage($e),
                 ];
             }
 
             return $output;
+        }
+    }
+
+    /**
+     * An admin's account (password, role, login) is only changed or deleted
+     * by an admin: otherwise "update users" could take the admin's place.
+     */
+    private function assertMayManage(User $user, $business_id)
+    {
+        if ($this->moduleUtil->is_admin($user, $business_id) && ! $this->moduleUtil->is_admin(auth()->user(), $business_id)) {
+            throw new \InvalidArgumentException(__('lang_v1.error_only_admin_manages_admin'));
         }
     }
 
@@ -436,9 +448,12 @@ class ManageUserController extends Controller
      */
     public function signInAsUser($id)
     {
-        if (! auth()->user()->can('superadmin') && empty(session('previous_user_id'))) {
+        // a superadmin may sign in as anyone; anyone else only back to the
+        // account they came from
+        if (! auth()->user()->can('superadmin') && (empty(session('previous_user_id')) || $id != session('previous_user_id'))) {
             abort(403, 'Unauthorized action.');
         }
+        User::findOrFail($id);
 
         $user_id = auth()->user()->id;
         $username = auth()->user()->username;

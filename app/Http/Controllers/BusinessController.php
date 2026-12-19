@@ -340,6 +340,33 @@ class BusinessController extends Controller
                 'rp_expiry_type', 'custom_labels', 'weighing_scale_setting',
                 'code_label_1', 'code_1', 'code_label_2', 'code_2', 'currency_precision', 'quantity_precision', ]);
 
+            // settings every page reads: a bad one would break the whole business
+            $business_id_check = $request->session()->get('user.business_id');
+            if (isset($business_details['time_zone']) && ! in_array($business_details['time_zone'], timezone_identifiers_list(), true)) {
+                throw new \InvalidArgumentException(__('lang_v1.error_invalid_setting', ['name' => __('business.time_zone')]));
+            }
+            if (isset($business_details['date_format']) && ! array_key_exists($business_details['date_format'], Business::date_formats())) {
+                throw new \InvalidArgumentException(__('lang_v1.error_invalid_setting', ['name' => __('lang_v1.date_format')]));
+            }
+            if (isset($business_details['time_format']) && ! in_array((string) $business_details['time_format'], ['12', '24'], true)) {
+                throw new \InvalidArgumentException(__('lang_v1.error_invalid_setting', ['name' => __('lang_v1.time_format')]));
+            }
+            if (isset($business_details['accounting_method']) && ! in_array($business_details['accounting_method'], ['fifo', 'lifo', 'avco'], true)) {
+                throw new \InvalidArgumentException(__('lang_v1.error_invalid_setting', ['name' => __('business.accounting_method')]));
+            }
+            if (isset($business_details['currency_id']) && ! Currency::where('id', $business_details['currency_id'])->exists()) {
+                throw new \InvalidArgumentException(__('lang_v1.error_invalid_setting', ['name' => __('business.currency')]));
+            }
+            foreach (['currency_precision' => 4, 'quantity_precision' => 4] as $key => $max) {
+                if (isset($business_details[$key]) && (! is_numeric($business_details[$key]) || $business_details[$key] < 0 || $business_details[$key] > $max)) {
+                    throw new \InvalidArgumentException(__('lang_v1.error_invalid_setting', ['name' => $key]));
+                }
+            }
+            $this->businessUtil->assertBelongsToBusiness($business_id_check, [
+                'tax_rates' => $business_details['default_sales_tax'] ?? null,
+                'units' => $business_details['default_unit'] ?? null,
+            ]);
+
             if (! empty($request->input('enable_rp')) && $request->input('enable_rp') == 1) {
                 $business_details['enable_rp'] = 1;
             } else {
@@ -366,7 +393,7 @@ class BusinessController extends Controller
             }
 
             $business_details['enable_product_expiry'] = ! empty($request->input('enable_product_expiry')) && $request->input('enable_product_expiry') == 1 ? 1 : 0;
-            if ($business_details['on_product_expiry'] == 'keep_selling') {
+            if (($business_details['on_product_expiry'] ?? null) == 'keep_selling') {
                 $business_details['stop_selling_before'] = null;
             }
 
@@ -462,11 +489,9 @@ class BusinessController extends Controller
             $output = ['success' => 1,
                 'msg' => __('business.settings_updated_success'),
             ];
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
+        } catch (\Throwable $e) {
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 

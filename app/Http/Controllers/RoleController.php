@@ -136,7 +136,7 @@ class RoleController extends Controller
                 ]);
 
                 //Include selling price group permissions
-                $spg_permissions = $request->input('radio_option');
+                $spg_permissions = $request->input('spg_permissions');
                 if (! empty($spg_permissions)) {
                     foreach ($spg_permissions as $spg_permission) {
                         $permissions[] = $spg_permission;
@@ -150,6 +150,7 @@ class RoleController extends Controller
                     }
                 }
 
+                $permissions = $this->moduleUtil->allowedPermissionNames($business_id, $permissions);
                 $this->__createPermissionIfNotExists($permissions);
 
                 if (! empty($permissions)) {
@@ -230,7 +231,8 @@ class RoleController extends Controller
                         ->where('business_id', $business_id)
                         ->count();
             if ($count == 0) {
-                $role = Role::findOrFail($id);
+                // a role of this business only
+                $role = Role::where('business_id', $business_id)->findOrFail($id);
 
                 if (! $role->is_default || $role->name == 'Cashier#'.$business_id) {
                     if ($role->name == 'Cashier#'.$business_id) {
@@ -260,11 +262,11 @@ class RoleController extends Controller
                         }
                     }
 
+                    $permissions = $this->moduleUtil->allowedPermissionNames($business_id, $permissions);
                     $this->__createPermissionIfNotExists($permissions);
 
-                    if (! empty($permissions)) {
-                        $role->syncPermissions($permissions);
-                    }
+                    // an empty selection takes every permission away
+                    $role->syncPermissions($permissions);
 
                     $output = ['success' => 1,
                         'msg' => __('user.role_updated'),
@@ -306,7 +308,7 @@ class RoleController extends Controller
             try {
                 $business_id = request()->user()->business_id;
 
-                $role = Role::where('business_id', $business_id)->find($id);
+                $role = Role::where('business_id', $business_id)->findOrFail($id);
 
                 if (! $role->is_default || $role->name == 'Cashier#'.$business_id) {
                     $role->delete();

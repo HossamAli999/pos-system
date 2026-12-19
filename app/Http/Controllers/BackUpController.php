@@ -101,6 +101,10 @@ class BackUpController extends Controller
      */
     public function download($file_name)
     {
+        // a backup's own name, never a path
+        if (! preg_match('/^[A-Za-z0-9._-]+\.zip$/', (string) $file_name) || str_contains($file_name, '..')) {
+            abort(404);
+        }
         if (! auth()->user()->can('backup')) {
             abort(403, 'Unauthorized action.');
         }
@@ -138,6 +142,10 @@ class BackUpController extends Controller
      */
     public function delete($file_name)
     {
+        // a backup's own name, never a path
+        if (! preg_match('/^[A-Za-z0-9._-]+\.zip$/', (string) $file_name) || str_contains($file_name, '..')) {
+            abort(404);
+        }
         if (! auth()->user()->can('backup')) {
             abort(403, 'Unauthorized action.');
         }

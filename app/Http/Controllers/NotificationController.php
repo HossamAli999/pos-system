@@ -116,7 +116,9 @@ class NotificationController extends Controller
             $transaction_id = $request->input('transaction_id');
             $business_id = request()->session()->get('business.id');
 
-            $transaction = ! empty($transaction_id) ? Transaction::where('business_id', $business_id)->findOrFail($transaction_id) : null;
+            // for a booking the id is the booking's, not a sale's
+            $is_booking = $request->input('template_for') == 'new_booking';
+            $transaction = ! empty($transaction_id) && ! $is_booking ? Transaction::where('business_id', $business_id)->findOrFail($transaction_id) : null;
 
             $orig_data = [
                 'email_body' => $data['email_body'],
@@ -150,7 +152,7 @@ class NotificationController extends Controller
             $whatsapp_link = '';
             if (array_key_exists($request->input('template_for'), $customer_notifications)) {
                 if (in_array('email', $notification_type)) {
-                    if (! empty($request->input('attach_pdf'))) {
+                    if (! empty($request->input('attach_pdf')) && ! empty($transaction)) {
                         $data['pdf_name'] = 'INVOICE-'.$transaction->invoice_no.'.pdf';
                         $data['pdf'] = $this->transactionUtil->getEmailAttachmentForGivenTransaction($business_id, $transaction_id, true);
                     }
@@ -201,11 +203,11 @@ class NotificationController extends Controller
             if (! empty($whatsapp_link)) {
                 $output['whatsapp_link'] = $whatsapp_link;
             }
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
+        } catch (\Throwable $e) {
+            // A mail server's refusal tells the user what to fix in the email settings.
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => $e instanceof \Symfony\Component\Mailer\Exception\TransportExceptionInterface
+                    ? $e->getMessage() : $this->userErrorMessage($e),
             ];
         }
 

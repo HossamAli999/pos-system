@@ -1673,4 +1673,9 @@ return [
     'error_no_invoice_scheme' => 'No invoice scheme is set for this location. Add one in Settings → Invoice settings.',
     'error_tax_group_taxes' => 'Choose at least one tax of this business for the group.',
     'error_invalid_date' => 'The date is not valid.',
+    'error_role_not_found' => 'Choose one of this business\'s roles.',
+    'error_only_admin_gives_admin' => 'Only an admin can give the Admin role.',
+    'error_only_admin_manages_admin' => 'Only an admin can change or delete an admin\'s account.',
+    'error_cannot_delete_self' => 'You cannot delete your own account.',
+    'error_invalid_setting' => 'Choose a valid value for :name.',
 ];

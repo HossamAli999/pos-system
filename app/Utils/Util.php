@@ -1466,7 +1466,8 @@ class Util
         ]);
 
         $user_details['status'] = ! empty($request->input('is_active')) ? $request->input('is_active') : 'inactive';
-        $user_details['user_type'] = ! empty($user_details['user_type']) ? $user_details['user_type'] : 'user';
+        // users made here are staff users; other kinds are made elsewhere
+        $user_details['user_type'] = 'user';
 
         $business_id = Auth::user()->business_id;
         $user_details['business_id'] = $business_id;
@@ -1499,11 +1500,15 @@ class Util
             }
         }
 
+        // checked before anything is saved
+        $role = $this->assignableRole($business_id, $request->input('role'));
+        $contact_ids = $user_details['selected_contacts'] == 1 ? (array) $request->get('selected_contact_ids') : [];
+        $this->assertBelongsToBusiness($business_id, ['contacts' => $contact_ids]);
+
         //Create the user
         $user = User::create($user_details);
 
         if ($user_details['user_type'] == 'user') {
-            $role = Role::findOrFail($request->input('role'));
 
             //Remove Location permissions from role
             $this->revokeLocationPermissionsFromRole($role);
@@ -1515,7 +1520,6 @@ class Util
 
             //Assign selected contacts
             if ($user_details['selected_contacts'] == 1) {
-                $contact_ids = $request->get('selected_contact_ids');
                 $user->contactAccess()->sync($contact_ids);
             }
 
@@ -1567,12 +1571,24 @@ class Util
         $permitted_locations = $user->permitted_locations();
         $permissions = $request->input('access_all_locations');
         $location_permissions = $request->input('location_permissions');
+        if (! empty($permissions) && ! in_array($permissions, ['access_all_locations', 1, '1'], true)) {
+            $permissions = null;
+        }
+        // only "location.<id>" of the user's own business; for the api form, plain ids of it
+        $own_locations = BusinessLocation::where('business_id', $user->business_id)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (! empty($location_permissions)) {
+            $api = $permissions == 1;
+            $location_permissions = array_values(array_filter((array) $location_permissions, function ($p) use ($own_locations, $api) {
+                return ($api && is_numeric($p) && in_array((int) $p, $own_locations, true))
+                    || (is_string($p) && preg_match('/^location\.(\d+)$/', $p, $m) && in_array((int) $m[1], $own_locations, true));
+            }));
+        }
         $revoked_permissions = [];
 
         //during api call if access_all_locations = 1 then generate location permissions
         if (($permissions != 'access_all_locations') && $permissions == 1) {
             $permissions = 'access_all_locations';
-            $location_ids = $request->input('location_permissions');
+            $location_ids = $location_permissions;
             $location_permissions = [];
             if (! empty($location_ids)) {
                 foreach ($location_ids as $location_id) {
@@ -1619,6 +1635,59 @@ class Util
                 $user->revokePermissionTo($revoke_permissions);
             }
         }
+    }
+
+    /**
+     * The permission names a role or user of this business may be given from
+     * a form. Names are created on the fly (the role form names permissions
+     * that may not be seeded), so a posted name must not be one that grants
+     * more than the business: "superadmin" (signs in as anyone, anywhere),
+     * "backup" or "manage_modules" (the whole installation), a
+     * role-style "Name#id", or the location / selling price group of another
+     * business.
+     *
+     * @return array the names that may be given
+     */
+    public function allowedPermissionNames($business_id, $names)
+    {
+        $names = array_values(array_unique(array_filter((array) $names, fn ($n) => is_string($n) && $n !== '')));
+        $locations = BusinessLocation::where('business_id', $business_id)->pluck('id')->all();
+        $price_groups = DB::table('selling_price_groups')->where('business_id', $business_id)->pluck('id')->all();
+
+        return array_values(array_filter($names, function ($name) use ($locations, $price_groups) {
+            // install-level abilities (Gate::before in AuthServiceProvider): a
+            // backup holds every business's data
+            if (in_array($name, ['superadmin', 'backup', 'manage_modules'], true) || ! preg_match('/^[a-z0-9_]+(\.[a-z0-9_]+)*$/', $name)) {
+                return false;
+            }
+            if (preg_match('/^location\.(\d+)$/', $name, $m)) {
+                return in_array((int) $m[1], array_map('intval', $locations), true);
+            }
+            if (preg_match('/^selling_price_group\.(\d+)$/', $name, $m)) {
+                return in_array((int) $m[1], array_map('intval', $price_groups), true);
+            }
+
+            return true;
+        }));
+    }
+
+    /**
+     * A role of this business that the acting user may give: the Admin role
+     * only by an admin, so that "update users" cannot make anyone an admin.
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function assignableRole($business_id, $role_id)
+    {
+        $role = Role::where('business_id', $business_id)->find($role_id);
+        if (empty($role)) {
+            throw new \InvalidArgumentException(__('lang_v1.error_role_not_found'));
+        }
+        if ($role->name == 'Admin#'.$business_id && ! $this->is_admin(Auth::user(), $business_id)) {
+            throw new \InvalidArgumentException(__('lang_v1.error_only_admin_gives_admin'));
+        }
+
+        return $role;
     }
 
     /**

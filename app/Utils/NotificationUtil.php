@@ -290,6 +290,10 @@ class NotificationUtil extends Util
         if (empty($email_settings) && session()->has('business')) {
             $email_settings = request()->session()->get('business.email_settings');
         }
+        $email_settings = is_array($email_settings) ? $email_settings : [];
+        foreach (['mail_driver', 'mail_host', 'mail_port', 'mail_username', 'mail_password', 'mail_encryption', 'mail_from_address', 'mail_from_name'] as $key) {
+            $email_settings[$key] = $email_settings[$key] ?? null;
+        }
 
         $is_superadmin_settings_allowed = System::getProperty('allow_email_settings_to_businesses');
 
@@ -305,6 +309,10 @@ class NotificationUtil extends Util
         }
 
         $mail_driver = ! empty($email_settings['mail_driver']) ? $email_settings['mail_driver'] : 'smtp';
+        // No mail server of the business's own: send through the system mailer (.env).
+        if ($mail_driver == 'smtp' && empty($email_settings['mail_host'])) {
+            return;
+        }
         Config::set('mail.driver', $mail_driver);
         Config::set('mail.host', $email_settings['mail_host']);
         Config::set('mail.port', $email_settings['mail_port']);

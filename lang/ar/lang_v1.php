@@ -1657,4 +1657,9 @@ return [
     'error_no_invoice_scheme' => 'لا يوجد نظام ترقيم فواتير لهذا الفرع. أضف واحدًا من الإعدادات ← إعدادات الفاتورة.',
     'error_tax_group_taxes' => 'اختر ضريبة واحدة على الأقل من ضرائب هذا النشاط للمجموعة.',
     'error_invalid_date' => 'التاريخ غير صحيح.',
+    'error_role_not_found' => 'اختر أحد أدوار هذا النشاط.',
+    'error_only_admin_gives_admin' => 'لا يمنح دور المدير إلا مدير.',
+    'error_only_admin_manages_admin' => 'لا يعدّل حساب مدير أو يحذفه إلا مدير.',
+    'error_cannot_delete_self' => 'لا يمكنك حذف حسابك.',
+    'error_invalid_setting' => 'اختر قيمة صحيحة لـ :name.',
 ];

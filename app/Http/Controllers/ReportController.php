@@ -91,8 +91,10 @@ class ReportController extends Controller
 
         //Return the details in ajax call
         if ($request->ajax()) {
-            $start_date = $request->get('start_date');
-            $end_date = $request->get('end_date');
+            // a missing or malformed date means today
+            $valid = fn ($d) => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? $d : \Carbon::now()->format('Y-m-d');
+            $start_date = $valid($request->get('start_date'));
+            $end_date = $valid($request->get('end_date'));
             $location_id = $request->get('location_id');
 
             $data = $this->transactionUtil->getProfitLossDetails($business_id, $location_id, $start_date, $end_date);
@@ -500,7 +502,7 @@ class ReportController extends Controller
             }
 
             if (! empty($request->input('location_id'))) {
-                $location_id = $request->input('location_id');
+                $location_id = (int) $request->input('location_id');
 
                 $query->where('vld.location_id', $location_id);
 
@@ -1297,7 +1299,7 @@ class ReportController extends Controller
             }
 
             if (! empty($request->input('location_id'))) {
-                $location_id = $request->input('location_id');
+                $location_id = (int) $request->input('location_id');
                 $query->where('t.location_id', $location_id)
                         //If filter by location then hide products not available in that location
                         ->join('product_locations as pl', 'pl.product_id', '=', 'p.id')
@@ -2073,7 +2075,7 @@ class ReportController extends Controller
             }
 
             if (! empty($request->input('location_id'))) {
-                $location_id = $request->input('location_id');
+                $location_id = (int) $request->input('location_id');
                 $query->where('t.location_id', $location_id)
                     //If filter by location then hide products not available in that location
                     ->ForLocation($location_id);
@@ -2193,7 +2195,7 @@ class ReportController extends Controller
 
         $business_id = $request->session()->get('user.business_id');
         if ($request->ajax()) {
-            $supplier_id = $request->get('supplier_id', null);
+            $supplier_id = (int) $request->get('supplier_id', 0);
             $contact_filter1 = ! empty($supplier_id) ? "AND t.contact_id=$supplier_id" : '';
             $contact_filter2 = ! empty($supplier_id) ? "AND transactions.contact_id=$supplier_id" : '';
 
@@ -2317,7 +2319,7 @@ class ReportController extends Controller
 
         $payment_types = $this->transactionUtil->payment_types(null, true, $business_id);
         if ($request->ajax()) {
-            $customer_id = $request->get('supplier_id', null);
+            $customer_id = (int) $request->get('supplier_id', 0);
             $contact_filter1 = ! empty($customer_id) ? "AND t.contact_id=$customer_id" : '';
             $contact_filter2 = ! empty($customer_id) ? "AND transactions.contact_id=$customer_id" : '';
 
@@ -2523,7 +2525,7 @@ class ReportController extends Controller
         }
 
         $business_id = $request->session()->get('user.business_id');
-        $location_id = $request->get('location_id', null);
+        $location_id = (int) $request->get('location_id', 0);
 
         $vld_str = '';
         if (! empty($location_id)) {
@@ -2654,7 +2656,7 @@ class ReportController extends Controller
         }
 
         $business_id = $request->session()->get('user.business_id');
-        $location_id = $request->get('location_id', null);
+        $location_id = (int) $request->get('location_id', 0);
         $group_by = $request->get('group_by', null);
 
         $vld_str = '';
@@ -2768,16 +2770,18 @@ class ReportController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         $variation_id = request()->get('variation_id', null);
-        $location_id = request()->input('location_id');
+        $location_id = (int) request()->input('location_id');
 
         $location = null;
         $stock_details = [];
 
-        if (! empty(request()->input('location_id'))) {
+        if (! empty($location_id)) {
             $location = BusinessLocation::where('business_id', $business_id)
                                         ->where('id', $location_id)
                                         ->first();
-            $stock_details = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location_id);
+            if (! empty($location)) {
+                $stock_details = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location_id);
+            }
         }
 
         $business_locations = BusinessLocation::forDropdown($business_id);
@@ -2801,8 +2805,17 @@ class ReportController extends Controller
             && ! empty(request()->input('location_id'))
             && request()->has('stock')) {
             $business_id = request()->session()->get('user.business_id');
+            $location_id = (int) request()->input('location_id');
 
-            $this->productUtil->fixVariationStockMisMatch($business_id, request()->input('variation_id'), request()->input('location_id'), request()->input('stock'));
+            // the stock is worked out again here from the movements; the
+            // number in the link is never written as it is
+            $location = BusinessLocation::where('business_id', $business_id)->find($location_id);
+            if (! empty($location)) {
+                $row = $this->productUtil->getVariationStockMisMatch($business_id, (int) request()->input('variation_id'), $location_id)->first();
+                if (! empty($row)) {
+                    $this->productUtil->fixVariationStockMisMatch($business_id, $row->variation_id, $location_id, $row->total_stock_calculated);
+                }
+            }
         }
 
         return redirect()->back()->with(['status' => [
@@ -2955,14 +2968,14 @@ class ReportController extends Controller
             ->where('transaction_sell_lines.children_type', '!=', 'combo');
         //If type combo: find childrens, sale price parent - get PP of childrens
         $query->select(DB::raw('SUM(IF (TSPL.id IS NULL AND P.type="combo", ( 
-            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - pl2.purchase_price_inc_tax)) AS total
+            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - COALESCE(tsl.item_tax, 0) - pl2.purchase_price_inc_tax)) AS total
                 FROM transaction_sell_lines AS tsl
                     JOIN transaction_sell_lines_purchase_lines AS tspl2
                 ON tsl.id=tspl2.sell_line_id 
                 JOIN purchase_lines AS pl2 
                 ON tspl2.purchase_line_id = pl2.id 
-                WHERE tsl.parent_sell_line_id = transaction_sell_lines.id), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price_inc_tax,   
-                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - PL.purchase_price_inc_tax)) )) AS gross_profit')
+                WHERE tsl.parent_sell_line_id = transaction_sell_lines.id), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(transaction_sell_lines.item_tax, 0)),   
+                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(transaction_sell_lines.item_tax, 0) - PL.purchase_price_inc_tax)) )) AS gross_profit')
             );
 
         $permitted_locations = auth()->user()->permitted_locations();

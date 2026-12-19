@@ -1802,7 +1802,7 @@ class ProductUtil extends Util
         }
 
         if (! empty($filters['location_id'])) {
-            $location_id = $filters['location_id'];
+            $location_id = (int) $filters['location_id'];
 
             $query->where('vld.location_id', $location_id);
 
@@ -2250,6 +2250,7 @@ class ProductUtil extends Util
      */
     public function getVariationStockMisMatch($business_id, $variation_id, $location_id)
     {
+        $location_id = (int) $location_id;  // it goes into the SQL text below
         $query = Variation::leftjoin('products as p', 'p.id', '=', 'variations.product_id')
                     ->leftjoin('units', 'p.unit_id', '=', 'units.id')
                     ->leftjoin('variation_location_details as vld', 'variations.id', '=', 'vld.variation_id')

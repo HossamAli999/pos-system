@@ -1672,4 +1672,5 @@ return [
     'error_sell_order_discount_not_allowed' => "You are not allowed to change the discount on the sale.",
     'error_no_invoice_scheme' => 'No invoice scheme is set for this location. Add one in Settings → Invoice settings.',
     'error_tax_group_taxes' => 'Choose at least one tax of this business for the group.',
+    'error_invalid_date' => 'The date is not valid.',
 ];

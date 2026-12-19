@@ -2338,10 +2338,11 @@ class TransactionUtil extends Util
      * @param  int  $transaction_id
      * @return array
      */
-    public function getPurchaseTotals($business_id, $start_date = null, $end_date = null, $location_id = null, $user_id = null)
+    public function getPurchaseTotals($business_id, $start_date = null, $end_date = null, $location_id = null, $user_id = null, $status = null)
     {
         $query = Transaction::where('business_id', $business_id)
                         ->where('type', 'purchase')
+                        ->when(! empty($status), fn ($q) => $q->where('status', $status))
                         ->select(
                             DB::raw('SUM(final_total) as final_total_sum'),
                             //DB::raw("SUM(final_total - tax_amount) as total_exc_tax"),
@@ -2479,6 +2480,8 @@ class TransactionUtil extends Util
                         DB::raw('SUM(final_total - tax_amount) as total_exc_tax'),
                         DB::raw('SUM(final_total - (SELECT COALESCE(SUM(IF(tp.is_return = 1, -1*tp.amount, tp.amount)), 0) FROM transaction_payments as tp WHERE tp.transaction_id = transactions.id) )  as total_due'),
                         DB::raw('SUM(total_before_tax) as total_before_tax'),
+                        // the lines' own tax is inside total_before_tax
+                        DB::raw('SUM((SELECT COALESCE(SUM(tsl.quantity * tsl.item_tax), 0) FROM transaction_sell_lines as tsl WHERE tsl.transaction_id = transactions.id AND tsl.parent_sell_line_id IS NULL)) as total_line_tax'),
                         DB::raw('SUM(shipping_charges) as total_shipping_charges'),
                         DB::raw('SUM(additional_expense_value_1 + additional_expense_value_2 + additional_expense_value_3 + additional_expense_value_4) as total_expense')
                     );
@@ -2511,7 +2514,7 @@ class TransactionUtil extends Util
 
         $output['total_sell_inc_tax'] = $sell_details->total_sell;
         //$output['total_sell_exc_tax'] = $sell_details->sum('total_exc_tax');
-        $output['total_sell_exc_tax'] = $sell_details->total_before_tax;
+        $output['total_sell_exc_tax'] = $sell_details->total_before_tax - $sell_details->total_line_tax;
         $output['invoice_due'] = $sell_details->total_due;
         $output['total_shipping_charges'] = $sell_details->total_shipping_charges;
         $output['total_additional_expense'] = $sell_details->total_expense;
@@ -3736,6 +3739,12 @@ class TransactionUtil extends Util
      */
     public function getOpeningClosingStock($business_id, $date, $location_id, $is_opening = false, $by_sale_price = false, $filters = [])
     {
+        // the date goes into the SQL text below: only a real date may pass
+        try {
+            $date = \Carbon::createFromFormat('Y-m-d', substr((string) $date, 0, 10))->format('Y-m-d');
+        } catch (\Throwable $e) {
+            throw new \InvalidArgumentException(__('lang_v1.error_invalid_date'));
+        }
         $query = PurchaseLine::join(
             'transactions as purchase',
             'purchase_lines.transaction_id',
@@ -3743,6 +3752,11 @@ class TransactionUtil extends Util
             'purchase.id'
         )
         ->where('purchase.type', '!=', 'purchase_order')
+        // only goods that came in: a purchase on order or a transfer still on
+        // its way is not stock yet (a combined return's own lines take stock out)
+        ->where(function ($q) {
+            $q->where('purchase.status', 'received')->orWhere('purchase.type', 'purchase_return');
+        })
         ->where('purchase.business_id', $business_id);
 
         $price_query_part = '(purchase_lines.purchase_price + 
@@ -4368,7 +4382,8 @@ class TransactionUtil extends Util
         if (in_array('sell_return', $transaction_types)) {
             $query->addSelect(
                 DB::raw("SUM(IF(transactions.type='sell_return', final_total, 0)) as total_sell_return_inc_tax"),
-                DB::raw("SUM(IF(transactions.type='sell_return', total_before_tax, 0)) as total_sell_return_exc_tax"),
+                // less the returned lines' own tax, which is inside total_before_tax
+                DB::raw("SUM(IF(transactions.type='sell_return', total_before_tax - (SELECT COALESCE(SUM(rsl.quantity_returned * rsl.item_tax), 0) FROM transaction_sell_lines as rsl WHERE rsl.transaction_id = transactions.return_parent_id AND rsl.parent_sell_line_id IS NULL), 0)) as total_sell_return_exc_tax"),
                 DB::raw("SUM(IF(transactions.type='sell_return', IF(discount_type = 'percentage', COALESCE(discount_amount, 0)*total_before_tax/100, COALESCE(discount_amount, 0)), 0)) as total_sell_return_discount")
             );
         }
@@ -4405,7 +4420,7 @@ class TransactionUtil extends Util
 
         if (in_array('purchase', $transaction_types)) {
             $query->addSelect(
-                DB::raw("SUM(IF(transactions.type='purchase', IF(discount_type = 'percentage', COALESCE(discount_amount, 0)*total_before_tax/100, COALESCE(discount_amount, 0)), 0)) as total_purchase_discount")
+                DB::raw("SUM(IF(transactions.type='purchase' AND transactions.status='received', IF(discount_type = 'percentage', COALESCE(discount_amount, 0)*total_before_tax/100, COALESCE(discount_amount, 0)), 0)) as total_purchase_discount")
             );
         }
 
@@ -4511,16 +4526,18 @@ class TransactionUtil extends Util
             ->join('products as P', 'transaction_sell_lines.product_id', '=', 'P.id')
             ->where('sale.business_id', $business_id)
             ->where('transaction_sell_lines.children_type', '!=', 'combo');
+        // Sale price less the line's own tax (owed to the tax office, not
+        // earned) less the purchase price.
         //If type combo: find childrens, sale price parent - get PP of childrens
         $query->select(DB::raw('SUM(IF (TSPL.id IS NULL AND P.type="combo", ( 
-            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - pl2.purchase_price_inc_tax)) AS total
+            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - COALESCE(tsl.item_tax, 0) - pl2.purchase_price_inc_tax)) AS total
                 FROM transaction_sell_lines AS tsl
                     JOIN transaction_sell_lines_purchase_lines AS tspl2
                 ON tsl.id=tspl2.sell_line_id 
                 JOIN purchase_lines AS pl2 
                 ON tspl2.purchase_line_id = pl2.id 
-                WHERE tsl.parent_sell_line_id = transaction_sell_lines.id), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price_inc_tax,   
-                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - PL.purchase_price_inc_tax)) )) AS gross_profit')
+                WHERE tsl.parent_sell_line_id = transaction_sell_lines.id), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(transaction_sell_lines.item_tax, 0)),   
+                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(transaction_sell_lines.item_tax, 0) - PL.purchase_price_inc_tax)) )) AS gross_profit')
             );
 
         if (! empty($start_date) && ! empty($end_date) && $start_date != $end_date) {
@@ -5337,12 +5354,14 @@ class TransactionUtil extends Util
         );
 
         //Get Purchase details
+        // goods still on order are not part of the period's figures
         $purchase_details = $this->getPurchaseTotals(
             $business_id,
             $start_date,
             $end_date,
             $location_id,
-            $user_id
+            $user_id,
+            'received'
         );
 
         //Get Sell details
@@ -5491,7 +5510,13 @@ class TransactionUtil extends Util
         //get sub type for total sales
         $sales_by_subtype = Transaction::where('business_id', $business_id)
             ->where('type', 'sell')
-            ->where('status', 'final');
+            ->where('status', 'final')
+            ->when(! empty($location_id), fn ($q) => $q->where('location_id', $location_id))
+            ->when(! empty($user_id), fn ($q) => $q->where('created_by', $user_id));
+        $permitted_locations = auth()->user()->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $sales_by_subtype->whereIn('location_id', $permitted_locations);
+        }
         if (! empty($start_date) && ! empty($end_date)) {
             if ($start_date == $end_date) {
                 $sales_by_subtype->whereDate('transaction_date', $end_date);

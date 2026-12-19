@@ -54,4 +54,9 @@ return [
     'quantity_consumed' => 'Quantity consumed',
     'used_as_raw_material' => 'This product is a raw material in a bill of materials. Remove it from the bill of materials first.',
     'manufactured' => 'Manufactured',
+    'error_bom_product' => 'Choose products and variations of this business (a variation of the chosen product).',
+    'error_bom_quantity' => 'Quantities must be above zero and wastage between 0 and 100%.',
+    'error_bom_no_items' => 'Add at least one raw material.',
+    'error_bom_self' => 'A product cannot be a raw material of itself.',
+    'error_work_order' => 'Choose a location of this business and an active bill of materials.',
 ];

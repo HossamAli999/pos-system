@@ -138,4 +138,20 @@ class Controller extends BaseController
 
         return parent::callAction($method, $parameters);
     }
+
+    /**
+     * What a failed action tells the user: the app's own checks speak for
+     * themselves; anything else is logged and stays generic.
+     */
+    protected function userErrorMessage(\Throwable $e): string
+    {
+        if ($e instanceof \InvalidArgumentException
+            || $e instanceof \App\Exceptions\CrossBusinessReferenceException
+            || $e instanceof \App\Exceptions\PurchaseSellMismatch) {
+            return $e->getMessage();
+        }
+        \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+
+        return __('messages.something_went_wrong');
+    }
 }

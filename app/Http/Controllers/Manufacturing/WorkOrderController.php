@@ -114,9 +114,7 @@ class WorkOrderController extends Controller
 
             return redirect()->action([\App\Http\Controllers\Manufacturing\WorkOrderController::class, 'show'], [$work_order->id])->with('status', $output);
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
 
             return redirect()->action([\App\Http\Controllers\Manufacturing\WorkOrderController::class, 'create'])->with('status', $output);
         }
@@ -157,7 +155,7 @@ class WorkOrderController extends Controller
 
             $output = ['success' => true, 'msg' => __('manufacturing.work_order_started_success')];
         } catch (\Exception $e) {
-            $output = ['success' => false, 'msg' => $e->getMessage()];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\Manufacturing\WorkOrderController::class, 'show'], [$id])->with('status', $output);
@@ -182,9 +180,7 @@ class WorkOrderController extends Controller
 
             $output = ['success' => true, 'msg' => __('manufacturing.production_completed_success')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => $e->getMessage()];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\Manufacturing\WorkOrderController::class, 'show'], [$id])->with('status', $output);
@@ -205,7 +201,7 @@ class WorkOrderController extends Controller
 
             $output = ['success' => true, 'msg' => __('manufacturing.work_order_cancelled_success')];
         } catch (\Exception $e) {
-            $output = ['success' => false, 'msg' => $e->getMessage()];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\Manufacturing\WorkOrderController::class, 'show'], [$id])->with('status', $output);

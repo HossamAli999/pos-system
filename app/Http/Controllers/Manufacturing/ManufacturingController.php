@@ -111,9 +111,7 @@ class ManufacturingController extends Controller
 
             return redirect()->action([\App\Http\Controllers\Manufacturing\ManufacturingController::class, 'index'])->with('status', $output);
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
 
             return redirect()->action([\App\Http\Controllers\Manufacturing\ManufacturingController::class, 'create'])->with('status', $output);
         }
@@ -165,9 +163,7 @@ class ManufacturingController extends Controller
 
             $output = ['success' => true, 'msg' => __('manufacturing.bom_updated_success')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\Manufacturing\ManufacturingController::class, 'edit'], [$id])->with('status', $output);
@@ -198,9 +194,7 @@ class ManufacturingController extends Controller
 
             $output = ['success' => true, 'msg' => __('manufacturing.bom_deleted_success')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return $output;

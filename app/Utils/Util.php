@@ -262,7 +262,9 @@ class Util
             }
         }
 
-        return ! empty($date) ? \Carbon::createFromTimestamp(strtotime($date))->format($format) : null;
+        // Carbon 3 reads a timestamp as UTC unless told the zone: the
+        // business's zone (set per request) is the one strtotime() used
+        return ! empty($date) ? \Carbon::createFromTimestamp(strtotime($date), date_default_timezone_get())->format($format) : null;
     }
 
     /**

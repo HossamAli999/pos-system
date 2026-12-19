@@ -47,6 +47,11 @@ class ReportInjectionTest extends TestCase
         $this->get('/reports/sell-payment-report?supplier_id='.urlencode('1 OR SLEEP(0)'), $this->ajax)->assertOk();
         $this->assertNoInjectedSql();
 
+        // the DataTables search box of "profit by product"
+        $this->get('/reports/get-profit/product?draw=1&columns[0][data]=product&columns[0][name]=product&columns[0][searchable]=true&columns[0][orderable]=true&search[value]='.urlencode("x%' OR SLEEP(0) OR '%"), $this->ajax)
+            ->assertOk()->assertJsonMissingPath('error');
+        $this->assertNoInjectedSql();
+
         $this->get('/reports/get-stock-by-sell-price?start_date=2026-01-01&end_date='.urlencode("2026-12-31' OR SLEEP(0) OR '"), $this->ajax);
         $this->get('/reports/profit-loss?start_date=2026-01-01&end_date='.urlencode("2026-12-31' OR SLEEP(0) OR '"), $this->ajax);
         $this->assertNoInjectedSql();

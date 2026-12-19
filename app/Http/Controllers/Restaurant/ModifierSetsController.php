@@ -107,14 +107,18 @@ class ModifierSetsController extends Controller
      */
     public function store(Request $request)
     {
+        if (! auth()->user()->can('product.create')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
-            if (! auth()->user()->can('product.create')) {
-                abort(403, 'Unauthorized action.');
-            }
+            DB::beginTransaction();
 
             $input = $request->all();
             $business_id = $request->session()->get('user.business_id');
             $user_id = $request->session()->get('user.id');
+
+            $this->checkModifiers($input['modifier_name'] ?? [], $input['modifier_price'] ?? [], true);
 
             $modifer_set_data = [
                 'name' => $input['name'],
@@ -125,7 +129,6 @@ class ModifierSetsController extends Controller
                 'created_by' => $user_id,
             ];
 
-            DB::beginTransaction();
             $modifer_set = Product::create($modifer_set_data);
 
             $sku = $this->productUtil->generateProductSku($modifer_set->id);
@@ -154,11 +157,14 @@ class ModifierSetsController extends Controller
             DB::commit();
 
             $output = ['success' => 1, 'msg' => __('lang_v1.added_success')];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => 0, 'msg' => __('messages.something_went_wrong')];
+            if ($e instanceof \InvalidArgumentException) {
+                $output = ['success' => 0, 'msg' => $e->getMessage()];
+            } else {
+                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+                $output = ['success' => 0, 'msg' => __('messages.something_went_wrong')];
+            }
         }
 
         return $output;
@@ -211,10 +217,13 @@ class ModifierSetsController extends Controller
             $business_id = $request->session()->get('user.business_id');
             $user_id = $request->session()->get('user.id');
 
+            $this->checkModifiers($input['modifier_name_edit'] ?? [], $input['modifier_price_edit'] ?? []);
+            $this->checkModifiers($input['modifier_name'] ?? [], $input['modifier_price'] ?? []);
+
             $modifer_set = Product::where('business_id', $business_id)
                     ->where('id', $id)
                     ->where('type', 'modifier')
-                    ->first();
+                    ->firstOrFail();
             $modifer_set->update(['name' => $input['name']]);
 
             //Get the dummy product variation
@@ -263,11 +272,14 @@ class ModifierSetsController extends Controller
             DB::commit();
 
             $output = ['success' => 1, 'msg' => __('lang_v1.updated_success')];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => 0, 'msg' => __('messages.something_went_wrong')];
+            if ($e instanceof \InvalidArgumentException) {
+                $output = ['success' => 0, 'msg' => $e->getMessage()];
+            } else {
+                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+                $output = ['success' => 0, 'msg' => __('messages.something_went_wrong')];
+            }
         }
 
         return $output;
@@ -296,13 +308,36 @@ class ModifierSetsController extends Controller
             DB::commit();
 
             $output = ['success' => 1, 'msg' => __('lang_v1.deleted_success')];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => 0, 'msg' => __('messages.something_went_wrong')];
+            if ($e instanceof \InvalidArgumentException) {
+                $output = ['success' => 0, 'msg' => $e->getMessage()];
+            } else {
+                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+                $output = ['success' => 0, 'msg' => __('messages.something_went_wrong')];
+            }
         }
 
         return $output;
+    }
+
+    /**
+     * Every modifier needs a name and a price of zero or more; a new set
+     * needs at least one modifier.
+     */
+    private function checkModifiers(array $names, array $prices, $need_one = false)
+    {
+        if ($need_one && empty(array_filter($names, fn ($n) => trim((string) $n) !== ''))) {
+            throw new \InvalidArgumentException(__('restaurant.error_modifier_needed'));
+        }
+        foreach ($names as $key => $name) {
+            if (trim((string) $name) === '') {
+                throw new \InvalidArgumentException(__('restaurant.error_modifier_needed'));
+            }
+            $price = $prices[$key] ?? '';
+            if ($price === '' || $price === null || $this->productUtil->num_uf($price) < 0) {
+                throw new \InvalidArgumentException(__('restaurant.error_modifier_price'));
+            }
+        }
     }
 }

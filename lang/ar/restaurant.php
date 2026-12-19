@@ -90,4 +90,10 @@ return [
     'customer_note' => 'ملاحظة العميل',
     'table_report' => 'تقرير الطاولة',
     'service_staff_report' => 'تقرير موظفي الخدمة',
+    'error_table_not_in_location' => 'الطاولة المختارة ليست في هذا الفرع.',
+    'error_invalid_booking_status' => 'حالة الحجز غير معروفة.',
+    'error_booking_end_before_start' => 'يجب أن ينتهي الحجز بعد بدايته.',
+    'error_modifier_needed' => 'أدخل اسمًا لكل إضافة، وأضف إضافة واحدة على الأقل.',
+    'error_modifier_price' => 'يجب أن يكون لكل إضافة سعر صفر أو أكثر.',
+    'error_modifier_quantity' => 'يجب أن تكون كمية الإضافة أكبر من صفر.',
 ];

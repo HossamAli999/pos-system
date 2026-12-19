@@ -85,6 +85,12 @@ class TableController extends Controller
             $input['business_id'] = $business_id;
             $input['created_by'] = $request->session()->get('user.id');
 
+            // the table's location must be one of this business's, and the user's
+            if (empty($input['location_id']) || ! BusinessLocation::where('business_id', $business_id)->where('id', $input['location_id'])->exists()
+                || ! auth()->user()->can_access_this_location($input['location_id'])) {
+                return ['success' => false, 'msg' => __('messages.something_went_wrong')];
+            }
+
             $table = ResTable::create($input);
             $output = ['success' => true,
                 'data' => $table,

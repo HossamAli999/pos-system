@@ -55,10 +55,10 @@
                             <td>{{ $backup['file_name'] }}</td>
                             <td>{{ humanFilesize($backup['file_size']) }}</td>
                             <td>
-                                {{ Carbon::createFromTimestamp($backup['last_modified'])->toDateTimeString() }}
+                                {{ Carbon::createFromTimestamp($backup['last_modified'], date_default_timezone_get())->toDateTimeString() }}
                             </td>
                             <td>
-                                {{ Carbon::createFromTimestamp($backup['last_modified'])->diffForHumans(Carbon::now()) }}
+                                {{ Carbon::createFromTimestamp($backup['last_modified'], date_default_timezone_get())->diffForHumans(Carbon::now()) }}
                             </td>
                             <td>
                               <a class="btn btn-xs btn-success"

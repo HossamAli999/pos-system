@@ -278,6 +278,46 @@ class TransactionUtil extends Util
     }
 
     /**
+     * The sell line of a restaurant modifier: it must be a modifier of this
+     * business's modifier set, and it is priced from the modifier itself,
+     * not from the price the form sent.
+     */
+    protected function modifierLineData($business_id, $modifier_set_id, $variation_id, $quantity, $uf_data)
+    {
+        $variation = Variation::where('id', $variation_id)
+            ->where('product_id', $modifier_set_id)
+            ->whereHas('product', function ($q) use ($business_id) {
+                $q->where('business_id', $business_id)->where('type', 'modifier');
+            })
+            ->first();
+        if (empty($variation)) {
+            throw new \App\Exceptions\CrossBusinessReferenceException();
+        }
+
+        $price = (float) $variation->sell_price_inc_tax;
+
+        return [
+            'product_id' => $variation->product_id,
+            'variation_id' => $variation->id,
+            'quantity' => $this->modifierQuantity($quantity, $uf_data),
+            'unit_price_before_discount' => $price,
+            'unit_price' => $price,
+            'unit_price_inc_tax' => $price,
+            'children_type' => 'modifier',
+        ];
+    }
+
+    protected function modifierQuantity($quantity, $uf_data)
+    {
+        $quantity = $uf_data ? $this->num_uf($quantity) : (float) $quantity;
+        if ($quantity <= 0) {
+            throw new \InvalidArgumentException(__('restaurant.error_modifier_quantity'));
+        }
+
+        return $quantity;
+    }
+
+    /**
      * Add/Edit transaction sell lines
      *
      * @param object/int $transaction
@@ -324,26 +364,19 @@ class TransactionUtil extends Util
                     if (! empty($product['modifier'])) {
                         foreach ($product['modifier'] as $key => $value) {
                             if (! empty($product['modifier_sell_line_id'][$key])) {
-                                $edit_modifier = TransactionSellLine::find($product['modifier_sell_line_id'][$key]);
-                                $edit_modifier->quantity = isset($product['modifier_quantity'][$key]) ? $product['modifier_quantity'][$key] : 1;
+                                // a modifier of this very line, never one of another sale
+                                $edit_modifier = TransactionSellLine::where('transaction_id', $transaction->id)
+                                    ->where('parent_sell_line_id', $product['transaction_sell_lines_id'])
+                                    ->where('children_type', 'modifier')
+                                    ->findOrFail($product['modifier_sell_line_id'][$key]);
+                                $edit_modifier->quantity = $this->modifierQuantity($product['modifier_quantity'][$key] ?? 1, $uf_data);
                                 $modifiers_formatted[] = $edit_modifier;
                                 //Dont delete modifier sell line if exists
-                                $edit_ids[] = $product['modifier_sell_line_id'][$key];
-                            } else {
-                                if (! empty($product['modifier_price'][$key])) {
-                                    $this_price = $uf_data ? $this->num_uf($product['modifier_price'][$key]) : $product['modifier_price'][$key];
-                                    $modifier_quantity = isset($product['modifier_quantity'][$key]) ? $product['modifier_quantity'][$key] : 1;
-                                    $modifiers_formatted[] = new TransactionSellLine([
-                                        'product_id' => $product['modifier_set_id'][$key],
-                                        'variation_id' => $value,
-                                        'quantity' => $modifier_quantity,
-                                        'unit_price_before_discount' => $this_price,
-                                        'unit_price' => $this_price,
-                                        'unit_price_inc_tax' => $this_price,
-                                        'parent_sell_line_id' => $product['transaction_sell_lines_id'],
-                                        'children_type' => 'modifier',
-                                    ]);
-                                }
+                                $edit_ids[] = $edit_modifier->id;
+                            } elseif (! empty($value)) {
+                                $modifiers_formatted[] = new TransactionSellLine($this->modifierLineData(
+                                    $transaction->business_id, $product['modifier_set_id'][$key] ?? null, $value, $product['modifier_quantity'][$key] ?? 1, $uf_data
+                                ) + ['parent_sell_line_id' => $product['transaction_sell_lines_id']]);
                             }
                         }
                     }
@@ -412,18 +445,10 @@ class TransactionUtil extends Util
 
                     if (! empty($product['modifier'])) {
                         foreach ($product['modifier'] as $key => $value) {
-                            if (! empty($product['modifier_price'][$key])) {
-                                $this_price = $uf_data ? $this->num_uf($product['modifier_price'][$key]) : $product['modifier_price'][$key];
-                                $modifier_quantity = isset($product['modifier_quantity'][$key]) ? $product['modifier_quantity'][$key] : 1;
-                                $sell_line_modifiers[] = [
-                                    'product_id' => $product['modifier_set_id'][$key],
-                                    'variation_id' => $value,
-                                    'quantity' => $modifier_quantity,
-                                    'unit_price_before_discount' => $this_price,
-                                    'unit_price' => $this_price,
-                                    'unit_price_inc_tax' => $this_price,
-                                    'children_type' => 'modifier',
-                                ];
+                            if (! empty($value)) {
+                                $sell_line_modifiers[] = $this->modifierLineData(
+                                    $transaction->business_id, $product['modifier_set_id'][$key] ?? null, $value, $product['modifier_quantity'][$key] ?? 1, $uf_data
+                                );
                             }
                         }
                     }

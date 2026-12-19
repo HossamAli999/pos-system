@@ -145,6 +145,11 @@ class Controller extends BaseController
      */
     protected function userErrorMessage(\Throwable $e): string
     {
+        // Carbon's parse errors are InvalidArgumentExceptions too, in English
+        // and about formats: tell the user the date is not valid instead
+        if ($e instanceof \Carbon\Exceptions\Exception) {
+            return __('lang_v1.error_invalid_date');
+        }
         if ($e instanceof \InvalidArgumentException
             || $e instanceof \App\Exceptions\CrossBusinessReferenceException
             || $e instanceof \App\Exceptions\PurchaseSellMismatch) {

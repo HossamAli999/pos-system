@@ -81,65 +81,35 @@ class BookingController extends Controller
         if (! auth()->user()->can('crud_all_bookings') && ! auth()->user()->can('crud_own_bookings')) {
             abort(403, 'Unauthorized action.');
         }
+        if (! $request->ajax()) {
+            abort(404);
+        }
+        if (! empty($request->input('location_id')) && ! auth()->user()->can_access_this_location($request->input('location_id'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
-            if ($request->ajax()) {
-                $business_id = request()->session()->get('user.business_id');
-                $user_id = request()->session()->get('user.id');
+            $business_id = request()->session()->get('user.business_id');
+            $user_id = request()->session()->get('user.id');
 
-                $input = $request->input();
-                $booking_start = $this->commonUtil->uf_date($input['booking_start'], true);
-                $booking_end = $this->commonUtil->uf_date($input['booking_end'], true);
-                $date_range = [$booking_start, $booking_end];
+            $input = $request->only(['contact_id', 'location_id', 'res_table_id', 'res_waiter_id', 'correspondent', 'booking_note', 'booking_status']);
+            $input['booking_start'] = $this->commonUtil->uf_date($request->input('booking_start'), true);
+            $input['booking_end'] = $this->commonUtil->uf_date($request->input('booking_end'), true);
 
-                //Check if booking is available for the required input
-                $query = Booking::where('business_id', $business_id)
-                                ->where('location_id', $input['location_id'])
-                                ->where('contact_id', $input['contact_id'])
-                                ->where(function ($q) use ($date_range) {
-                                    $q->whereBetween('booking_start', $date_range)
-                                    ->orWhereBetween('booking_end', $date_range);
-                                });
+            $booking = $this->restUtil->createBooking($input, $business_id, $user_id);
 
-                if (isset($input['res_table_id'])) {
-                    $query->where('table_id', $input['res_table_id']);
-                }
+            $output = ['success' => 1,
+                'msg' => trans('lang_v1.added_success'),
+            ];
 
-                $existing_booking = $query->first();
-                if (empty($existing_booking)) {
-                    $input['business_id'] = $business_id;
-                    $input['created_by'] = $user_id;
-                    $input['booking_start'] = $booking_start;
-                    $input['booking_end'] = $booking_end;
-                    $booking = Booking::createBooking($input);
-
-                    $output = ['success' => 1,
-                        'msg' => trans('lang_v1.added_success'),
-                    ];
-
-                    //Send notification to customer
-                    if (isset($input['send_notification']) && $input['send_notification'] == 1) {
-                        $output['send_notification'] = 1;
-                        $output['notification_url'] = action([\App\Http\Controllers\NotificationController::class, 'getTemplate'], ['transaction_id' => $booking->id, 'template_for' => 'new_booking']);
-                    }
-                } else {
-                    $time_range = $this->commonUtil->format_date($existing_booking->booking_start, true).' ~ '.
-                                    $this->commonUtil->format_date($existing_booking->booking_end, true);
-
-                    $output = ['success' => 0,
-                        'msg' => trans(
-                            'restaurant.booking_not_available',
-                            ['customer_name' => $existing_booking->customer->name,
-                                'booking_time_range' => $time_range, ]
-                        ),
-                    ];
-                }
-            } else {
-                throw new \Exception(__('messages.something_went_wrong'));
+            //Send notification to customer
+            if ($request->input('send_notification') == 1) {
+                $output['send_notification'] = 1;
+                $output['notification_url'] = action([\App\Http\Controllers\NotificationController::class, 'getTemplate'], ['transaction_id' => $booking->id, 'template_for' => 'new_booking']);
             }
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+        } catch (\Throwable $e) {
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->errorMessage($e),
             ];
         }
 
@@ -154,9 +124,13 @@ class BookingController extends Controller
      */
     public function show($id)
     {
+        if (! auth()->user()->can('crud_all_bookings') && ! auth()->user()->can('crud_own_bookings')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
-            $booking = Booking::where('business_id', $business_id)
+            $booking = $this->restUtil->restrictBookingsTo(Booking::where('business_id', $business_id), auth()->user(), $business_id)
                                 ->where('id', $id)
                                 ->with(['table', 'customer', 'correspondent', 'waiter', 'location'])
                                 ->first();
@@ -190,20 +164,20 @@ class BookingController extends Controller
         }
         try {
             $business_id = $request->session()->get('user.business_id');
-            $booking = Booking::where('business_id', $business_id)
-                                ->find($id);
-            if (! empty($booking)) {
-                $booking->booking_status = $request->booking_status;
-                $booking->save();
+            $booking = $this->restUtil->restrictBookingsTo(Booking::where('business_id', $business_id), auth()->user(), $business_id)
+                                ->findOrFail($id);
+            if (! in_array($request->input('booking_status'), RestaurantUtil::BOOKING_STATUSES, true)) {
+                throw new \InvalidArgumentException(__('restaurant.error_invalid_booking_status'));
             }
+            $booking->booking_status = $request->input('booking_status');
+            $booking->save();
 
             $output = ['success' => 1,
                 'msg' => trans('lang_v1.updated_success'),
             ];
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+        } catch (\Throwable $e) {
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->errorMessage($e),
             ];
         }
 
@@ -223,8 +197,8 @@ class BookingController extends Controller
         }
         try {
             $business_id = request()->session()->get('user.business_id');
-            $booking = Booking::where('business_id', $business_id)
-                                ->where('id', $id)
+            $this->restUtil->restrictBookingsTo(Booking::where('business_id', $business_id), auth()->user(), $business_id)
+                                ->findOrFail($id)
                                 ->delete();
             $output = ['success' => 1,
                 'msg' => trans('lang_v1.deleted_success'),
@@ -264,15 +238,7 @@ class BookingController extends Controller
                 $query->where('location_id', request()->location_id);
             }
 
-            if (! auth()->user()->hasPermissionTo('crud_all_bookings') && ! $this->commonUtil->is_admin(auth()->user(), $business_id)) {
-                $query->where(function ($query) use ($user_id) {
-                    $query->where('created_by', $user_id)
-                        ->orWhere('correspondent_id', $user_id)
-                        ->orWhere('waiter_id', $user_id);
-                });
-
-                //$query->where('created_by', $user_id);
-            }
+            $this->restUtil->restrictBookingsTo($query, auth()->user(), $business_id);
 
             return Datatables::of($query)
                 ->editColumn('table', function ($row) {
@@ -299,5 +265,24 @@ class BookingController extends Controller
                ->removeColumn('id')
                 ->make(true);
         }
+    }
+
+    /**
+     * The message to show for a failed booking action: a reason the user can
+     * act on, or the generic one (with the details logged).
+     */
+    private function errorMessage(\Throwable $e)
+    {
+        // Carbon's parse errors are InvalidArgumentExceptions too, in English
+        // and about formats: tell the user the date is not valid instead
+        if ($e instanceof \Carbon\Exceptions\Exception) {
+            return __('lang_v1.error_invalid_date');
+        }
+        if ($e instanceof \InvalidArgumentException || $e instanceof \App\Exceptions\CrossBusinessReferenceException) {
+            return $e->getMessage();
+        }
+        \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+
+        return __('messages.something_went_wrong');
     }
 }

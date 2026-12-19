@@ -97,5 +97,10 @@ return [
     'customer_note' => 'Customer note',
     'table_report' => 'Table Report',
     'service_staff_report' => 'Service Staff Report',
-
+    'error_table_not_in_location' => 'The selected table is not in this location.',
+    'error_invalid_booking_status' => 'Unknown booking status.',
+    'error_booking_end_before_start' => 'The booking must end after it starts.',
+    'error_modifier_needed' => 'Give every modifier a name, and add at least one.',
+    'error_modifier_price' => 'Every modifier needs a price of zero or more.',
+    'error_modifier_quantity' => 'A modifier quantity must be greater than zero.',
 ];

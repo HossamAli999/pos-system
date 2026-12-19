@@ -90,7 +90,7 @@ class ProductUtil extends Util
             if (empty($variation_template_id)) {
                 if ($variation_template_name != 'DUMMY') {
                     $variation_template = VariationTemplate::where('business_id', $business_id)
-                                                        ->whereRaw('LOWER(name)="'.strtolower($variation_template_name).'"')
+                                                        ->whereRaw('LOWER(name) = ?', [mb_strtolower($variation_template_name)])
                                                         ->with(['values'])
                                                         ->first();
                     if (empty($variation_template)) {
@@ -102,7 +102,8 @@ class ProductUtil extends Util
                     $variation_template_id = $variation_template->id;
                 }
             } else {
-                $variation_template = VariationTemplate::with(['values'])->find($value['variation_template_id']);
+                // a template of this business only
+                $variation_template = VariationTemplate::where('business_id', $product->business_id)->with(['values'])->findOrFail($value['variation_template_id']);
                 $variation_template_id = $variation_template->id;
                 $variation_template_name = $variation_template->name;
             }
@@ -141,7 +142,7 @@ class ProductUtil extends Util
                     } else {
                         if (! empty($variation_template)) {
                             $variation_value = VariationValueTemplate::where('variation_template_id', $variation_template->id)
-                                ->whereRaw('LOWER(name)="'.$variation_value_name.'"')
+                                ->whereRaw('LOWER(name) = ?', [mb_strtolower($variation_value_name)])
                                 ->first();
                             if (empty($variation_value)) {
                                 $variation_value = VariationValueTemplate::create([
@@ -245,7 +246,7 @@ class ProductUtil extends Util
 
                     if (! empty($product_variation->variation_template_id)) {
                         $variation_value = VariationValueTemplate::where('variation_template_id', $product_variation->variation_template_id)
-                                ->whereRaw('LOWER(name)="'.$v['value'].'"')
+                                ->whereRaw('LOWER(name) = ?', [mb_strtolower($v['value'])])
                                 ->first();
                         if (empty($variation_value)) {
                             $variation_value = VariationValueTemplate::create([
@@ -1588,8 +1589,8 @@ class ProductUtil extends Util
                             }
                         })
                             ->orWhere(function ($sub_q) use ($product) {
-                                $sub_q->whereRaw('(brand_id="'.$product->brand_id.'" AND category_id IS NULL)')
-                                ->orWhereRaw('(category_id="'.$product->category_id.'" AND brand_id IS NULL)');
+                                $sub_q->whereRaw('(brand_id = ? AND category_id IS NULL)', [$product->brand_id])
+                                ->orWhereRaw('(category_id = ? AND brand_id IS NULL)', [$product->category_id]);
                             });
 
                         if (! empty($variation_id)) {

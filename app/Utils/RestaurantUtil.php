@@ -11,6 +11,101 @@ use Spatie\Permission\Models\Role;
 
 class RestaurantUtil extends Util
 {
+    const BOOKING_STATUSES = ['waiting', 'booked', 'completed', 'cancelled'];
+
+    /**
+     * Limits a bookings query to what the user may see: all of them with
+     * crud_all_bookings or as admin, otherwise the bookings they made or
+     * are the correspondent or waiter of.
+     */
+    public function restrictBookingsTo($query, $user, $business_id)
+    {
+        if ($user->can('crud_all_bookings') || $this->is_admin($user, $business_id)) {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($user) {
+            $q->where('bookings.created_by', $user->id)
+                ->orWhere('bookings.correspondent_id', $user->id)
+                ->orWhere('bookings.waiter_id', $user->id);
+        });
+    }
+
+    /**
+     * Books a customer, and a table if one is picked, after checking that
+     * everything named belongs to the business, the time range is sound and
+     * neither the table nor the customer is booked for an overlapping time.
+     *
+     * @return Booking
+     *
+     * @throws \InvalidArgumentException when the booking cannot be made
+     */
+    public function createBooking(array $input, $business_id, $user_id)
+    {
+        $table_id = ! empty($input['res_table_id']) ? $input['res_table_id'] : null;
+        $this->assertBelongsToBusiness($business_id, [
+            'contacts' => $input['contact_id'] ?? null,
+            'business_locations' => $input['location_id'] ?? null,
+            'res_tables' => $table_id,
+            'users' => array_filter([$input['res_waiter_id'] ?? null, $input['correspondent'] ?? null]),
+        ]);
+        if (empty($input['contact_id']) || empty($input['location_id'])) {
+            throw new \InvalidArgumentException(__('messages.something_went_wrong'));
+        }
+        if (! empty($table_id) && ! \App\Restaurant\ResTable::where('id', $table_id)->where('location_id', $input['location_id'])->exists()) {
+            throw new \InvalidArgumentException(__('restaurant.error_table_not_in_location'));
+        }
+
+        $status = $input['booking_status'] ?? 'booked';
+        if (! in_array($status, self::BOOKING_STATUSES, true)) {
+            throw new \InvalidArgumentException(__('restaurant.error_invalid_booking_status'));
+        }
+
+        $start = $input['booking_start'];
+        $end = $input['booking_end'];
+        if (empty($start) || empty($end) || strtotime($end) <= strtotime($start)) {
+            throw new \InvalidArgumentException(__('restaurant.error_booking_end_before_start'));
+        }
+
+        return DB::transaction(function () use ($input, $business_id, $user_id, $table_id, $status, $start, $end) {
+            // overlapping: starts before this one ends and ends after it starts;
+            // a cancelled or completed booking frees its slot
+            $clash = Booking::where('business_id', $business_id)
+                ->whereIn('booking_status', ['waiting', 'booked'])
+                ->where('booking_start', '<', $end)
+                ->where('booking_end', '>', $start)
+                ->where(function ($q) use ($input, $table_id) {
+                    $q->where('contact_id', $input['contact_id']);
+                    if (! empty($table_id)) {
+                        $q->orWhere('table_id', $table_id);
+                    }
+                })
+                ->lockForUpdate()
+                ->with('customer')
+                ->first();
+
+            if (! empty($clash)) {
+                throw new \InvalidArgumentException(__('restaurant.booking_not_available', [
+                    'customer_name' => $clash->customer->name ?? '',
+                    'booking_time_range' => $this->format_date($clash->booking_start, true).' ~ '.$this->format_date($clash->booking_end, true),
+                ]));
+            }
+
+            return Booking::createBooking([
+                'contact_id' => $input['contact_id'],
+                'res_waiter_id' => $input['res_waiter_id'] ?? null,
+                'res_table_id' => $table_id,
+                'business_id' => $business_id,
+                'location_id' => $input['location_id'],
+                'correspondent' => ! empty($input['correspondent']) ? $input['correspondent'] : null,
+                'booking_start' => $start,
+                'booking_end' => $end,
+                'created_by' => $user_id,
+                'booking_status' => $status,
+                'booking_note' => $input['booking_note'] ?? null,
+            ]);
+        });
+    }
     /**
      * Retrieves all orders/sales
      *
@@ -227,8 +322,6 @@ class RestaurantUtil extends Util
                         ->with(['customer', 'table']);
 
         if (! empty($filters['user_id'])) {
-            $query->where('created_by', $filters['user_id']);
-
             $query->where(function ($q) use ($filters) {
                 $q->where('created_by', $filters['user_id'])
                     ->orWhere('correspondent_id', $filters['user_id'])

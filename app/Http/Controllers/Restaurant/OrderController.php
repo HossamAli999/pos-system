@@ -154,11 +154,15 @@ class OrderController extends Controller
             $business_id = request()->session()->get('user.business_id');
             $waiter_id = request()->session()->get('user.id');
             $line_id = $request->input('line_id');
-            if (! empty($request->input('service_staff_id'))) {
+            // service staff print their own lines only
+            if (! empty($request->input('service_staff_id')) && ! $this->restUtil->is_service_staff($waiter_id)) {
                 $waiter_id = $request->input('service_staff_id');
             }
 
             $line_orders = $this->restUtil->getLineOrders($business_id, ['waiter_id' => $waiter_id, 'line_id' => $line_id]);
+            if (empty($line_orders[0])) {
+                throw new \InvalidArgumentException(__('messages.something_went_wrong'));
+            }
             $order = $line_orders[0];
             $html_content = view('restaurant.partials.print_line_order', compact('order'))->render();
             $output = [
@@ -166,7 +170,7 @@ class OrderController extends Controller
                 'msg' => trans('lang_v1.success'),
                 'html_content' => $html_content,
             ];
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $output = [
                 'success' => 0,
                 'msg' => trans('messages.something_went_wrong'),

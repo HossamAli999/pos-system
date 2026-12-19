@@ -79,4 +79,11 @@ return [
     'permission_access' => 'Start trips and sell during own trip',
     'permission_manage' => 'Manage vehicles and view all trips',
     'permission_approve' => 'Approve or reject trip closing requests',
+    'error_vehicle' => 'Choose an active vehicle of this business.',
+    'error_source_location' => 'Load the van from one of your warehouses, not from a vehicle.',
+    'error_vehicle_on_trip' => 'This vehicle is already on a trip. Close that trip first.',
+    'error_load_line' => 'Each product to load needs a quantity above zero.',
+    'error_return_line' => 'Only products this trip loaded can be returned, with no negative quantity.',
+    'error_return_more_than_on_van' => 'The return is more than is on the van (:qty).',
+    'error_counted_cash' => 'The counted cash cannot be negative.',
 ];

@@ -8,6 +8,7 @@ use App\Transaction;
 use App\VanSalesTrip;
 use App\VanSalesTripReturnLine;
 use App\VanSalesVehicle;
+use App\Variation;
 use App\VariationLocationDetails;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -142,7 +143,7 @@ class VanSalesUtil extends Util
 
         $this->productUtil->adjustStockOverSelling($purchase_transfer);
 
-        $business = ['id' => $business_id, 'accounting_method' => null, 'location_id' => $from_location_id];
+        $business = ['id' => $business_id, 'accounting_method' => \App\Business::where('id', $business_id)->value('accounting_method'), 'location_id' => $from_location_id];
         $this->transactionUtil->mapPurchaseSell($business, $sell_transfer->sell_lines, 'purchase');
 
         $this->activityLog($sell_transfer, 'added', null, [], false, $business_id);
@@ -169,11 +170,48 @@ class VanSalesUtil extends Util
         ]);
 
         if ($this->repHasOpenRegister($data['rep_id'])) {
-            throw new \Exception(__('van_sales.rep_has_open_register'));
+            throw new \InvalidArgumentException(__('van_sales.rep_has_open_register'));
         }
 
-        return DB::transaction(function () use ($business_id, $created_by_user_id, $data) {
-            $vehicle = VanSalesVehicle::where('business_id', $business_id)->findOrFail($data['van_sales_vehicle_id']);
+        $vehicle = VanSalesVehicle::where('business_id', $business_id)->where('is_active', 1)->find($data['van_sales_vehicle_id'] ?? null);
+        if (empty($vehicle)) {
+            throw new \InvalidArgumentException(__('van_sales.error_vehicle'));
+        }
+        // stock comes from a warehouse, not from this or another van
+        if ($vehicle->location_id == $data['source_location_id']
+            || VanSalesVehicle::where('business_id', $business_id)->where('location_id', $data['source_location_id'])->exists()) {
+            throw new \InvalidArgumentException(__('van_sales.error_source_location'));
+        }
+        $permitted = auth()->check() ? auth()->user()->permitted_locations($business_id) : 'all';
+        if ($permitted != 'all' && ! in_array($data['source_location_id'], $permitted)) {
+            throw new \InvalidArgumentException(__('van_sales.error_source_location'));
+        }
+        if (VanSalesTrip::where('van_sales_vehicle_id', $vehicle->id)->whereIn('status', ['out', 'pending_approval'])->exists()) {
+            throw new \InvalidArgumentException(__('van_sales.error_vehicle_on_trip'));
+        }
+
+        // each line: a real quantity of a variation of that product, carried
+        // at what it cost (the transfer's value is the van's stock value)
+        $lines = [];
+        foreach ($data['products'] ?? [] as $line) {
+            $qty = $this->num_uf($line['quantity'] ?? 0);
+            $variation = Variation::where('id', $line['variation_id'] ?? null)->where('product_id', $line['product_id'] ?? null)->first();
+            if (empty($variation) || $qty <= 0) {
+                throw new \InvalidArgumentException(__('van_sales.error_load_line'));
+            }
+            $lines[] = [
+                'product_id' => $variation->product_id,
+                'variation_id' => $variation->id,
+                'quantity' => $qty,
+                'unit_price' => (float) $variation->default_purchase_price,
+            ];
+        }
+        if (empty($lines)) {
+            throw new \InvalidArgumentException(__('van_sales.no_products_added'));
+        }
+        $data['products'] = $lines;
+
+        return DB::transaction(function () use ($business_id, $created_by_user_id, $data, $vehicle) {
 
             $transfer_out = $this->createStockTransfer(
                 $business_id,
@@ -233,7 +271,7 @@ class VanSalesUtil extends Util
         $vehicle_location_id = $trip->vehicle->location_id;
 
         $sold_by_variation = \App\TransactionSellLine::whereIn('transaction_id', $trip->sales()->where('status', 'final')->pluck('id'))
-            ->selectRaw('product_id, variation_id, SUM(quantity) as qty')
+            ->selectRaw('product_id, variation_id, SUM(quantity - quantity_returned) as qty')
             ->groupBy('product_id', 'variation_id')
             ->pluck('qty', 'variation_id');
 
@@ -267,13 +305,17 @@ class VanSalesUtil extends Util
     public function submitForApproval(VanSalesTrip $trip, $counted_cash, array $return_lines, $rep_note = null)
     {
         if ($trip->status !== 'out') {
-            throw new \Exception(__('van_sales.trip_not_open'));
+            throw new \InvalidArgumentException(__('van_sales.trip_not_open'));
         }
 
         $this->assertBelongsToBusiness($trip->business_id, [
             'products' => array_column($return_lines, 'product_id'),
             'variations' => array_column($return_lines, 'variation_id'),
         ]);
+        $this->checkReturnLines($trip, $return_lines);
+        if ($this->num_uf($counted_cash) < 0) {
+            throw new \InvalidArgumentException(__('van_sales.error_counted_cash'));
+        }
 
         return DB::transaction(function () use ($trip, $counted_cash, $return_lines, $rep_note) {
             $trip->return_lines()->delete();
@@ -302,6 +344,33 @@ class VanSalesUtil extends Util
     }
 
     /**
+     * A counted return can hold only what the van loaded on this trip, and no
+     * more than is on the van now.
+     */
+    protected function checkReturnLines(VanSalesTrip $trip, $return_lines): void
+    {
+        $loaded = $trip->transfer_out ? $trip->transfer_out->sell_lines()->pluck('product_id', 'variation_id') : collect();
+        $location_id = $trip->vehicle->location_id;
+        foreach ($return_lines as $line) {
+            $qty = $this->num_uf($line['qty_returned'] ?? 0);
+            if ($qty < 0) {
+                throw new \InvalidArgumentException(__('van_sales.error_return_line'));
+            }
+            if ($qty == 0) {
+                continue;
+            }
+            if (! isset($loaded[$line['variation_id']]) || $loaded[$line['variation_id']] != $line['product_id']) {
+                throw new \InvalidArgumentException(__('van_sales.error_return_line'));
+            }
+            $on_van = (float) VariationLocationDetails::where('variation_id', $line['variation_id'])
+                ->where('location_id', $location_id)->value('qty_available');
+            if ($qty > $on_van + 0.0001) {
+                throw new \InvalidArgumentException(__('van_sales.error_return_more_than_on_van', ['qty' => $this->num_f($on_van)]));
+            }
+        }
+    }
+
+    /**
      * Manager approves the closing request: creates the real return stock
      * transfer (vehicle -> source location) for the submitted quantities,
      * auto-adjusts any variance between submitted and live vehicle-location
@@ -311,12 +380,20 @@ class VanSalesUtil extends Util
     public function approveTrip(VanSalesTrip $trip, $approver_id, $note = null)
     {
         if ($trip->status !== 'pending_approval') {
-            throw new \Exception(__('van_sales.trip_not_pending'));
+            throw new \InvalidArgumentException(__('van_sales.trip_not_pending'));
         }
 
         return DB::transaction(function () use ($trip, $approver_id, $note) {
+            $trip = VanSalesTrip::lockForUpdate()->find($trip->id);
+            if ($trip->status !== 'pending_approval') {
+                throw new \InvalidArgumentException(__('van_sales.trip_not_pending'));
+            }
             $vehicle_location_id = $trip->vehicle->location_id;
             $submitted = $trip->return_lines;
+            // the van may have sold more since the count was sent
+            $this->checkReturnLines($trip, $submitted->map(fn ($l) => [
+                'product_id' => $l->product_id, 'variation_id' => $l->variation_id, 'qty_returned' => $l->qty_returned,
+            ])->all());
 
             $return_transfer_lines = [];
             foreach ($submitted as $line) {
@@ -351,8 +428,10 @@ class VanSalesUtil extends Util
             // return transfer is an unexplained variance (shortage/damage/
             // miscount) — zero it out with an auditable stock adjustment
             // rather than letting it linger on the vehicle's ledger.
+            // every product the van loaded, not only those counted back
             $adjustment_lines = [];
-            foreach ($submitted as $line) {
+            $loaded = $trip->transfer_out ? $trip->transfer_out->sell_lines()->get()->unique('variation_id') : collect();
+            foreach ($loaded as $line) {
                 $remaining = (float) (VariationLocationDetails::where('product_id', $line->product_id)
                     ->where('variation_id', $line->variation_id)
                     ->where('location_id', $vehicle_location_id)
@@ -414,12 +493,16 @@ class VanSalesUtil extends Util
         ]);
 
         $adjustment_data = [];
+        $total = 0;
         foreach ($lines as $line) {
+            // valued at cost, as the loss the profit report should show
+            $unit_price = (float) Variation::where('id', $line['variation_id'])->value('default_purchase_price');
+            $total += $unit_price * $line['quantity'];
             $adjustment_data[] = [
                 'product_id' => $line['product_id'],
                 'variation_id' => $line['variation_id'],
                 'quantity' => $line['quantity'],
-                'unit_price' => 0,
+                'unit_price' => $unit_price,
             ];
 
             $this->productUtil->decreaseProductQuantity(
@@ -430,6 +513,13 @@ class VanSalesUtil extends Util
             );
         }
         $adjustment->stock_adjustment_lines()->createMany($adjustment_data);
+        $adjustment->final_total = $total;
+        $adjustment->total_before_tax = $total;
+        $adjustment->save();
+
+        // take the units off the van's purchase lines too, so the stock value agrees
+        $business = ['id' => $trip->business_id, 'accounting_method' => \App\Business::where('id', $trip->business_id)->value('accounting_method'), 'location_id' => $location_id];
+        $this->transactionUtil->mapPurchaseSell($business, $adjustment->stock_adjustment_lines, 'stock_adjustment');
 
         $this->activityLog($adjustment, 'added', null, [], false, $trip->business_id);
 
@@ -443,7 +533,7 @@ class VanSalesUtil extends Util
     public function rejectTrip(VanSalesTrip $trip, $approver_id, $note)
     {
         if ($trip->status !== 'pending_approval') {
-            throw new \Exception(__('van_sales.trip_not_pending'));
+            throw new \InvalidArgumentException(__('van_sales.trip_not_pending'));
         }
 
         $trip->status = 'out';

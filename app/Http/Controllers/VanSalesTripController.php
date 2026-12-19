@@ -9,7 +9,6 @@ use App\Utils\CashRegisterUtil;
 use App\Utils\VanSalesUtil;
 use App\VanSalesTrip;
 use App\VanSalesVehicle;
-use App\Variation;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -145,17 +144,15 @@ class VanSalesTripController extends Controller
         try {
             $products = [];
             foreach ($request->input('products', []) as $product) {
-                if (empty($product['product_id']) || empty($product['variation_id']) || empty($product['quantity'])) {
+                if (empty($product['product_id']) || empty($product['variation_id'])) {
                     continue;
                 }
 
-                $variation = Variation::find($product['variation_id']);
-
+                // the util prices the line at cost and checks it
                 $products[] = [
                     'product_id' => $product['product_id'],
                     'variation_id' => $product['variation_id'],
                     'quantity' => $product['quantity'],
-                    'unit_price' => optional($variation)->sell_price_inc_tax ?? 0,
                 ];
             }
 
@@ -179,11 +176,7 @@ class VanSalesTripController extends Controller
 
             return redirect()->action([\App\Http\Controllers\VanSalesTripController::class, 'show'], [$trip->id])->with('status', $output);
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false,
-                'msg' => $e->getMessage() ?: __('messages.something_went_wrong'),
-            ];
+            $output = ['success' => false, 'msg' => $this->errorMessage($e)];
 
             return redirect()->back()->withInput()->with('status', $output);
         }
@@ -258,8 +251,7 @@ class VanSalesTripController extends Controller
 
             $output = ['success' => true, 'msg' => __('van_sales.submitted_for_approval')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-            $output = ['success' => false, 'msg' => $e->getMessage() ?: __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->errorMessage($e)];
         }
 
         return redirect()->back()->with('status', $output);
@@ -284,8 +276,7 @@ class VanSalesTripController extends Controller
             $this->vanSalesUtil->approveTrip($trip, auth()->user()->id, $request->input('manager_note'));
             $output = ['success' => true, 'msg' => __('van_sales.trip_approved')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-            $output = ['success' => false, 'msg' => $e->getMessage() ?: __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->errorMessage($e)];
         }
 
         return redirect()->back()->with('status', $output);
@@ -310,10 +301,25 @@ class VanSalesTripController extends Controller
             $this->vanSalesUtil->rejectTrip($trip, auth()->user()->id, $request->input('manager_note'));
             $output = ['success' => true, 'msg' => __('van_sales.trip_rejected')];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-            $output = ['success' => false, 'msg' => $e->getMessage() ?: __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->errorMessage($e)];
         }
 
         return redirect()->back()->with('status', $output);
+    }
+
+    /**
+     * What a failed action tells the user: our own checks speak for
+     * themselves, anything else is logged and stays generic.
+     */
+    private function errorMessage(\Throwable $e): string
+    {
+        if ($e instanceof \InvalidArgumentException
+            || $e instanceof \App\Exceptions\CrossBusinessReferenceException
+            || $e instanceof \App\Exceptions\PurchaseSellMismatch) {
+            return $e->getMessage();
+        }
+        \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+
+        return __('messages.something_went_wrong');
     }
 }

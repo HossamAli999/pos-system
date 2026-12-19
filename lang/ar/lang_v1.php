@@ -1662,4 +1662,5 @@ return [
     'error_only_admin_manages_admin' => 'لا يعدّل حساب مدير أو يحذفه إلا مدير.',
     'error_cannot_delete_self' => 'لا يمكنك حذف حسابك.',
     'error_invalid_setting' => 'اختر قيمة صحيحة لـ :name.',
+    'error_no_sender_email' => 'حدّد أولًا عنوان البريد المُرسِل في إعدادات النشاط ← إعدادات البريد.',
 ];

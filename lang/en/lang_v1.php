@@ -1678,4 +1678,5 @@ return [
     'error_only_admin_manages_admin' => 'Only an admin can change or delete an admin\'s account.',
     'error_cannot_delete_self' => 'You cannot delete your own account.',
     'error_invalid_setting' => 'Choose a valid value for :name.',
+    'error_no_sender_email' => 'Set the sender email address in Business Settings → Email Settings first.',
 ];

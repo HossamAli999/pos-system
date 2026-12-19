@@ -66,10 +66,17 @@ class SettingsTest extends TestCase
             'booking_status' => 'booked', 'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        $this->post('/notification/send', [
+        $send = fn () => $this->post('/notification/send', [
             'transaction_id' => $id, 'template_for' => 'new_booking', 'notification_type' => ['email'],
             'to_email' => 'guest@example.test', 'subject' => 'Your table', 'email_body' => 'See you {contact_name}',
             'sms_body' => '', 'whatsapp_text' => '', 'mobile_number' => '',
-        ], $this->ajax)->assertJson(['success' => 1]);
+        ], $this->ajax);
+
+        // with no sender address anywhere, the user is told where to set it
+        config(['mail.from.address' => null]);
+        $send()->assertJson(['success' => 0, 'msg' => __('lang_v1.error_no_sender_email')]);
+
+        config(['mail.from.address' => 'shop@example.test']);
+        $send()->assertJson(['success' => 1]);
     }
 }

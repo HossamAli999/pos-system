@@ -147,7 +147,13 @@ class NotificationController extends Controller
 
             $data['sms_settings'] = request()->session()->get('business.sms_settings');
 
-            $notification_type = $request->input('notification_type');
+            $notification_type = (array) $request->input('notification_type');
+            if (in_array('email', $notification_type)) {
+                $this->notificationUtil->configureEmail($data);
+                if (empty(config('mail.from.address'))) {
+                    throw new \InvalidArgumentException(__('lang_v1.error_no_sender_email'));
+                }
+            }
 
             $whatsapp_link = '';
             if (array_key_exists($request->input('template_for'), $customer_notifications)) {

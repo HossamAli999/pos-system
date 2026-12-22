@@ -36,7 +36,7 @@ class JournalEntryController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         if (request()->ajax()) {
-            $entries = JournalEntry::where('business_id', $business_id)
+            $entries = $this->entriesOfPermittedLocations($business_id)
                 ->select(['id', 'entry_date', 'entry_type', 'reference_number', 'narration', 'is_posted']);
 
             return DataTables::of($entries)
@@ -157,7 +157,7 @@ class JournalEntryController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-        $entry = JournalEntry::where('business_id', $business_id)->with('lines.chart_of_account', 'created_by_user')->findOrFail($id);
+        $entry = $this->entriesOfPermittedLocations($business_id)->with('lines.chart_of_account', 'created_by_user')->findOrFail($id);
         $reversed_by = JournalEntry::where('reversal_of_id', $entry->id)->value('id');
 
         return view('accounting.journal_entries.show')->with(compact('entry', 'reversed_by'));
@@ -177,7 +177,7 @@ class JournalEntryController extends Controller
 
         try {
             $business_id = $request->session()->get('user.business_id');
-            $entry = JournalEntry::where('business_id', $business_id)->findOrFail($id);
+            $entry = $this->entriesOfPermittedLocations($business_id)->findOrFail($id);
 
             $this->journalUtil->reverseEntry($entry->id, null, auth()->user()->id);
 
@@ -191,5 +191,23 @@ class JournalEntryController extends Controller
         }
 
         return redirect()->action([\App\Http\Controllers\Accounting\JournalEntryController::class, 'show'], [$id])->with('status', $output);
+    }
+
+    /**
+     * The business's journal entries a user limited to some locations may
+     * see: those of their locations, and the business-wide ones (manual
+     * entries and others with no location).
+     */
+    private function entriesOfPermittedLocations($business_id)
+    {
+        $query = JournalEntry::where('business_id', $business_id);
+        $permitted = auth()->user()->permitted_locations($business_id);
+        if ($permitted !== 'all') {
+            $query->where(function ($q) use ($permitted) {
+                $q->whereNull('location_id')->orWhereIn('location_id', $permitted);
+            });
+        }
+
+        return $query;
     }
 }

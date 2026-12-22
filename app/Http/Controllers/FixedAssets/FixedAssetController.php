@@ -38,7 +38,13 @@ class FixedAssetController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         if (request()->ajax()) {
+            $permitted = auth()->user()->permitted_locations($business_id);
             $assets = FixedAsset::where('fixed_assets.business_id', $business_id)
+                ->when($permitted !== 'all', function ($q) use ($permitted) {
+                    $q->where(function ($w) use ($permitted) {
+                        $w->whereNull('fixed_assets.location_id')->orWhereIn('fixed_assets.location_id', $permitted);
+                    });
+                })
                 ->leftjoin('fixed_asset_categories as c', 'fixed_assets.fixed_asset_category_id', '=', 'c.id')
                 ->select([
                     'fixed_assets.id', 'fixed_assets.name', 'fixed_assets.code', 'c.name as category_name',
@@ -101,6 +107,9 @@ class FixedAssetController extends Controller
             $input['purchase_cost'] = $this->commonUtil->num_uf($request->input('purchase_cost'));
             $input['salvage_value'] = ! empty($request->input('salvage_value')) ? $this->commonUtil->num_uf($request->input('salvage_value')) : 0;
 
+            if (! empty($input['location_id']) && ! \App\User::can_access_this_location($input['location_id'], $business_id)) {
+                throw new \InvalidArgumentException(__('lang_v1.error_location_not_permitted'));
+            }
             $asset = $this->fixedAssetUtil->createAsset($input, $business_id, $user_id);
 
             $output = ['success' => true, 'msg' => __('fixed_asset.asset_added_success')];
@@ -128,6 +137,7 @@ class FixedAssetController extends Controller
         if (! auth()->user()->can('fixed_asset.view')) {
             abort(403, 'Unauthorized action.');
         }
+        $this->authorizeAssetLocation($id);
 
         $business_id = request()->session()->get('user.business_id');
         $asset = FixedAsset::where('business_id', $business_id)->with(['category', 'location', 'depreciation_entries', 'disposal_account'])->findOrFail($id);
@@ -149,6 +159,7 @@ class FixedAssetController extends Controller
         if (! auth()->user()->can('fixed_asset.manage')) {
             abort(403, 'Unauthorized action.');
         }
+        $this->authorizeAssetLocation($id);
 
         $business_id = request()->session()->get('user.business_id');
         $asset = FixedAsset::where('business_id', $business_id)->findOrFail($id);
@@ -168,6 +179,7 @@ class FixedAssetController extends Controller
         if (! auth()->user()->can('fixed_asset.manage')) {
             abort(403, 'Unauthorized action.');
         }
+        $this->authorizeAssetLocation($id);
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -175,6 +187,9 @@ class FixedAssetController extends Controller
             $input = $request->only(['location_id', 'fixed_asset_category_id', 'name', 'code', 'useful_life_months', 'asset_account_id', 'depreciation_account_id', 'accumulated_depreciation_account_id']);
             $input['salvage_value'] = ! empty($request->input('salvage_value')) ? $this->commonUtil->num_uf($request->input('salvage_value')) : 0;
 
+            if (! empty($input['location_id']) && ! \App\User::can_access_this_location($input['location_id'], $business_id)) {
+                throw new \InvalidArgumentException(__('lang_v1.error_location_not_permitted'));
+            }
             $this->fixedAssetUtil->updateAsset($id, $input, $business_id);
 
             $output = ['success' => true, 'msg' => __('fixed_asset.asset_updated_success')];
@@ -197,6 +212,7 @@ class FixedAssetController extends Controller
         if (! auth()->user()->can('fixed_asset.manage')) {
             abort(403, 'Unauthorized action.');
         }
+        $this->authorizeAssetLocation($id);
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -224,5 +240,15 @@ class FixedAssetController extends Controller
         $accounts = ChartOfAccount::forDropdown($business_id);
 
         return compact('categories', 'business_locations', 'accounts');
+    }
+
+    /** A user limited to some locations reaches only the assets of those (or of none). */
+    private function authorizeAssetLocation($id)
+    {
+        $business_id = request()->session()->get('user.business_id');
+        $location_id = FixedAsset::where('business_id', $business_id)->where('id', $id)->value('location_id');
+        if (! empty($location_id) && ! \App\User::can_access_this_location($location_id, $business_id)) {
+            abort(403, __('lang_v1.error_location_not_permitted'));
+        }
     }
 }

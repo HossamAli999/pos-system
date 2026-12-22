@@ -32,9 +32,10 @@
     {!! Form::close() !!}
 </section>
 
-<div id="lead_product_row_template" style="display:none;">
+{{-- a <template>: table rows survive in it, and its fields are neither shown, submitted nor set up by select2 --}}
+<template id="lead_product_row_template">
     @include('crm.leads.partials.product_row', ['index' => '__INDEX__'])
-</div>
+</template>
 
 @stop
 

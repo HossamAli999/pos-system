@@ -129,5 +129,8 @@ return [
     'total_income' => 'Total income',
     'total_expenses' => 'Total expenses',
     'net_profit' => 'Net profit',
+    'business_wide' => 'Whole business (no location)',
+    'location_filter_note' => 'Entries of this location only, without the business-wide ones that have no location (payroll, manual entries without a location).',
+    'entry_location_help' => 'Leave empty for a business-wide entry; it then shows only in the reports of the whole business.',
     'trial_balance_not_zero' => 'Warning: total debits and total credits do not match — this should never happen and indicates a bug.',
 ];

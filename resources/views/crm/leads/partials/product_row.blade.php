@@ -1,6 +1,6 @@
 @php $index = $index ?? '__INDEX__'; @endphp
 <div class="lead-product-row row" style="border:1px solid #ddd; border-radius:4px; padding:15px 15px 0 15px; margin-bottom:10px; position:relative;">
-    <button type="button" class="btn btn-xs btn-danger remove-lead-product" style="position:absolute; top:10px; right:10px;">
+    <button type="button" class="btn btn-xs btn-danger remove-lead-product" style="position:absolute; top:10px; inset-inline-end:10px;">
         <i class="fa fa-times"></i>
     </button>
     <div class="col-md-5">

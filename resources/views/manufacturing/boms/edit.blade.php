@@ -60,9 +60,10 @@
     {!! Form::close() !!}
 </section>
 
-<div id="raw_material_row_template" style="display:none;">
+{{-- a <template>: table rows survive in it, and its fields are neither shown, submitted nor set up by select2 --}}
+<template id="raw_material_row_template">
     @include('manufacturing.boms.partials.raw_material_row', ['index' => '__INDEX__', 'item' => null])
-</div>
+</template>
 
 @stop
 

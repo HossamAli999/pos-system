@@ -158,9 +158,10 @@
     </div>
 </div>
 
-<div id="salary_component_row_template" style="display:none;">
+{{-- a <template>: table rows survive in it, and its fields are neither shown, submitted nor set up by select2 --}}
+<template id="salary_component_row_template">
     @include('hr.employees.partials.salary_component_row', ['index' => '__INDEX__', 'payroll_components' => $payroll_components])
-</div>
+</template>
 
 <!-- Terminate employee modal -->
 <div class="modal fade terminate_employee_modal" tabindex="-1" role="dialog">

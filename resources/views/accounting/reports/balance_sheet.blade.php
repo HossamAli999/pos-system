@@ -14,6 +14,7 @@
             {!! Form::label('as_of_date', __('gl.as_of_date').':') !!}
             {!! Form::text('as_of_date', $as_of_date, ['class' => 'form-control', 'id' => 'bs_as_of_date']); !!}
         </div>
+        @include('accounting.reports.partials.location_filter')
         <div class="col-md-3">
             <label>&nbsp;</label>
             <button type="submit" class="btn btn-primary">@lang('messages.filter')</button>

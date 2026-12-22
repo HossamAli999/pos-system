@@ -77,9 +77,10 @@
     {!! Form::close() !!}
 </section>
 
-<div id="approval_step_row_template" style="display:none;">
+{{-- a <template>: table rows survive in it, and its fields are neither shown, submitted nor set up by select2 --}}
+<template id="approval_step_row_template">
     @include('approval_workflow.partials.step_row', ['index' => '__INDEX__', 'users' => $users, 'roles' => $roles, 'step' => null])
-</div>
+</template>
 
 @stop
 

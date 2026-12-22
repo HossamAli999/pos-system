@@ -56,9 +56,10 @@
     {!! Form::close() !!}
 </section>
 
-<div id="budget_line_row_template" style="display:none;">
+{{-- a <template>: table rows survive in it, and its fields are neither shown, submitted nor set up by select2 --}}
+<template id="budget_line_row_template">
     @include('accounting.budgets.partials.line_row', ['index' => '__INDEX__', 'line' => null, 'accounts' => $accounts, 'departments' => $departments])
-</div>
+</template>
 
 @stop
 

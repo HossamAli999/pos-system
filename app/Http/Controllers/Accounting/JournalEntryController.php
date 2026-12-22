@@ -68,8 +68,11 @@ class JournalEntryController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
         $accounts = ChartOfAccount::forDropdown($business_id);
+        // a user limited to some locations picks one of them; the others may leave it empty for a business-wide entry
+        $all_locations = auth()->user()->permitted_locations($business_id) === 'all';
+        $business_locations = \App\BusinessLocation::forDropdown($business_id);
 
-        return view('accounting.journal_entries.create')->with(compact('accounts'));
+        return view('accounting.journal_entries.create')->with(compact('accounts', 'business_locations', 'all_locations'));
     }
 
     /**
@@ -121,6 +124,13 @@ class JournalEntryController extends Controller
                 throw new \InvalidArgumentException(__('gl.error_entry_date'));
             }
 
+            $location_id = $request->input('location_id') ?: null;
+            $permitted = auth()->user()->permitted_locations($business_id);
+            if (($location_id === null && $permitted !== 'all')
+                || ($location_id !== null && ! \App\User::can_access_this_location($location_id, $business_id))) {
+                throw new \InvalidArgumentException(__('lang_v1.error_location_not_permitted'));
+            }
+
             $this->journalUtil->postEntry(
                 $business_id,
                 $lines,
@@ -128,7 +138,8 @@ class JournalEntryController extends Controller
                 'manual',
                 null,
                 $request->input('narration'),
-                $user_id
+                $user_id,
+                $location_id
             );
 
             $output = ['success' => true, 'msg' => __('gl.entry_added_success')];

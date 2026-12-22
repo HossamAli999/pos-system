@@ -667,12 +667,19 @@ class JournalUtil extends Util
         return $this->postEntry($business_id, $lines, $entry_date, 'payroll', $payrollRun, __('gl.narration_payroll'), $user_id);
     }
 
-    public function getTrialBalance($business_id, $end_date = null)
+    /*
+     * The ledger reports below take $location_ids: null for the whole
+     * business, or a list of locations, which leaves out the entries of
+     * other locations and the business-wide ones (no location: manual
+     * entries, payroll).
+     */
+    public function getTrialBalance($business_id, $end_date = null, $location_ids = null)
     {
         $query = JournalLine::join('journal_entries as je', 'journal_lines.journal_entry_id', '=', 'je.id')
             ->whereNull('je.deleted_at')->where('je.is_posted', 1)
             ->join('chart_of_accounts as coa', 'journal_lines.chart_of_account_id', '=', 'coa.id')
-            ->where('je.business_id', $business_id);
+            ->where('je.business_id', $business_id)
+            ->when($location_ids !== null, fn ($q) => $q->whereIn('je.location_id', $location_ids));
 
         if (! empty($end_date)) {
             $query->whereDate('je.entry_date', '<=', $end_date);
@@ -684,11 +691,12 @@ class JournalUtil extends Util
             ->get();
     }
 
-    public function getGeneralLedgerForAccount($business_id, $chart_of_account_id, $start_date = null, $end_date = null)
+    public function getGeneralLedgerForAccount($business_id, $chart_of_account_id, $start_date = null, $end_date = null, $location_ids = null)
     {
         $query = JournalLine::join('journal_entries as je', 'journal_lines.journal_entry_id', '=', 'je.id')
             ->whereNull('je.deleted_at')->where('je.is_posted', 1)
             ->where('je.business_id', $business_id)
+            ->when($location_ids !== null, fn ($q) => $q->whereIn('je.location_id', $location_ids))
             ->where('journal_lines.chart_of_account_id', $chart_of_account_id);
 
         if (! empty($start_date) && ! empty($end_date)) {
@@ -700,12 +708,13 @@ class JournalUtil extends Util
             ->get();
     }
 
-    public function getProfitAndLoss($business_id, $start_date, $end_date)
+    public function getProfitAndLoss($business_id, $start_date, $end_date, $location_ids = null)
     {
         $rows = JournalLine::join('journal_entries as je', 'journal_lines.journal_entry_id', '=', 'je.id')
             ->whereNull('je.deleted_at')->where('je.is_posted', 1)
             ->join('chart_of_accounts as coa', 'journal_lines.chart_of_account_id', '=', 'coa.id')
             ->where('je.business_id', $business_id)
+            ->when($location_ids !== null, fn ($q) => $q->whereIn('je.location_id', $location_ids))
             ->whereIn('coa.account_category', ['income', 'expense'])
             ->whereDate('je.entry_date', '>=', $start_date)
             ->whereDate('je.entry_date', '<=', $end_date)
@@ -732,12 +741,13 @@ class JournalUtil extends Util
         ];
     }
 
-    public function getBalanceSheet($business_id, $as_of_date)
+    public function getBalanceSheet($business_id, $as_of_date, $location_ids = null)
     {
         $rows = JournalLine::join('journal_entries as je', 'journal_lines.journal_entry_id', '=', 'je.id')
             ->whereNull('je.deleted_at')->where('je.is_posted', 1)
             ->join('chart_of_accounts as coa', 'journal_lines.chart_of_account_id', '=', 'coa.id')
             ->where('je.business_id', $business_id)
+            ->when($location_ids !== null, fn ($q) => $q->whereIn('je.location_id', $location_ids))
             ->whereIn('coa.account_category', ['asset', 'liability', 'equity'])
             ->whereDate('je.entry_date', '<=', $as_of_date)
             ->groupBy('coa.id', 'coa.name', 'coa.account_category')

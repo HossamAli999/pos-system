@@ -11,18 +11,19 @@
     {!! Form::open(['url' => action([\App\Http\Controllers\Accounting\GlReportController::class, 'generalLedger']), 'method' => 'get']) !!}
     @component('components.widget', ['class' => 'box-primary'])
         <div class="row">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 {!! Form::label('chart_of_account_id', __('gl.account').':') !!}
                 {!! Form::select('chart_of_account_id', $accounts, $chart_of_account_id, ['class' => 'form-control select2', 'style' => 'width:100%', 'placeholder' => __('gl.select_account')]); !!}
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 {!! Form::label('start_date', __('gl.date_range').':') !!}
                 {!! Form::text('start_date', $start_date, ['class' => 'form-control', 'id' => 'gl_start_date']); !!}
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label>&nbsp;</label>
                 {!! Form::text('end_date', $end_date, ['class' => 'form-control', 'id' => 'gl_end_date']); !!}
             </div>
+            @include('accounting.reports.partials.location_filter')
             <div class="col-md-2">
                 <label>&nbsp;</label>
                 <button type="submit" class="btn btn-primary form-control">@lang('messages.filter')</button>

@@ -18,6 +18,7 @@
             <label>&nbsp;</label>
             {!! Form::text('end_date', $end_date, ['class' => 'form-control', 'id' => 'pl_end_date']); !!}
         </div>
+        @include('accounting.reports.partials.location_filter')
         <div class="col-md-3">
             <label>&nbsp;</label>
             <button type="submit" class="btn btn-primary">@lang('messages.filter')</button>

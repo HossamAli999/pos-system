@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Accounting;
 
+use App\BusinessLocation;
 use App\ChartOfAccount;
 use App\Http\Controllers\Controller;
 use App\Utils\JournalUtil;
@@ -29,12 +30,13 @@ class GlReportController extends Controller
         $business_id = request()->session()->get('user.business_id');
         $end_date = request()->input('end_date', \Carbon::now()->toDateString());
 
-        $rows = $this->journalUtil->getTrialBalance($business_id, $end_date);
+        $location = $this->reportLocations($business_id);
+        $rows = $this->journalUtil->getTrialBalance($business_id, $end_date, $location['ids']);
 
         $total_debit = $rows->sum('total_debit');
         $total_credit = $rows->sum('total_credit');
 
-        return view('accounting.reports.trial_balance')->with(compact('rows', 'total_debit', 'total_credit', 'end_date'));
+        return view('accounting.reports.trial_balance')->with(array_merge(compact('rows', 'total_debit', 'total_credit', 'end_date'), $location['view']));
     }
 
     /**
@@ -49,9 +51,10 @@ class GlReportController extends Controller
         $business_id = request()->session()->get('user.business_id');
         $as_of_date = request()->input('as_of_date', \Carbon::now()->toDateString());
 
-        $data = $this->journalUtil->getBalanceSheet($business_id, $as_of_date);
+        $location = $this->reportLocations($business_id);
+        $data = $this->journalUtil->getBalanceSheet($business_id, $as_of_date, $location['ids']);
 
-        return view('accounting.reports.balance_sheet')->with(array_merge($data, ['as_of_date' => $as_of_date]));
+        return view('accounting.reports.balance_sheet')->with(array_merge($data, ['as_of_date' => $as_of_date], $location['view']));
     }
 
     /**
@@ -67,9 +70,10 @@ class GlReportController extends Controller
         $start_date = request()->input('start_date', \Carbon::now()->startOfMonth()->toDateString());
         $end_date = request()->input('end_date', \Carbon::now()->toDateString());
 
-        $data = $this->journalUtil->getProfitAndLoss($business_id, $start_date, $end_date);
+        $location = $this->reportLocations($business_id);
+        $data = $this->journalUtil->getProfitAndLoss($business_id, $start_date, $end_date, $location['ids']);
 
-        return view('accounting.reports.profit_and_loss')->with(array_merge($data, ['start_date' => $start_date, 'end_date' => $end_date]));
+        return view('accounting.reports.profit_and_loss')->with(array_merge($data, ['start_date' => $start_date, 'end_date' => $end_date], $location['view']));
     }
 
     /**
@@ -88,13 +92,14 @@ class GlReportController extends Controller
         $start_date = request()->input('start_date', \Carbon::now()->startOfMonth()->toDateString());
         $end_date = request()->input('end_date', \Carbon::now()->toDateString());
 
+        $location = $this->reportLocations($business_id);
         $lines = collect();
         $running_balance = 0;
         $account = null;
 
         if (! empty($chart_of_account_id)) {
             $account = ChartOfAccount::where('business_id', $business_id)->find($chart_of_account_id);
-            $raw_lines = $this->journalUtil->getGeneralLedgerForAccount($business_id, $chart_of_account_id, $start_date, $end_date);
+            $raw_lines = $this->journalUtil->getGeneralLedgerForAccount($business_id, $chart_of_account_id, $start_date, $end_date, $location['ids']);
 
             $is_debit_normal = ! empty($account) && $account->isDebitNormal();
 
@@ -106,6 +111,32 @@ class GlReportController extends Controller
             });
         }
 
-        return view('accounting.reports.general_ledger')->with(compact('accounts', 'lines', 'account', 'chart_of_account_id', 'start_date', 'end_date'));
+        return view('accounting.reports.general_ledger')->with(array_merge(compact('accounts', 'lines', 'account', 'chart_of_account_id', 'start_date', 'end_date'), $location['view']));
+    }
+
+    /**
+     * The locations a ledger report covers: the one chosen in the filter,
+     * else every location for a user who may use them all (the whole
+     * business, business-wide entries included), else the user's own.
+     */
+    private function reportLocations($business_id): array
+    {
+        $permitted = auth()->user()->permitted_locations($business_id);
+        $location_id = request()->input('location_id');
+
+        if (! empty($location_id)) {
+            if (! \App\User::can_access_this_location($location_id, $business_id)) {
+                abort(403, __('lang_v1.error_location_not_permitted'));
+            }
+            $ids = [(int) $location_id];
+        } else {
+            $ids = $permitted === 'all' ? null : array_map('intval', $permitted);
+        }
+
+        return ['ids' => $ids, 'view' => [
+            'business_locations' => BusinessLocation::forDropdown($business_id, true),
+            'location_id' => $location_id,
+            'by_location' => $ids !== null,
+        ]];
     }
 }

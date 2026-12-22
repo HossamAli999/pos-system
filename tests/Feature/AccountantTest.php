@@ -116,4 +116,61 @@ class AccountantTest extends TestCase
         $this->post("/fixed-assets/assets/$asset/dispose", ['disposed_date' => now()->toDateString()])->assertForbidden();
         $this->assertSame('active', DB::table('fixed_assets')->where('id', $asset)->value('status'));
     }
+
+    /** A balanced entry of $amount between two accounts of its own, at $location_id (null: business-wide). */
+    private function ledgerEntry(?int $location_id, float $amount): void
+    {
+        $entry = DB::table('journal_entries')->insertGetId(['business_id' => $this->business_id, 'location_id' => $location_id,
+            'entry_date' => now()->toDateString(), 'reference_number' => 'JE-'.$amount, 'entry_type' => 'manual', 'is_posted' => 1,
+            'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        foreach (['debit', 'credit'] as $side) {
+            $account = DB::table('chart_of_accounts')->insertGetId(['business_id' => $this->business_id, 'name' => "Test $side $amount",
+                'account_category' => $side == 'debit' ? 'expense' : 'income', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('journal_lines')->insert(['journal_entry_id' => $entry, 'chart_of_account_id' => $account,
+                'debit' => $side == 'debit' ? $amount : 0, 'credit' => $side == 'credit' ? $amount : 0, 'created_at' => now(), 'updated_at' => now()]);
+        }
+    }
+
+    public function test_ledger_reports_are_split_by_location()
+    {
+        $this->ledgerEntry($this->location_id, 1111.11);
+        $this->ledgerEntry($this->other_location, 2222.22);
+        $this->ledgerEntry(null, 3333.33);
+        $amounts = ['1,111.11', '2,222.22', '3,333.33'];
+        $seen = function (string $url) use ($amounts) {
+            $body = $this->get($url)->assertOk()->getContent();
+
+            return array_values(array_filter($amounts, fn ($a) => str_contains($body, $a)));
+        };
+        $period = 'start_date='.now()->subMonth()->toDateString().'&end_date='.now()->toDateString();
+
+        $this->actingAs(User::findOrFail(1));
+        $this->assertSame($amounts, $seen('/accounting/reports/trial-balance'));
+        $this->assertSame(['2,222.22'], $seen('/accounting/reports/trial-balance?location_id='.$this->other_location));
+        $this->assertSame(['2,222.22'], $seen("/accounting/reports/profit-and-loss?$period&location_id=".$this->other_location));
+
+        // the branch accountant: their own location's entries, without the business-wide ones
+        $this->actingAs($this->accountant);
+        $this->assertSame(['1,111.11'], $seen('/accounting/reports/trial-balance'));
+        $this->assertSame(['1,111.11'], $seen("/accounting/reports/profit-and-loss?$period"));
+        $this->get('/accounting/reports/trial-balance?location_id='.$this->other_location)->assertForbidden();
+        $this->get('/accounting/reports/balance-sheet?location_id='.$this->other_location)->assertForbidden();
+    }
+
+    public function test_a_manual_entry_of_the_branch_accountant_goes_to_their_location()
+    {
+        $debit = DB::table('chart_of_accounts')->insertGetId(['business_id' => $this->business_id, 'name' => 'Cash test', 'account_category' => 'asset', 'created_at' => now(), 'updated_at' => now()]);
+        $credit = DB::table('chart_of_accounts')->insertGetId(['business_id' => $this->business_id, 'name' => 'Income test', 'account_category' => 'income', 'created_at' => now(), 'updated_at' => now()]);
+        $lines = [['chart_of_account_id' => $debit, 'debit' => '40'], ['chart_of_account_id' => $credit, 'credit' => '40']];
+        $this->actingAs($this->accountant);
+
+        // business-wide, or another location: refused
+        $this->post('/accounting/journal-entries', ['entry_date' => now()->toDateString(), 'lines' => $lines])->assertSessionHas('status.success', false);
+        $this->post('/accounting/journal-entries', ['entry_date' => now()->toDateString(), 'lines' => $lines, 'location_id' => $this->other_location])
+            ->assertSessionHas('status.success', false);
+
+        $this->post('/accounting/journal-entries', ['entry_date' => now()->toDateString(), 'lines' => $lines, 'location_id' => $this->location_id])
+            ->assertSessionHas('status.success', true);
+        $this->assertSame($this->location_id, (int) DB::table('journal_entries')->where('entry_type', 'manual')->latest('id')->value('location_id'));
+    }
 }

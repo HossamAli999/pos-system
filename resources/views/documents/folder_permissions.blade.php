@@ -35,9 +35,10 @@
     {!! Form::close() !!}
 </section>
 
-<div id="rule_row_template" style="display:none;">
+{{-- a <template>: table rows survive in it, and its fields are neither shown, submitted nor set up by select2 --}}
+<template id="rule_row_template">
     @include('documents.partials.permission_row', ['index' => '__INDEX__', 'rule' => null])
-</div>
+</template>
 
 @stop
 

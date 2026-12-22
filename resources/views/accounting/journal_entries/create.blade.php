@@ -17,7 +17,15 @@
                     {!! Form::text('entry_date', \Carbon::now()->toDateString(), ['class' => 'form-control', 'id' => 'je_entry_date', 'required']); !!}
                 </div>
             </div>
-            <div class="col-md-8">
+            <div class="col-md-4">
+                <div class="form-group">
+                    {!! Form::label('location_id', __('purchase.business_location').':'.($all_locations ? '' : '*')) !!}
+                    {!! Form::select('location_id', $business_locations, null, ['class' => 'form-control select2', 'style' => 'width:100%',
+                        'placeholder' => $all_locations ? __('gl.business_wide') : __('messages.please_select'), $all_locations ? 'data-optional' : 'required']); !!}
+                    @if($all_locations)<p class="help-block">@lang('gl.entry_location_help')</p>@endif
+                </div>
+            </div>
+            <div class="col-md-4">
                 <div class="form-group">
                     {!! Form::label('narration', __('gl.narration').':') !!}
                     {!! Form::text('narration', null, ['class' => 'form-control']); !!}
@@ -28,7 +36,7 @@
         <table class="table table-bordered" id="journal_lines_table">
             <thead>
                 <tr>
-                    <th>@lang('gl.account')</th>
+                    <th style="width:35%;">@lang('gl.account')</th>
                     <th style="width:15%;">@lang('gl.debit')</th>
                     <th style="width:15%;">@lang('gl.credit')</th>
                     <th>@lang('gl.narration')</th>
@@ -57,9 +65,10 @@
     {!! Form::close() !!}
 </section>
 
-<div id="journal_line_row_template" style="display:none;">
+{{-- a <template>: table rows survive in it, and its fields are neither shown, submitted nor set up by select2 --}}
+<template id="journal_line_row_template">
     @include('accounting.journal_entries.partials.line_row', ['index' => '__INDEX__'])
-</div>
+</template>
 
 @stop
 

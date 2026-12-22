@@ -3,7 +3,7 @@
     $line = $line ?? null;
 @endphp
 <div class="budget-line-row" style="border:1px solid #ddd; border-radius:4px; padding:15px 15px 0 15px; margin-bottom:10px; position:relative;">
-    <button type="button" class="btn btn-xs btn-danger remove-budget-line" style="position:absolute; top:10px; right:10px;">
+    <button type="button" class="btn btn-xs btn-danger remove-budget-line" style="position:absolute; top:10px; inset-inline-end:10px;">
         <i class="fa fa-times"></i>
     </button>
     <div class="row">

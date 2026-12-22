@@ -56,6 +56,21 @@ class Transaction extends Model
             }
         });
 
+        // a user records nothing at a location they may not work at: the
+        // forms list only their locations, this stops a changed location_id.
+        // The receiving side of a stock transfer and opening stock/balances
+        // land at other locations by design; console jobs have no user.
+        static::saving(function ($transaction) {
+            if (empty($transaction->location_id) || ! $transaction->isDirty('location_id')
+                || in_array($transaction->type, ['purchase_transfer', 'opening_stock', 'opening_balance'])) {
+                return;
+            }
+            $user = auth()->user();
+            if (! empty($user) && ! \App\User::can_access_this_location($transaction->location_id, $transaction->business_id)) {
+                throw new \InvalidArgumentException(__('lang_v1.error_location_not_permitted'));
+            }
+        });
+
         // a deleted sale, purchase, expense, return or adjustment leaves
         // nothing behind in the double-entry ledger (no-op when it is off)
         static::deleting(function ($transaction) {

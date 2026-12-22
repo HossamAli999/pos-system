@@ -129,7 +129,8 @@ class User extends Authenticatable
 
             $permitted_locations = [];
             $all_locations = BusinessLocation::where('business_id', $business_id)->get();
-            $permissions = $user->permissions->pluck('name')->all();
+            // given to the user or through a role, as can() counts them
+            $permissions = $user->getAllPermissions()->pluck('name')->all();
             foreach ($all_locations as $location) {
                 if (in_array('location.'.$location->id, $permissions)) {
                     $permitted_locations[] = $location->id;

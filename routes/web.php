@@ -130,7 +130,7 @@ Route::middleware(['setData'])->group(function () {
 
 //Routes for authenticated users only
 Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'])->group(function () {
-    Route::get('pos/payment/{id}', [SellPosController::class, 'edit'])->name('edit-pos-payment');
+    Route::get('pos/payment/{id}', [SellPosController::class, 'edit'])->name('edit-pos-payment')->middleware('transaction.location:id');
     Route::get('service-staff-availability', [SellPosController::class, 'showServiceStaffAvailibility']);
     Route::get('pause-resume-service-staff-timer/{user_id}', [SellPosController::class, 'pauseResumeServiceStaffTimer']);
     Route::get('mark-as-available/{user_id}', [SellPosController::class, 'markAsAvailable']);
@@ -356,7 +356,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/products/get-combo-product-entry-row', [ProductController::class, 'getComboProductEntryRow']);
 
     Route::resource('products', ProductController::class);
-    Route::get('/sells/copy-quotation/{id}', [SellPosController::class, 'copyQuotation']);
+    Route::get('/sells/copy-quotation/{id}', [SellPosController::class, 'copyQuotation'])->middleware('transaction.location:id');
 
     Route::post('/import-purchase-products', [PurchaseController::class, 'importPurchaseProducts']);
     Route::post('/purchases/update-status', [PurchaseController::class, 'updateStatus']);
@@ -364,18 +364,18 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/purchases/get_suppliers', [PurchaseController::class, 'getSuppliers']);
     Route::post('/purchases/get_purchase_entry_row', [PurchaseController::class, 'getPurchaseEntryRow']);
     Route::post('/purchases/check_ref_number', [PurchaseController::class, 'checkRefNumber']);
-    Route::resource('purchases', PurchaseController::class)->except(['show']);
+    Route::resource('purchases', PurchaseController::class)->except(['show'])->middleware('transaction.location:purchase');
 
-    Route::get('/toggle-subscription/{id}', [SellPosController::class, 'toggleRecurringInvoices']);
+    Route::get('/toggle-subscription/{id}', [SellPosController::class, 'toggleRecurringInvoices'])->middleware('transaction.location:id');
     Route::post('/sells/pos/get-types-of-service-details', [SellPosController::class, 'getTypesOfServiceDetails']);
     Route::get('/sells/subscriptions', [SellPosController::class, 'listSubscriptions']);
-    Route::get('/sells/duplicate/{id}', [SellController::class, 'duplicateSell']);
+    Route::get('/sells/duplicate/{id}', [SellController::class, 'duplicateSell'])->middleware('transaction.location:id');
     Route::get('/sells/drafts', [SellController::class, 'getDrafts']);
-    Route::get('/sells/convert-to-draft/{id}', [SellPosController::class, 'convertToInvoice']);
-    Route::get('/sells/convert-to-proforma/{id}', [SellPosController::class, 'convertToProforma']);
+    Route::get('/sells/convert-to-draft/{id}', [SellPosController::class, 'convertToInvoice'])->middleware('transaction.location:id');
+    Route::get('/sells/convert-to-proforma/{id}', [SellPosController::class, 'convertToProforma'])->middleware('transaction.location:id');
     Route::get('/sells/quotations', [SellController::class, 'getQuotations']);
     Route::get('/sells/draft-dt', [SellController::class, 'getDraftDatables']);
-    Route::resource('sells', SellController::class)->except(['store', 'show', 'update', 'destroy']);
+    Route::resource('sells', SellController::class)->except(['store', 'show', 'update', 'destroy'])->middleware('transaction.location:sell');
 
     Route::get('/import-sales', [ImportSalesController::class, 'index']);
     Route::post('/import-sales/preview', [ImportSalesController::class, 'preview']);
@@ -390,7 +390,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/pos/get-featured-products/{location_id}', [SellPosController::class, 'getFeaturedProducts']);
     Route::get('/reset-mapping', [SellController::class, 'resetMapping']);
 
-    Route::resource('pos', SellPosController::class)->except(['show']);
+    Route::resource('pos', SellPosController::class)->except(['show'])->middleware('transaction.location:po');
 
     Route::resource('roles', RoleController::class)->except(['show']);
 
@@ -471,22 +471,22 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('expense-categories', ExpenseCategoryController::class)->except(['show']);
 
     //Expenses...
-    Route::resource('expenses', ExpenseController::class)->except(['show']);
+    Route::resource('expenses', ExpenseController::class)->except(['show'])->middleware('transaction.location:expense');
 
     //Transaction payments...
-    Route::get('/payments/show-child-payments/{payment_id}', [TransactionPaymentController::class, 'showChildPayments']);
-    Route::get('/payments/view-payment/{payment_id}', [TransactionPaymentController::class, 'viewPayment']);
-    Route::get('/payments/add_payment/{transaction_id}', [TransactionPaymentController::class, 'addPayment']);
+    Route::get('/payments/show-child-payments/{payment_id}', [TransactionPaymentController::class, 'showChildPayments'])->middleware('transaction.location:payment_id:payment');
+    Route::get('/payments/view-payment/{payment_id}', [TransactionPaymentController::class, 'viewPayment'])->middleware('transaction.location:payment_id:payment');
+    Route::get('/payments/add_payment/{transaction_id}', [TransactionPaymentController::class, 'addPayment'])->middleware('transaction.location:transaction_id');
     Route::get('/payments/pay-contact-due/{contact_id}', [TransactionPaymentController::class, 'getPayContactDue']);
     Route::post('/payments/pay-contact-due', [TransactionPaymentController::class, 'postPayContactDue']);
-    Route::resource('payments', TransactionPaymentController::class)->except(['index', 'create']);
+    Route::resource('payments', TransactionPaymentController::class)->except(['index', 'create'])->middleware('transaction.location:payment:payment');
 
     //Printers...
     Route::resource('printers', PrinterController::class)->except(['show']);
 
     Route::get('/stock-adjustments/remove-expired-stock/{purchase_line_id}', [StockAdjustmentController::class, 'removeExpiredStock']);
     Route::post('/stock-adjustments/get_product_row', [StockAdjustmentController::class, 'getProductRow']);
-    Route::resource('stock-adjustments', StockAdjustmentController::class)->except(['edit', 'update']);
+    Route::resource('stock-adjustments', StockAdjustmentController::class)->except(['edit', 'update'])->middleware('transaction.location:stock_adjustment');
 
     Route::get('/cash-register/register-details', [CashRegisterController::class, 'getRegisterDetails']);
     Route::get('/cash-register/close-register/{id?}', [CashRegisterController::class, 'getCloseRegister']);
@@ -524,9 +524,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     //Sell return
     Route::get('validate-invoice-to-return/{invoice_no}', [SellReturnController::class, 'validateInvoiceToReturn']);
-    Route::resource('sell-return', SellReturnController::class)->except(['create', 'edit', 'update']);
-    Route::get('/sell-return/print/{id}', [SellReturnController::class, 'printInvoice']);
-    Route::get('/sell-return/add/{id}', [SellReturnController::class, 'add']);
+    Route::resource('sell-return', SellReturnController::class)->except(['create', 'edit', 'update'])->middleware('transaction.location:sell_return');
+    Route::get('/sell-return/print/{id}', [SellReturnController::class, 'printInvoice'])->middleware('transaction.location:id');
+    Route::get('/sell-return/add/{id}', [SellReturnController::class, 'add'])->middleware('transaction.location:id');
 
     //Backup
     Route::get('backup/download/{file_name}', [BackUpController::class, 'download']);
@@ -544,12 +544,12 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('notification/send', [NotificationController::class, 'send']);
 
     Route::post('/purchase-return/update', [CombinedPurchaseReturnController::class, 'update']);
-    Route::get('/purchase-return/edit/{id}', [CombinedPurchaseReturnController::class, 'edit']);
+    Route::get('/purchase-return/edit/{id}', [CombinedPurchaseReturnController::class, 'edit'])->middleware('transaction.location:id');
     Route::post('/purchase-return/save', [CombinedPurchaseReturnController::class, 'save']);
     Route::post('/purchase-return/get_product_row', [CombinedPurchaseReturnController::class, 'getProductRow']);
     Route::get('/purchase-return/create', [CombinedPurchaseReturnController::class, 'create']);
-    Route::get('/purchase-return/add/{id}', [PurchaseReturnController::class, 'add']);
-    Route::resource('/purchase-return', PurchaseReturnController::class)->except(['create', 'edit', 'update']);
+    Route::get('/purchase-return/add/{id}', [PurchaseReturnController::class, 'add'])->middleware('transaction.location:id');
+    Route::resource('/purchase-return', PurchaseReturnController::class)->except(['create', 'edit', 'update'])->middleware('transaction.location:purchase_return');
 
     Route::get('/discount/activate/{id}', [DiscountController::class, 'activate']);
     Route::post('/discount/mass-deactivate', [DiscountController::class, 'massDeactivate']);
@@ -605,8 +605,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('bookings', Restaurant\BookingController::class)->except(['create', 'edit']);
 
     Route::resource('types-of-service', TypesOfServiceController::class)->except(['show']);
-    Route::get('sells/edit-shipping/{id}', [SellController::class, 'editShipping']);
-    Route::put('sells/update-shipping/{id}', [SellController::class, 'updateShipping']);
+    Route::get('sells/edit-shipping/{id}', [SellController::class, 'editShipping'])->middleware('transaction.location:id');
+    Route::put('sells/update-shipping/{id}', [SellController::class, 'updateShipping'])->middleware('transaction.location:id');
     Route::get('shipments', [SellController::class, 'shipments']);
 
     Route::resource('warranties', WarrantyController::class)->except(['show', 'destroy']);
@@ -614,7 +614,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('dashboard-configurator', DashboardConfiguratorController::class)
     ->only(['edit', 'update']);
 
-    Route::get('view-media/{model_id}', [SellController::class, 'viewMedia']);
+    Route::get('view-media/{model_id}', [SellController::class, 'viewMedia'])->middleware('transaction.location:model_id');
 
     //common controller for document & note
     Route::get('get-document-note-page', [DocumentAndNoteController::class, 'getDocAndNoteIndexPage']);
@@ -642,16 +642,16 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone'])->group(function () {
     Route::get('/load-more-notifications', [HomeController::class, 'loadMoreNotifications']);
     Route::get('/get-total-unread', [HomeController::class, 'getTotalUnreadNotifications']);
-    Route::get('/purchases/print/{id}', [PurchaseController::class, 'printInvoice']);
+    Route::get('/purchases/print/{id}', [PurchaseController::class, 'printInvoice'])->middleware('transaction.location:id');
     Route::get('/purchases/{id}', [PurchaseController::class, 'show']);
     Route::get('/download-purchase-order/{id}/pdf', [PurchaseOrderController::class, 'downloadPdf'])->name('purchaseOrder.downloadPdf');
-    Route::get('/sells/{id}', [SellController::class, 'show']);
-    Route::get('/sells/{transaction_id}/print', [SellPosController::class, 'printInvoice'])->name('sell.printInvoice');
-    Route::get('/download-sells/{transaction_id}/pdf', [SellPosController::class, 'downloadPdf'])->name('sell.downloadPdf');
+    Route::get('/sells/{id}', [SellController::class, 'show'])->middleware('transaction.location:id');
+    Route::get('/sells/{transaction_id}/print', [SellPosController::class, 'printInvoice'])->name('sell.printInvoice')->middleware('transaction.location:transaction_id');
+    Route::get('/download-sells/{transaction_id}/pdf', [SellPosController::class, 'downloadPdf'])->name('sell.downloadPdf')->middleware('transaction.location:transaction_id');
     Route::get('/download-quotation/{id}/pdf', [SellPosController::class, 'downloadQuotationPdf'])
-        ->name('quotation.downloadPdf');
+        ->name('quotation.downloadPdf')->middleware('transaction.location:id');
     Route::get('/download-packing-list/{id}/pdf', [SellPosController::class, 'downloadPackingListPdf'])
-        ->name('packing.downloadPdf');
-    Route::get('/sells/invoice-url/{id}', [SellPosController::class, 'showInvoiceUrl']);
+        ->name('packing.downloadPdf')->middleware('transaction.location:id');
+    Route::get('/sells/invoice-url/{id}', [SellPosController::class, 'showInvoiceUrl'])->middleware('transaction.location:id');
     Route::get('/show-notification/{id}', [HomeController::class, 'showNotification']);
 });

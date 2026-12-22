@@ -1680,4 +1680,5 @@ return [
     'error_invalid_setting' => 'Choose a valid value for :name.',
     'error_no_sender_email' => 'Set the sender email address in Business Settings → Email Settings first.',
     'error_import_batch_not_found' => 'This import has no sales left to revert.',
+    'error_location_not_permitted' => 'You are not permitted to work at this business location.',
 ];

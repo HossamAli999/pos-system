@@ -1664,4 +1664,5 @@ return [
     'error_invalid_setting' => 'اختر قيمة صحيحة لـ :name.',
     'error_no_sender_email' => 'حدّد أولًا عنوان البريد المُرسِل في إعدادات النشاط ← إعدادات البريد.',
     'error_import_batch_not_found' => 'لا توجد مبيعات متبقية من هذا الاستيراد لإلغائها.',
+    'error_location_not_permitted' => 'غير مسموح لك بالعمل في هذا الفرع.',
 ];

@@ -1664,5 +1664,8 @@ return [
     'error_invalid_setting' => 'اختر قيمة صحيحة لـ :name.',
     'error_no_sender_email' => 'حدّد أولًا عنوان البريد المُرسِل في إعدادات النشاط ← إعدادات البريد.',
     'error_import_batch_not_found' => 'لا توجد مبيعات متبقية من هذا الاستيراد لإلغائها.',
+    'error_permission_not_own' => 'يمكنك منح الصلاحيات التي تملكها أنت فقط.',
+    'error_location_not_own' => 'يمكنك منح الوصول إلى الفروع المسموح لك بها فقط.',
+    'error_user_outside_locations' => 'هذا المستخدم يعمل في فروع خارج فروعك.',
     'error_location_not_permitted' => 'غير مسموح لك بالعمل في هذا الفرع.',
 ];

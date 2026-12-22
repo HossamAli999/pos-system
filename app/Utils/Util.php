@@ -1585,6 +1585,19 @@ class Util
         }
         $revoked_permissions = [];
 
+        // a user limited to some locations gives only those, never all locations
+        $actor_locations = Auth::check() ? Auth::user()->permitted_locations($user->business_id) : 'all';
+        if ($actor_locations !== 'all') {
+            $asked = (array) $location_permissions;
+            if (! empty($permissions) || ! empty(array_filter($asked, function ($p) use ($actor_locations) {
+                $id = is_numeric($p) ? (int) $p : (int) substr((string) $p, 9);
+
+                return ! in_array($id, array_map('intval', $actor_locations), true);
+            }))) {
+                throw new \InvalidArgumentException(__('lang_v1.error_location_not_own'));
+            }
+        }
+
         //during api call if access_all_locations = 1 then generate location permissions
         if (($permissions != 'access_all_locations') && $permissions == 1) {
             $permissions = 'access_all_locations';
@@ -1687,7 +1700,44 @@ class Util
             throw new \InvalidArgumentException(__('lang_v1.error_only_admin_gives_admin'));
         }
 
+        $this->assertPermissionsWithinOwn($business_id, $role->permissions->pluck('name')->all());
+
         return $role;
+    }
+
+    /**
+     * Nobody gives more than they have: a user who is not the business's admin
+     * may put in a role, or give through one, only permissions they hold
+     * themselves (location and price-group permissions included).
+     */
+    public function assertPermissionsWithinOwn($business_id, array $names)
+    {
+        $actor = Auth::user();
+        if (empty($actor) || $this->is_admin($actor, $business_id)) {
+            return;
+        }
+        $own = $actor->getAllPermissions()->pluck('name')->all();
+        foreach ($names as $name) {
+            if (! in_array($name, $own, true)) {
+                throw new \InvalidArgumentException(__('lang_v1.error_permission_not_own'));
+            }
+        }
+    }
+
+    /**
+     * Whether the acting user's locations cover all of $user's: a user limited
+     * to some locations manages only users of those (not one who may use all
+     * locations or another location).
+     */
+    public function coversUserLocations(User $user)
+    {
+        $actor_locations = Auth::user()->permitted_locations($user->business_id);
+        if ($actor_locations === 'all') {
+            return true;
+        }
+        $user_locations = $user->permitted_locations($user->business_id);
+
+        return $user_locations !== 'all' && empty(array_diff(array_map('intval', $user_locations), array_map('intval', $actor_locations)));
     }
 
     /**

@@ -42,8 +42,15 @@ class ManageUserController extends Controller
             $business_id = request()->session()->get('user.business_id');
             $user_id = request()->session()->get('user.id');
 
+            // a user limited to some locations sees the users of those only
+            $outside = [];
+            if (auth()->user()->permitted_locations($business_id) !== 'all') {
+                $outside = User::where('business_id', $business_id)->user()->get()
+                    ->reject(fn ($u) => $this->moduleUtil->coversUserLocations($u))->pluck('id')->all();
+            }
             $users = User::where('business_id', $business_id)
                         ->user()
+                        ->whereNotIn('id', $outside)
                         ->where('is_cmmsn_agnt', 0)
                         ->with('roles')
                         ->select(['id', 'username',
@@ -101,15 +108,18 @@ class ManageUserController extends Controller
 
         $roles = $this->getRolesArray($business_id);
         $username_ext = $this->moduleUtil->getUsernameExtension();
+        // a user limited to some locations gives only those, and never "all locations"
+        $can_give_all_locations = auth()->user()->permitted_locations($business_id) === 'all';
         $locations = BusinessLocation::where('business_id', $business_id)
                                     ->Active()
+                                    ->when(! $can_give_all_locations, fn ($q) => $q->whereIn('id', auth()->user()->permitted_locations($business_id)))
                                     ->get();
 
         //Get user form part from modules
         $form_partials = $this->moduleUtil->getModuleData('moduleViewPartials', ['view' => 'manage_user.create']);
 
         return view('manage_user.create')
-                ->with(compact('roles', 'username_ext', 'locations', 'form_partials'));
+                ->with(compact('roles', 'username_ext', 'locations', 'form_partials', 'can_give_all_locations'));
     }
 
     /**
@@ -168,7 +178,8 @@ class ManageUserController extends Controller
 
         $user = User::where('business_id', $business_id)
                     ->with(['contactAccess'])
-                    ->find($id);
+                    ->findOrFail($id);
+        $this->authorizeLocations($user);
 
         //Get user view part from modules
         $view_partials = $this->moduleUtil->getModuleData('moduleViewPartials', ['view' => 'manage_user.show', 'user' => $user]);
@@ -199,6 +210,7 @@ class ManageUserController extends Controller
         $user = User::where('business_id', $business_id)
                     ->with(['contactAccess'])
                     ->findOrFail($id);
+        $this->authorizeLocations($user);
 
         $roles = $this->getRolesArray($business_id);
 
@@ -220,7 +232,7 @@ class ManageUserController extends Controller
         $form_partials = $this->moduleUtil->getModuleData('moduleViewPartials', ['view' => 'manage_user.edit', 'user' => $user]);
 
         return view('manage_user.edit')
-                ->with(compact('roles', 'user', 'contact_access', 'is_checked_checkbox', 'locations', 'permitted_locations', 'form_partials', 'username_ext'));
+                ->with(compact('roles', 'user', 'contact_access', 'is_checked_checkbox', 'locations', 'permitted_locations', 'form_partials', 'username_ext', 'can_give_all_locations'));
     }
 
     /**
@@ -415,6 +427,17 @@ class ManageUserController extends Controller
     {
         if ($this->moduleUtil->is_admin($user, $business_id) && ! $this->moduleUtil->is_admin(auth()->user(), $business_id)) {
             throw new \InvalidArgumentException(__('lang_v1.error_only_admin_manages_admin'));
+        }
+        if (! $this->moduleUtil->coversUserLocations($user)) {
+            throw new \InvalidArgumentException(__('lang_v1.error_user_outside_locations'));
+        }
+    }
+
+    /** Pages of a user whose locations the acting user's do not cover are refused. */
+    private function authorizeLocations(User $user)
+    {
+        if (! $this->moduleUtil->coversUserLocations($user)) {
+            abort(403, __('lang_v1.error_user_outside_locations'));
         }
     }
 

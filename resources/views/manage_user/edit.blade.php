@@ -112,7 +112,8 @@
                 <h4>@lang( 'role.access_locations' ) @show_tooltip(__('tooltip.access_locations_permission'))</h4>
             </div>
             <div class="col-md-9">
-                <div class="col-md-12">
+                @if($can_give_all_locations)
+<div class="col-md-12">
                     <div class="checkbox">
                         <label>
                           {!! Form::checkbox('access_all_locations', 'access_all_locations', !is_array($permitted_locations) && $permitted_locations == 'all', 
@@ -121,6 +122,7 @@
                         @show_tooltip(__('tooltip.all_location_permission'))
                     </div>
                   </div>
+          @endif
               @foreach($locations as $location)
                 <div class="col-md-12">
                     <div class="checkbox">

@@ -226,7 +226,8 @@ class CashRegisterController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $this->authorizeRegisterOf($request->input('user_id'));
+        $this->authorizeRegisterOf($request->input('user_id'), CashRegister::where('business_id', $request->session()->get('user.business_id'))
+            ->where('user_id', $request->input('user_id'))->where('status', 'open')->value('location_id'));
 
         try {
             //Disable in demo
@@ -280,12 +281,12 @@ class CashRegisterController extends Controller
             abort(404, __('cash_register.no_open_register'));
         }
 
-        $this->authorizeRegisterOf($register_details->user_id);
+        $this->authorizeRegisterOf($register_details->user_id, $register_details->location_id);
 
         return $register_details;
     }
 
-    private function authorizeRegisterOf($user_id)
+    private function authorizeRegisterOf($user_id, $location_id = null)
     {
         $business_id = request()->session()->get('user.business_id');
         if (! \App\User::where('business_id', $business_id)->where('id', $user_id)->exists()) {
@@ -294,6 +295,10 @@ class CashRegisterController extends Controller
 
         if ($user_id != auth()->user()->id && ! auth()->user()->can('register_report.view')) {
             abort(403, 'Unauthorized action.');
+        }
+        // someone else's register at a location the manager may not use
+        if ($user_id != auth()->user()->id && ! empty($location_id) && ! \App\User::can_access_this_location($location_id, $business_id)) {
+            abort(403, __('lang_v1.error_location_not_permitted'));
         }
     }
 }

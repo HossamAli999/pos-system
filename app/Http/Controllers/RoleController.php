@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\SellingPriceGroup;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Yajra\DataTables\Facades\DataTables;
@@ -115,6 +116,7 @@ class RoleController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        DB::beginTransaction();
         try {
             $role_name = $request->input('name');
             $permissions = $request->input('permissions');
@@ -151,6 +153,7 @@ class RoleController extends Controller
                 }
 
                 $permissions = $this->moduleUtil->allowedPermissionNames($business_id, $permissions);
+                $this->moduleUtil->assertPermissionsWithinOwn($business_id, $permissions);
                 $this->__createPermissionIfNotExists($permissions);
 
                 if (! empty($permissions)) {
@@ -164,11 +167,11 @@ class RoleController extends Controller
                     'msg' => __('user.role_already_exists'),
                 ];
             }
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
@@ -190,7 +193,12 @@ class RoleController extends Controller
         $business_id = request()->session()->get('user.business_id');
         $role = Role::where('business_id', $business_id)
                     ->with(['permissions'])
-                    ->find($id);
+                    ->findOrFail($id);
+        try {
+            $this->moduleUtil->assertPermissionsWithinOwn($business_id, $role->permissions->pluck('name')->all());
+        } catch (\InvalidArgumentException $e) {
+            abort(403, $e->getMessage());
+        }
         $role_permissions = [];
         foreach ($role->permissions as $role_perm) {
             $role_permissions[] = $role_perm->name;
@@ -221,6 +229,7 @@ class RoleController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        DB::beginTransaction();
         try {
             $role_name = $request->input('name');
             $permissions = $request->input('permissions');
@@ -233,6 +242,7 @@ class RoleController extends Controller
             if ($count == 0) {
                 // a role of this business only
                 $role = Role::where('business_id', $business_id)->findOrFail($id);
+                $this->moduleUtil->assertPermissionsWithinOwn($business_id, $role->permissions->pluck('name')->all());
 
                 if (! $role->is_default || $role->name == 'Cashier#'.$business_id) {
                     if ($role->name == 'Cashier#'.$business_id) {
@@ -263,6 +273,7 @@ class RoleController extends Controller
                     }
 
                     $permissions = $this->moduleUtil->allowedPermissionNames($business_id, $permissions);
+                    $this->moduleUtil->assertPermissionsWithinOwn($business_id, $permissions);
                     $this->__createPermissionIfNotExists($permissions);
 
                     // an empty selection takes every permission away
@@ -281,11 +292,11 @@ class RoleController extends Controller
                     'msg' => __('user.role_already_exists'),
                 ];
             }
-        } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
@@ -309,6 +320,7 @@ class RoleController extends Controller
                 $business_id = request()->user()->business_id;
 
                 $role = Role::where('business_id', $business_id)->findOrFail($id);
+                $this->moduleUtil->assertPermissionsWithinOwn($business_id, $role->permissions->pluck('name')->all());
 
                 if (! $role->is_default || $role->name == 'Cashier#'.$business_id) {
                     $role->delete();
@@ -320,11 +332,9 @@ class RoleController extends Controller
                         'msg' => __('user.role_is_default'),
                     ];
                 }
-            } catch (\Exception $e) {
-                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
+            } catch (\Throwable $e) {
                 $output = ['success' => false,
-                    'msg' => __('messages.something_went_wrong'),
+                    'msg' => $this->userErrorMessage($e),
                 ];
             }
 

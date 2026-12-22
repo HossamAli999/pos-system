@@ -101,7 +101,7 @@ class RoleController extends Controller
         $common_settings = ! empty(session('business.common_settings')) ? session('business.common_settings') : [];
 
         return view('role.create')
-                ->with(compact('selling_price_groups', 'module_permissions', 'common_settings'));
+                ->with(compact('selling_price_groups', 'module_permissions', 'common_settings'))->with('grantable', $this->grantablePermissions($business_id));
     }
 
     /**
@@ -213,7 +213,7 @@ class RoleController extends Controller
         $common_settings = ! empty(session('business.common_settings')) ? session('business.common_settings') : [];
 
         return view('role.edit')
-            ->with(compact('role', 'role_permissions', 'selling_price_groups', 'module_permissions', 'common_settings'));
+            ->with(compact('role', 'role_permissions', 'selling_price_groups', 'module_permissions', 'common_settings'))->with('grantable', $this->grantablePermissions($business_id));
     }
 
     /**
@@ -365,5 +365,12 @@ class RoleController extends Controller
                 ]);
             }
         }
+    }
+
+    /** The permissions the acting user may put in a role: null (all) for the admin, else their own. */
+    private function grantablePermissions($business_id)
+    {
+        return $this->moduleUtil->is_admin(auth()->user(), $business_id) ? null
+            : auth()->user()->getAllPermissions()->pluck('name')->all();
     }
 }

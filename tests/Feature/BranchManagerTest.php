@@ -139,4 +139,27 @@ class BranchManagerTest extends TestCase
         $this->post('/cash-register/close-register', ['user_id' => $cashier->id, 'closing_amount' => '0'])->assertForbidden();
         $this->assertSame('open', DB::table('cash_registers')->where('id', $register)->value('status'));
     }
+
+    public function test_the_edit_forms_open_and_offer_only_what_may_be_given()
+    {
+        $cashier = User::where('business_id', $this->business_id)->where('username', 'cashier')->firstOrFail();
+        $cashier_role = $cashier->roles->first();
+
+        // the admin's form offers every location and role
+        $this->actingAs(User::findOrFail(1));
+        $form = $this->get("/users/{$cashier->id}/edit")->assertOk()->getContent();
+        $this->assertStringContainsString('name="access_all_locations"', $form);
+        $this->get("/roles/{$cashier_role->id}/edit")->assertOk();
+
+        // the manager's: their own location, the roles they may give, and the user's current role kept
+        $this->actingAs($this->manager);
+        $form = $this->get("/users/{$cashier->id}/edit")->assertOk()->getContent();
+        $this->assertStringNotContainsString('name="access_all_locations"', $form);
+        $this->assertStringContainsString('value="'.$cashier_role->id.'"', $form);
+        $this->assertStringContainsString('value="'.$this->role->id.'"', $form);
+        $bigger = Role::create(['name' => 'Bigger#'.$this->business_id, 'business_id' => $this->business_id, 'guard_name' => 'web']);
+        $bigger->givePermissionTo(['purchase.view']);
+        $this->assertStringNotContainsString('value="'.$bigger->id.'"', $this->get('/users/create')->getContent());
+        $this->get("/roles/{$this->role->id}/edit")->assertOk();
+    }
 }

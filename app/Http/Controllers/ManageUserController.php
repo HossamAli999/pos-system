@@ -212,7 +212,7 @@ class ManageUserController extends Controller
                     ->findOrFail($id);
         $this->authorizeLocations($user);
 
-        $roles = $this->getRolesArray($business_id);
+        $roles = $this->getRolesArray($business_id, optional($user->roles->first())->id);
 
         $contact_access = $user->contactAccess->pluck('name', 'id')->toArray();
 
@@ -222,7 +222,10 @@ class ManageUserController extends Controller
             $is_checked_checkbox = false;
         }
 
+        // a user limited to some locations gives only those, and never "all locations"
+        $can_give_all_locations = auth()->user()->permitted_locations($business_id) === 'all';
         $locations = BusinessLocation::where('business_id', $business_id)
+                                    ->when(! $can_give_all_locations, fn ($q) => $q->whereIn('id', auth()->user()->permitted_locations($business_id)))
                                     ->get();
 
         $permitted_locations = $user->permitted_locations();
@@ -447,15 +450,22 @@ class ManageUserController extends Controller
      * @param  int  $business_id
      * @return array $roles
      */
-    private function getRolesArray($business_id)
+    private function getRolesArray($business_id, $keep_role_id = null)
     {
-        $roles_array = Role::where('business_id', $business_id)->get()->pluck('name', 'id');
+        $roles_array = Role::where('business_id', $business_id)->with('permissions')->get();
         $roles = [];
 
         $is_admin = $this->moduleUtil->is_admin(auth()->user(), $business_id);
+        $own = $is_admin ? [] : auth()->user()->getAllPermissions()->pluck('name')->all();
 
-        foreach ($roles_array as $key => $value) {
+        foreach ($roles_array as $role) {
+            $key = $role->id;
+            $value = $role->name;
             if (! $is_admin && $value == 'Admin#'.$business_id) {
+                continue;
+            }
+            // only roles the acting user may give, and the user's current one (kept, not changed)
+            if (! $is_admin && $key != $keep_role_id && ! empty(array_diff($role->permissions->pluck('name')->all(), $own))) {
                 continue;
             }
             $roles[$key] = str_replace('#'.$business_id, '', $value);

@@ -1872,6 +1872,7 @@
         </div>
 
         @include('role.partials.module_permissions')
+        @include('role.partials.grantable_only')
         <div class="row">
         <div class="col-md-12 text-center">
            <button type="submit" class="btn btn-primary btn-big">@lang( 'messages.update' )</button>

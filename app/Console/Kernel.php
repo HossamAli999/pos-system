@@ -26,10 +26,13 @@ class Kernel extends ConsoleKernel
             $schedule->command('backup:run')->dailyAt('23:50');
         }
 
-        if ($env === 'live') {
+        // the daily jobs, on any real install (they used to run only when
+        // APP_ENV=live, so a usual APP_ENV=production install never ran them)
+        if (! in_array($env, ['local', 'testing', 'demo'])) {
 
-            //Schedule to create recurring invoices
+            //Schedule to create recurring invoices and expenses
             $schedule->command('pos:generateSubscriptionInvoices')->dailyAt('23:30');
+            $schedule->command('pos:generateRecurringExpense')->dailyAt('23:35');
             $schedule->command('pos:updateRewardPoints')->dailyAt('23:45');
 
             $schedule->command('pos:autoSendPaymentReminder')->dailyAt('8:00');

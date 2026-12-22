@@ -96,7 +96,8 @@ class RecurringExpense extends Command
                         }
 
                         //If difference from today is not multiple of recur_interval then continue
-                        if ($diff_from_today % $transaction->recur_interval != 0) {
+                        // due once the interval has passed: a day the job did not run is caught up, not skipped
+                        if ($diff_from_today < $transaction->recur_interval) {
                             continue;
                         }
                     }
@@ -115,6 +116,9 @@ class RecurringExpense extends Command
                         $this->notificationUtil->recurringExpenseNotification($admin, $recurring_expense);
                     }
                     DB::commit();
+
+                    // into the ledger, as an expense entered on screen
+                    \App\Events\ExpenseCreatedOrModified::dispatch($recurring_expense);
                 } catch (\Exception $e) {
                     DB::rollBack();
                     \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

@@ -107,7 +107,8 @@ class RecurringInvoice extends Command
                         }
 
                         //If difference from today is not multiple of today then continue
-                        if ($diff_from_today % $transaction->recur_interval != 0) {
+                        // due once the interval has passed: a day the job did not run is caught up, not skipped
+                        if ($diff_from_today < $transaction->recur_interval) {
                             continue;
                         }
                     }
@@ -168,6 +169,11 @@ class RecurringInvoice extends Command
                         $this->notificationUtil->recurringInvoiceNotification($admin, $recurring_invoice);
                     }
                     DB::commit();
+
+                    // into the ledger (and webhooks), as a sale made on screen
+                    if ($recurring_invoice->status == 'final') {
+                        \App\Events\SellCreatedOrModified::dispatch($recurring_invoice);
+                    }
                 } catch (\Exception $e) {
                     DB::rollBack();
                     \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

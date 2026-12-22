@@ -135,10 +135,10 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('pause-resume-service-staff-timer/{user_id}', [SellPosController::class, 'pauseResumeServiceStaffTimer']);
     Route::get('mark-as-available/{user_id}', [SellPosController::class, 'markAsAvailable']);
 
-    Route::resource('purchase-requisition', PurchaseRequisitionController::class)->except(['edit', 'update']);
+    Route::resource('purchase-requisition', PurchaseRequisitionController::class)->except(['edit', 'update'])->middleware('transaction.location:purchase_requisition');
     Route::post('/get-requisition-products', [PurchaseRequisitionController::class, 'getRequisitionProducts'])->name('get-requisition-products');
     Route::get('get-purchase-requisitions/{location_id}', [PurchaseRequisitionController::class, 'getPurchaseRequisitions']);
-    Route::get('get-purchase-requisition-lines/{purchase_requisition_id}', [PurchaseRequisitionController::class, 'getPurchaseRequisitionLines']);
+    Route::get('get-purchase-requisition-lines/{purchase_requisition_id}', [PurchaseRequisitionController::class, 'getPurchaseRequisitionLines'])->middleware('transaction.location:purchase_requisition_id');
 
     Route::resource('approval-workflows', ApprovalWorkflowController::class)->except(['show']);
 
@@ -501,9 +501,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('sales-commission-agents', SalesCommissionAgentController::class)->except(['show']);
 
     //Stock Transfer
-    Route::get('stock-transfers/print/{id}', [StockTransferController::class, 'printInvoice']);
-    Route::post('stock-transfers/update-status/{id}', [StockTransferController::class, 'updateStatus']);
-    Route::resource('stock-transfers', StockTransferController::class);
+    Route::get('stock-transfers/print/{id}', [StockTransferController::class, 'printInvoice'])->middleware('transaction.location:id:transfer');
+    Route::post('stock-transfers/update-status/{id}', [StockTransferController::class, 'updateStatus'])->middleware('transaction.location:id:transfer');
+    Route::resource('stock-transfers', StockTransferController::class)->middleware('transaction.location:stock_transfer:transfer');
 
     //Van Sales
     Route::resource('van-sales-vehicles', VanSalesVehicleController::class)->only(['index', 'create', 'store', 'edit', 'update']);
@@ -620,11 +620,11 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('get-document-note-page', [DocumentAndNoteController::class, 'getDocAndNoteIndexPage']);
     Route::post('post-document-upload', [DocumentAndNoteController::class, 'postMedia']);
     Route::resource('note-documents', DocumentAndNoteController::class);
-    Route::resource('purchase-order', PurchaseOrderController::class);
+    Route::resource('purchase-order', PurchaseOrderController::class)->middleware('transaction.location:purchase_order');
     Route::get('get-purchase-orders/{contact_id}', [PurchaseOrderController::class, 'getPurchaseOrders']);
-    Route::get('get-purchase-order-lines/{purchase_order_id}', [PurchaseController::class, 'getPurchaseOrderLines']);
-    Route::get('edit-purchase-orders/{id}/status', [PurchaseOrderController::class, 'getEditPurchaseOrderStatus']);
-    Route::put('update-purchase-orders/{id}/status', [PurchaseOrderController::class, 'postEditPurchaseOrderStatus']);
+    Route::get('get-purchase-order-lines/{purchase_order_id}', [PurchaseController::class, 'getPurchaseOrderLines'])->middleware('transaction.location:purchase_order_id');
+    Route::get('edit-purchase-orders/{id}/status', [PurchaseOrderController::class, 'getEditPurchaseOrderStatus'])->middleware('transaction.location:id');
+    Route::put('update-purchase-orders/{id}/status', [PurchaseOrderController::class, 'postEditPurchaseOrderStatus'])->middleware('transaction.location:id');
     Route::resource('sales-order', SalesOrderController::class)->only(['index']);
     Route::get('get-sales-orders/{customer_id}', [SalesOrderController::class, 'getSalesOrders']);
     Route::get('get-sales-order-lines', [SellPosController::class, 'getSalesOrderLines']);
@@ -644,7 +644,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone'])
     Route::get('/get-total-unread', [HomeController::class, 'getTotalUnreadNotifications']);
     Route::get('/purchases/print/{id}', [PurchaseController::class, 'printInvoice'])->middleware('transaction.location:id');
     Route::get('/purchases/{id}', [PurchaseController::class, 'show']);
-    Route::get('/download-purchase-order/{id}/pdf', [PurchaseOrderController::class, 'downloadPdf'])->name('purchaseOrder.downloadPdf');
+    Route::get('/download-purchase-order/{id}/pdf', [PurchaseOrderController::class, 'downloadPdf'])->name('purchaseOrder.downloadPdf')->middleware('transaction.location:id');
     Route::get('/sells/{id}', [SellController::class, 'show'])->middleware('transaction.location:id');
     Route::get('/sells/{transaction_id}/print', [SellPosController::class, 'printInvoice'])->name('sell.printInvoice')->middleware('transaction.location:transaction_id');
     Route::get('/download-sells/{transaction_id}/pdf', [SellPosController::class, 'downloadPdf'])->name('sell.downloadPdf')->middleware('transaction.location:transaction_id');

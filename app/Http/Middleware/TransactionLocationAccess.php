@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
  * Refuses a transaction (or one of its payments) at a location the user is
  * not permitted to: the lists already hide those, this stops reaching them
  * by id. Each argument names a route parameter; ":payment" marks one that
- * holds a payment id instead of a transaction id, e.g.
+ * holds a payment id instead of a transaction id, and ":transfer" a stock
+ * transfer, which the user may reach from either of its two locations, e.g.
  *
  *   ->middleware('transaction.location:id')
  *   ->middleware('transaction.location:payment:payment')
@@ -35,12 +36,21 @@ class TransactionLocationAccess
                 continue;
             }
 
-            $query = $kind === 'payment'
-                ? DB::table('transaction_payments as tp')->join('transactions as t', 't.id', '=', 'tp.transaction_id')->where('tp.id', $id)
-                : DB::table('transactions as t')->where('t.id', $id);
-            $location_id = $query->where('t.business_id', $user->business_id)->value('t.location_id');
+            if ($kind === 'transfer') {
+                // the sending side and the receiving side
+                $locations = DB::table('transactions as t')->where('t.business_id', $user->business_id)
+                    ->where(function ($q) use ($id) {
+                        $q->where('t.id', $id)->orWhere('t.transfer_parent_id', $id);
+                    })
+                    ->pluck('t.location_id')->filter()->all();
+            } else {
+                $query = $kind === 'payment'
+                    ? DB::table('transaction_payments as tp')->join('transactions as t', 't.id', '=', 'tp.transaction_id')->where('tp.id', $id)
+                    : DB::table('transactions as t')->where('t.id', $id);
+                $locations = array_filter([$query->where('t.business_id', $user->business_id)->value('t.location_id')]);
+            }
 
-            if ($location_id !== null && ! User::can_access_this_location($location_id, $user->business_id)) {
+            if (! empty($locations) && ! collect($locations)->contains(fn ($l) => User::can_access_this_location($l, $user->business_id))) {
                 abort(403, __('lang_v1.error_location_not_permitted'));
             }
         }

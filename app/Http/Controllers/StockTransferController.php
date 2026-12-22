@@ -76,6 +76,13 @@ class StockTransferController extends Controller
                     )
                     ->where('transactions.business_id', $business_id)
                     ->where('transactions.type', 'sell_transfer')
+                    // a user limited to some locations sees transfers from or to them
+                    ->when(auth()->user()->permitted_locations() !== 'all', function ($q) {
+                        $permitted = auth()->user()->permitted_locations();
+                        $q->where(function ($w) use ($permitted) {
+                            $w->whereIn('transactions.location_id', $permitted)->orWhereIn('t2.location_id', $permitted);
+                        });
+                    })
                     ->select(
                         'transactions.id',
                         'transactions.transaction_date',

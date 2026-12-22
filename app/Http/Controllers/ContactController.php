@@ -659,15 +659,8 @@ class ContactController extends Controller
             $user_contacts = auth()->user()->contactAccess->pluck('id')->toArray();
         }
 
-        if (! auth()->user()->can('supplier.view') && auth()->user()->can('supplier.view_own')) {
-            if ($contact->created_by != auth()->user()->id & ! in_array($contact->id, $user_contacts)) {
-                abort(403, 'Unauthorized action.');
-            }
-        }
-        if (! auth()->user()->can('customer.view') && auth()->user()->can('customer.view_own')) {
-            if ($contact->created_by != auth()->user()->id & ! in_array($contact->id, $user_contacts)) {
-                abort(403, 'Unauthorized action.');
-            }
+        if (! $this->mayViewContact($contact, $user_contacts)) {
+            abort(403, 'Unauthorized action.');
         }
 
         $reward_enabled = (request()->session()->get('business.enable_rp') == 1 && in_array($contact->type, ['customer', 'both'])) ? true : false;
@@ -1511,7 +1504,8 @@ class ContactController extends Controller
 
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
-            $contact = Contact::where('business_id', $business_id)->find($id);
+            $contact = Contact::where('business_id', $business_id)->findOrFail($id);
+            $this->authorizeContactChange($contact, 'update');
             $contact->contact_status = $contact->contact_status == 'active' ? 'inactive' : 'active';
             $contact->save();
 
@@ -1534,8 +1528,11 @@ class ContactController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
+        // only the kinds of contact the user may see
+        $types = $this->viewableContactTypes();
         $query = Contact::where('business_id', $business_id)
                         ->active()
+                        ->whereIn('type', $types)
                         ->whereNotNull('position');
 
         if (! empty(request()->input('contacts'))) {
@@ -1545,6 +1542,7 @@ class ContactController extends Controller
 
         $all_contacts = Contact::where('business_id', $business_id)
                         ->active()
+                        ->whereIn('type', $types)
                         ->get();
 
         return view('contact.contact_map')
@@ -1554,6 +1552,11 @@ class ContactController extends Controller
     public function getContactPayments($contact_id)
     {
         $business_id = request()->session()->get('user.business_id');
+        $contact = Contact::where('business_id', $business_id)->findOrFail($contact_id);
+        $user_contacts = auth()->user()->contactAccess->pluck('id')->toArray();
+        if (! $this->mayViewContact($contact, $user_contacts)) {
+            abort(403, 'Unauthorized action.');
+        }
         if (request()->ajax()) {
             $payments = TransactionPayment::leftjoin('transactions as t', 'transaction_payments.transaction_id', '=', 't.id')
             ->leftjoin('transaction_payments as parent_payment', 'transaction_payments.parent_id', '=', 'parent_payment.id')
@@ -1667,5 +1670,38 @@ class ContactController extends Controller
         }
 
         abort(403, 'Unauthorized action.');
+    }
+
+    /**
+     * A contact is shown to a user who may view its kind: customer.view (or
+     * customer.view_own for their own) for a customer, the supplier
+     * permissions for a supplier, either for one that is both.
+     */
+    private function mayViewContact($contact, array $user_contacts = []): bool
+    {
+        $user = auth()->user();
+        $own = $contact->created_by == $user->id || in_array($contact->id, $user_contacts);
+        $kinds = $contact->type === 'both' ? ['customer', 'supplier'] : [$contact->type];
+        foreach ($kinds as $kind) {
+            if ($user->can($kind.'.view') || ($own && $user->can($kind.'.view_own'))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** The contact types whose every contact the user may view. */
+    private function viewableContactTypes(): array
+    {
+        $types = [];
+        if (auth()->user()->can('customer.view')) {
+            $types = array_merge($types, ['customer', 'both']);
+        }
+        if (auth()->user()->can('supplier.view')) {
+            $types = array_merge($types, ['supplier', 'both']);
+        }
+
+        return array_values(array_unique($types));
     }
 }

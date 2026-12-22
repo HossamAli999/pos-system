@@ -19,7 +19,8 @@
  *
  * --role="Cashier#1" probes as a user holding that existing role of business 1
  * instead; its output then lists everything the role reaches, to compare with
- * the permissions the role grants.
+ * the permissions the role grants. --location=N also limits the user to that
+ * business location (the permission location.N), as the users form does.
  */
 require getcwd().'/vendor/autoload.php';
 $app = require getcwd().'/bootstrap/app.php';
@@ -30,8 +31,10 @@ use Illuminate\Support\Facades\DB;
 $args = array_slice($argv, 1);
 $verbose = in_array('-v', $args);
 $as_role = null;
+$at_location = null;
 foreach ($args as $a) {
     if (str_starts_with($a, '--role=')) $as_role = substr($a, 7);
+    if (str_starts_with($a, '--location=')) $at_location = (int) substr($a, 11);
 }
 $filter = current(array_filter($args, fn ($a) => $a !== '-v' && ! str_starts_with($a, '--'))) ?: '';
 
@@ -41,6 +44,10 @@ $role = $as_role ? Spatie\Permission\Models\Role::where('name', $as_role)->first
 $user = App\User::create(['surname' => '', 'first_name' => 'No', 'last_name' => 'Perm', 'username' => 'noperm_probe', 'email' => 'noperm_probe@example.invalid',
     'password' => bcrypt('x'), 'business_id' => 1, 'language' => 'en', 'allow_login' => 1, 'status' => 'active', 'user_type' => 'user']);
 $user->assignRole($role->name);
+if ($at_location) {
+    // a user limited to one location, as ManageUserController grants it
+    $user->givePermissionTo(Spatie\Permission\Models\Permission::findOrCreate('location.'.$at_location, 'web'));
+}
 app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
 // Pages every logged-in user may open, and actions every user may take on their own account.

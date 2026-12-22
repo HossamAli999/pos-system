@@ -1672,4 +1672,5 @@ return [
     'import_location_not_found' => 'الصف رقم :row: لا يوجد فرع \':name\' مسموح لك باستخدامه.',
     'import_invalid_image' => 'الصف رقم :row: يجب أن تكون الصورة اسم ملف صورة أو رابط http(s) عام لصورة.',
     'import_file_not_found' => 'لم يُعثر على الملف المراد استيراده. ارفعه مرة أخرى.',
+    'import_contact_type_not_permitted' => 'الصف رقم :row: غير مسموح لك بإضافة جهات اتصال من هذا النوع.',
 ];

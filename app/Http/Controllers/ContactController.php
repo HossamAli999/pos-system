@@ -572,6 +572,10 @@ class ContactController extends Controller
         if (! auth()->user()->can('supplier.create') && ! auth()->user()->can('customer.create') && ! auth()->user()->can('customer.view_own') && ! auth()->user()->can('supplier.view_own')) {
             abort(403, 'Unauthorized action.');
         }
+        // only a type the user may add (a user who adds customers does not add suppliers)
+        if (! $this->mayGiveContactType($request->input('type'), 'create')) {
+            abort(403, 'Unauthorized action.');
+        }
 
         try {
             $business_id = $request->session()->get('user.business_id');
@@ -754,6 +758,9 @@ class ContactController extends Controller
 
         if (request()->ajax()) {
             $this->authorizeContactChange(Contact::where('business_id', $request->session()->get('user.business_id'))->findOrFail($id), 'update');
+            if ($request->has('type') && ! $this->mayGiveContactType($request->input('type'), 'update')) {
+                abort(403, 'Unauthorized action.');
+            }
 
             try {
                 $input = $request->only(['type', 'supplier_business_name', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'address_line_1', 'address_line_2', 'zip_code', 'dob', 'alternate_number', 'city', 'state', 'country', 'landline', 'customer_group_id', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'shipping_address', 'position', 'shipping_custom_field_details', 'export_custom_field_1', 'export_custom_field_2', 'export_custom_field_3', 'export_custom_field_4', 'export_custom_field_5',
@@ -1023,6 +1030,7 @@ class ContactController extends Controller
                 $is_valid = true;
                 $error_msg = '';
 
+                $codes_in_file = [];
                 DB::beginTransaction();
                 foreach ($imported_data as $key => $value) {
                     //Check if 27 no. of columns exists
@@ -1061,6 +1069,22 @@ class ContactController extends Controller
                         $is_valid = false;
                         $error_msg = "Contact type is required in row no. $row_no";
                         break;
+                    }
+
+                    if (! $this->mayGiveContactType($contact_type, 'create')) {
+                        $is_valid = false;
+                        $error_msg = __('lang_v1.import_contact_type_not_permitted', ['row' => $row_no]);
+                        break;
+                    }
+
+                    // numbers as the form takes them: the opening balance may be negative (an advance), the rest not
+                    foreach ([8 => true, 9 => false, 11 => false] as $column => $may_be_negative) {
+                        $number = trim((string) $value[$column]);
+                        if ($number !== '' && (! is_numeric($number) || (! $may_be_negative && $number < 0))) {
+                            $is_valid = false;
+                            $error_msg = __('lang_v1.import_invalid_number', ['value' => $number, 'row' => $row_no]);
+                            break 2;
+                        }
                     }
 
                     $contact_array['prefix'] = $value[1];
@@ -1109,7 +1133,8 @@ class ContactController extends Controller
                                     ->where('contact_id', $value[6])
                                     ->count();
 
-                        if ($count == 0) {
+                        if ($count == 0 && ! in_array(trim($value[6]), $codes_in_file, true)) {
+                            $codes_in_file[] = trim($value[6]);
                             $contact_array['contact_id'] = $value[6];
                         } else {
                             $is_valid = false;
@@ -1173,7 +1198,19 @@ class ContactController extends Controller
                     //address_line_2
                     $contact_array['address_line_2'] = $value[20];
                     $contact_array['zip_code'] = $value[21];
-                    $contact_array['dob'] = $value[22];
+                    // a date (Y-m-d, or a spreadsheet date cell)
+                    $contact_array['dob'] = null;
+                    if (trim((string) $value[22]) !== '') {
+                        try {
+                            $contact_array['dob'] = is_numeric($value[22])
+                                ? \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($value[22])->format('Y-m-d')
+                                : \Carbon::createFromFormat('Y-m-d', trim($value[22]))->format('Y-m-d');
+                        } catch (\Throwable $e) {
+                            $is_valid = false;
+                            $error_msg = __('lang_v1.invalid_date_format_at', ['row' => $row_no]);
+                            break;
+                        }
+                    }
 
                     //Cust fields
                     $contact_array['custom_field1'] = $value[23];
@@ -1184,7 +1221,7 @@ class ContactController extends Controller
                     $formated_data[] = $contact_array;
                 }
                 if (! $is_valid) {
-                    throw new \Exception($error_msg);
+                    throw new \InvalidArgumentException($error_msg);
                 }
 
                 if (! empty($formated_data)) {
@@ -1222,10 +1259,8 @@ class ContactController extends Controller
             }
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
 
             return redirect()->route('contacts.import')->with('notification', $output);
@@ -1650,6 +1685,26 @@ class ContactController extends Controller
      * contact that is both), or the "view own" right for that type and the
      * contact is theirs (they created it or it is assigned to them).
      */
+    /**
+     * Whether the user may give a contact this type, by form or import: each
+     * of its kinds (customer, supplier, or both for "both") needs the
+     * permission to $action that kind, or to keep their own of that kind.
+     */
+    private function mayGiveContactType($type, string $action): bool
+    {
+        if (! in_array($type, ['customer', 'supplier', 'both'], true)) {
+            return false;
+        }
+        $user = auth()->user();
+        foreach ($type == 'both' ? ['customer', 'supplier'] : [$type] as $kind) {
+            if (! $user->can($kind.'.'.$action) && ! $user->can($kind.'.view_own')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function authorizeContactChange(Contact $contact, string $action)
     {
         $user = auth()->user();

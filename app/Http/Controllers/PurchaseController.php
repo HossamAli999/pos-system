@@ -1103,6 +1103,10 @@ class PurchaseController extends Controller
 
     public function importPurchaseProducts(Request $request)
     {
+        if (! auth()->user()->can('purchase.create') && ! auth()->user()->can('purchase.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
             $file = $request->file('file');
 
@@ -1113,6 +1117,9 @@ class PurchaseController extends Controller
             $business_id = $request->session()->get('user.business_id');
             $location_id = $request->input('location_id');
             $row_count = $request->input('row_count');
+            if (! empty($location_id)) {
+                $this->transactionUtil->assertBelongsToBusiness($business_id, ['business_locations' => $location_id]);
+            }
 
             $formatted_data = [];
             $row_index = 0;
@@ -1122,7 +1129,9 @@ class PurchaseController extends Controller
                 $temp_array = [];
 
                 if (! empty($value[0])) {
+                    // this business's product with that SKU (another business may use the same one)
                     $variation = Variation::where('sub_sku', trim($value[0]))
+                                        ->whereHas('product', fn ($q) => $q->where('business_id', $business_id))
                                         ->with([
                                             'product_variation',
                                             'variation_location_details' => function ($q) use ($location_id) {
@@ -1158,11 +1167,18 @@ class PurchaseController extends Controller
                     break;
                 }
 
-                if (! empty($value[0])) {
+                if (is_numeric(trim((string) $value[1])) && $value[1] > 0) {
                     $temp_array['quantity'] = $value[1];
                 } else {
                     $error_msg = __('lang_v1.quantity_required', ['row' => $row_index]);
                     break;
+                }
+                foreach ([2, 3] as $column) {
+                    $number = trim((string) ($value[$column] ?? ''));
+                    if ($number !== '' && (! is_numeric($number) || $number < 0)) {
+                        $error_msg = __('lang_v1.import_invalid_number', ['value' => $number, 'row' => $row_index]);
+                        break 2;
+                    }
                 }
 
                 $temp_array['unit_cost_before_discount'] = ! empty($value[2]) ? $value[2] : $variation->default_purchase_price;
@@ -1210,7 +1226,7 @@ class PurchaseController extends Controller
 
             return [
                 'success' => true,
-                'msg' => __('lang_v.imported'),
+                'msg' => __('lang_v1.imported'),
                 'html' => $html,
             ];
         } catch (\Exception $e) {

@@ -1688,4 +1688,5 @@ return [
     'import_location_not_found' => 'Row no. :row: no location \':name\' that you may use.',
     'import_invalid_image' => 'Row no. :row: the image must be the name of an image file or a public http(s) link to a picture.',
     'import_file_not_found' => 'The file to import was not found. Upload it again.',
+    'import_contact_type_not_permitted' => 'Row no. :row: you may not add contacts of this type.',
 ];

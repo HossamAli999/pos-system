@@ -171,4 +171,89 @@ class ImportsTest extends TestCase
         $this->importSales($this->salesFile(), $this->location_id);
         $this->assertSame(1, $this->importedSales(), 'the uploaded file at an own location is imported');
     }
+
+    private function contactRows(array ...$rows): array
+    {
+        $header = ['CONTACT TYPE', 'PREFIX', 'FIRST NAME', 'MIDDLE NAME', 'LAST NAME', 'BUSINESS NAME', 'CONTACT ID', 'TAX NUMBER', 'OPENING BALANCE',
+            'PAY TERM', 'PAY TERM PERIOD', 'CREDIT LIMIT', 'EMAIL', 'MOBILE', 'ALT', 'LANDLINE', 'CITY', 'STATE', 'COUNTRY', 'ADDRESS 1', 'ADDRESS 2',
+            'ZIP', 'DOB', 'CF1', 'CF2', 'CF3', 'CF4'];
+        $out = [$header];
+        foreach ($rows as $row) {
+            // type, name, contact id, opening balance, credit limit, dob
+            [$type, $name, $code, $opening, $credit, $dob] = $row + ['', '', '', '', '', ''];
+            $out[] = [$type, '', $name, '', '', '', $code, '', $opening, 30, 'days', $credit, '', '0100'.rand(1000000, 9999999),
+                '', '', '', '', '', '', '', '', $dob, '', '', '', ''];
+        }
+
+        return $out;
+    }
+
+    private function contactCount(string $name): int
+    {
+        return DB::table('contacts')->where('business_id', $this->business_id)->where('first_name', $name)->count();
+    }
+
+    public function test_contact_import_checks_numbers_dates_codes_and_the_type_the_user_may_add()
+    {
+        foreach ([
+            'a text opening balance' => ['customer', 'ImpBal', '', 'abc'],
+            'a text credit limit' => ['customer', 'ImpCredit', '', '', 'lots'],
+            'a negative credit limit' => ['customer', 'ImpCreditNeg', '', '', -5],
+            'an invalid birth date' => ['customer', 'ImpDob', '', '', '', 'not-a-date'],
+        ] as $case => $row) {
+            $response = $this->post('/contacts/import', ['contacts_csv' => $this->sheet($this->contactRows($row))]);
+            $this->assertSame(0, $this->contactCount($row[1]), "refused: $case");
+            $this->assertStringNotContainsString('SQLSTATE', (string) json_encode(session('notification')), "no database error shown: $case");
+        }
+
+        // one code twice in the same file
+        $this->post('/contacts/import', ['contacts_csv' => $this->sheet($this->contactRows(['customer', 'ImpDup', 'IMPDUP-1'], ['customer', 'ImpDup', 'IMPDUP-1']))]);
+        $this->assertSame(0, $this->contactCount('ImpDup'), 'refused: a contact code repeated in the file');
+
+        // a user who may add customers only does not add suppliers, by import or by form
+        $role = Role::create(['name' => 'CustomersOnly#'.$this->business_id, 'business_id' => $this->business_id, 'guard_name' => 'web']);
+        $role->givePermissionTo(['customer.create', 'customer.view']);
+        $user = User::create(['surname' => '', 'first_name' => 'co', 'last_name' => '', 'username' => 'customers_only_test',
+            'email' => 'co@example.invalid', 'password' => bcrypt('x'), 'business_id' => $this->business_id, 'language' => 'en',
+            'allow_login' => 1, 'status' => 'active', 'user_type' => 'user']);
+        $user->assignRole($role);
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->actingAs($user);
+
+        $this->post('/contacts/import', ['contacts_csv' => $this->sheet($this->contactRows(['supplier', 'ImpSupplier']))]);
+        $this->assertSame(0, $this->contactCount('ImpSupplier'), 'refused: importing a supplier');
+        $this->post('/contacts', ['type' => 'supplier', 'first_name' => 'FormSupplier', 'mobile' => '01000000009', 'pay_term_number' => 30, 'pay_term_type' => 'days'])
+            ->assertForbidden();
+        $this->assertSame(0, $this->contactCount('FormSupplier'), 'refused: adding a supplier by form');
+
+        $this->post('/contacts/import', ['contacts_csv' => $this->sheet($this->contactRows(['customer', 'ImpCustomer', '', 100, 500, '1990-05-01']))]);
+        $this->assertSame(1, $this->contactCount('ImpCustomer'), 'a customer is imported');
+    }
+
+    public function test_purchase_product_import_needs_the_permission_and_finds_this_business_sku()
+    {
+        // a product of this business whose SKU another business also uses (with an older variation)
+        $foreign_sku = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')
+            ->where('p.business_id', '!=', $this->business_id)->orderBy('v.id')->value('v.sub_sku');
+        $unit = DB::table('units')->where('business_id', $this->business_id)->value('id');
+        $product = DB::table('products')->insertGetId(['name' => 'Shared SKU product', 'business_id' => $this->business_id, 'type' => 'single',
+            'unit_id' => $unit, 'tax_type' => 'exclusive', 'enable_stock' => 1, 'sku' => $foreign_sku, 'barcode_type' => 'C128',
+            'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        $pv = DB::table('product_variations')->insertGetId(['name' => 'DUMMY', 'product_id' => $product, 'is_dummy' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('variations')->insert(['name' => 'DUMMY', 'product_id' => $product, 'sub_sku' => $foreign_sku, 'product_variation_id' => $pv,
+            'default_purchase_price' => 7, 'dpp_inc_tax' => 7, 'profit_percent' => 0, 'default_sell_price' => 9, 'sell_price_inc_tax' => 9,
+            'created_at' => now(), 'updated_at' => now()]);
+
+        $file = fn () => $this->sheet([['SKU', 'PURCHASE QUANTITY', 'UNIT COST', 'DISCOUNT', 'TAX', 'LOT', 'MFG', 'EXP'], [$foreign_sku, 3, 7, '', '', '', '', '']]);
+        $response = $this->post('/import-purchase-products', ['file' => $file(), 'location_id' => $this->location_id, 'row_count' => 0])->json();
+        $this->assertTrue($response['success'], 'found: '.($response['msg'] ?? ''));
+        $this->assertStringContainsString('Shared SKU product', $response['html']);
+        $this->assertSame(__('lang_v1.imported'), $response['msg']);
+
+        $this->post('/import-purchase-products', ['file' => $this->sheet([['SKU', 'QTY'], [$foreign_sku, '']]), 'location_id' => $this->location_id, 'row_count' => 0])
+            ->assertJson(['success' => false]);
+
+        $this->actingAs($this->limitedUser()); // no purchase permission
+        $this->post('/import-purchase-products', ['file' => $file(), 'location_id' => $this->location_id, 'row_count' => 0])->assertForbidden();
+    }
 }

@@ -123,6 +123,18 @@ class ImportProductsController extends Controller
 
                     $row_no = $key + 1;
                     $product_array = [];
+
+                    // prices and opening stock: numbers, never negative (as the product form)
+                    foreach ([17, 18, 20, 21] as $column) {
+                        foreach (explode('|', (string) $value[$column]) as $number) {
+                            $number = trim($number);
+                            if ($number !== '' && (! is_numeric($number) || $number < 0)) {
+                                $is_valid = false;
+                                $error_msg = __('lang_v1.import_invalid_number', ['value' => $number, 'row' => $row_no]);
+                                break 3;
+                            }
+                        }
+                    }
                     $product_array['business_id'] = $business_id;
                     $product_array['created_by'] = $user_id;
 
@@ -139,16 +151,10 @@ class ImportProductsController extends Controller
                     //image name
                     $image_name = trim($value[29]);
                     if (! empty($image_name)) {
-                        if (filter_var($image_name, FILTER_VALIDATE_URL)) {
-                            $source_image = file_get_contents($image_name);
-
-                            $path = parse_url($image_name, PHP_URL_PATH);
-                            $new_name = time().'_'.basename($path);
-                            $dest_img = public_path().'/uploads/'.config('constants.product_img_path').'/'.$new_name;
-                            file_put_contents($dest_img, $source_image);
-                            $product_array['image'] = $new_name;
-                        } else {
-                            $product_array['image'] = $image_name;
+                        $product_array['image'] = $this->importImage($image_name, $row_no, $error_msg);
+                        if (is_null($product_array['image'])) {
+                            $is_valid = false;
+                            break;
                         }
                     } else {
                         $product_array['image'] = '';
@@ -388,22 +394,12 @@ class ImportProductsController extends Controller
                         if (! empty($value[21]) && $enable_stock == 1) {
                             $product_array['opening_stock_details']['quantity'] = trim($value[21]);
 
-                            if (! empty(trim($value[22]))) {
-                                $location_name = trim($value[22]);
-                                $location = BusinessLocation::where('name', $location_name)
-                                                            ->where('business_id', $business_id)
-                                                            ->first();
-                                if (! empty($location)) {
-                                    $product_array['opening_stock_details']['location_id'] = $location->id;
-                                } else {
-                                    $is_valid = false;
-                                    $error_msg = "No location with name '$location_name' found in row no. $row_no";
-                                    break;
-                                }
-                            } else {
-                                $location = BusinessLocation::where('business_id', $business_id)->first();
-                                $product_array['opening_stock_details']['location_id'] = $location->id;
+                            $location = $this->importLocation($business_id, $value[22], $row_no, $error_msg);
+                            if (empty($location)) {
+                                $is_valid = false;
+                                break;
                             }
+                            $product_array['opening_stock_details']['location_id'] = $location->id;
 
                             $product_array['opening_stock_details']['expiry_date'] = null;
 
@@ -566,18 +562,10 @@ class ImportProductsController extends Controller
                                 break;
                             }
 
-                            if (! empty(trim($value[22]))) {
-                                $location_name = trim($value[22]);
-                                $location = BusinessLocation::where('name', $location_name)
-                                                            ->where('business_id', $business_id)
-                                                            ->first();
-                                if (empty($location)) {
-                                    $is_valid = false;
-                                    $error_msg = "No location with name '$location_name' found in row no. $row_no";
-                                    break;
-                                }
-                            } else {
-                                $location = BusinessLocation::where('business_id', $business_id)->first();
+                            $location = $this->importLocation($business_id, $value[22], $row_no, $error_msg);
+                            if (empty($location)) {
+                                $is_valid = false;
+                                break;
                             }
                             $product_array['variation']['opening_stock_location'] = $location->id;
 
@@ -598,7 +586,7 @@ class ImportProductsController extends Controller
                 }
 
                 if (! $is_valid) {
-                    throw new \Exception($error_msg);
+                    throw new \InvalidArgumentException($error_msg);
                 }
 
                 if (! empty($formated_data)) {
@@ -686,10 +674,8 @@ class ImportProductsController extends Controller
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
 
             return redirect('import-products')->with('notification', $output);
@@ -903,17 +889,17 @@ class ImportProductsController extends Controller
 
             if (count($racks) > $loc_count) {
                 $error_msg = "Invalid value for RACK in row no. $row_no";
-                throw new \Exception($error_msg);
+                throw new \InvalidArgumentException($error_msg);
             }
 
             if (count($rows) > $loc_count) {
                 $error_msg = "Invalid value for ROW in row no. $row_no";
-                throw new \Exception($error_msg);
+                throw new \InvalidArgumentException($error_msg);
             }
 
             if (count($position) > $loc_count) {
                 $error_msg = "Invalid value for POSITION in row no. $row_no";
-                throw new \Exception($error_msg);
+                throw new \InvalidArgumentException($error_msg);
             }
 
             $rack_details = [];
@@ -929,5 +915,65 @@ class ImportProductsController extends Controller
                 $this->productUtil->addRackDetails($business_id, $product_id, $rack_details);
             }
         }
+    }
+    /**
+     * The location of an imported row: the named one, or the user's first,
+     * among the locations of this business the user may use. Null (with
+     * $error_msg set) when there is none.
+     */
+    private function importLocation($business_id, $name, $row_no, &$error_msg)
+    {
+        $name = trim((string) $name);
+        $permitted = auth()->user()->permitted_locations($business_id);
+        $location = BusinessLocation::where('business_id', $business_id)
+            ->when($name !== '', fn ($q) => $q->where('name', $name))
+            ->when($permitted != 'all', fn ($q) => $q->whereIn('id', $permitted))
+            ->orderBy('id')
+            ->first();
+        if (empty($location)) {
+            $error_msg = __('lang_v1.import_location_not_found', ['name' => $name, 'row' => $row_no]);
+        }
+
+        return $location;
+    }
+
+    /**
+     * The image of an imported row: the name of a file already in the product
+     * image folder, or a public http(s) address of a picture, fetched and saved
+     * under a safe name. Null (with $error_msg set) when it is neither.
+     */
+    private function importImage($image, $row_no, &$error_msg)
+    {
+        $error_msg = __('lang_v1.import_invalid_image', ['row' => $row_no]);
+        $allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
+
+        if (! filter_var($image, FILTER_VALIDATE_URL)) {
+            // a file name only, never a path out of the folder
+            $name = basename(str_replace('\\', '/', $image));
+
+            return in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), $allowed, true) ? $name : null;
+        }
+
+        $scheme = strtolower((string) parse_url($image, PHP_URL_SCHEME));
+        $host = (string) parse_url($image, PHP_URL_HOST);
+        $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+        // only the public internet: no addresses of the server itself or its network
+        if (! in_array($scheme, ['http', 'https'], true)
+            || ! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return null;
+        }
+        try {
+            $name = time().'_'.\App\Utils\Util::safeUploadName(basename((string) parse_url($image, PHP_URL_PATH)), $allowed);
+        } catch (\InvalidArgumentException $e) {
+            return null;
+        }
+        $context = stream_context_create(['http' => ['timeout' => 10, 'follow_location' => 0, 'max_redirects' => 0]]);
+        $content = @file_get_contents($image, false, $context, 0, 5 * 1024 * 1024);
+        if (empty($content) || @getimagesizefromstring($content) === false) {
+            return null;
+        }
+        file_put_contents(public_path('uploads/'.config('constants.product_img_path').'/'.$name), $content);
+
+        return $name;
     }
 }

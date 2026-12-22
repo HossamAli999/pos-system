@@ -1684,4 +1684,8 @@ return [
     'error_location_not_own' => 'You can only give access to business locations that you may use yourself.',
     'error_user_outside_locations' => 'This user works at business locations outside yours.',
     'error_location_not_permitted' => 'You are not permitted to work at this business location.',
+    'import_invalid_number' => 'Invalid number \':value\' in row no. :row: prices and quantities must be numbers, not negative.',
+    'import_location_not_found' => 'Row no. :row: no location \':name\' that you may use.',
+    'import_invalid_image' => 'Row no. :row: the image must be the name of an image file or a public http(s) link to a picture.',
+    'import_file_not_found' => 'The file to import was not found. Upload it again.',
 ];

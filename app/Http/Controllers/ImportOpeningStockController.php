@@ -128,19 +128,18 @@ class ImportOpeningStockController extends Controller
                         break;
                     }
 
-                    //Get location details.
-                    if (! empty(trim($value[1]))) {
-                        $location_name = trim($value[1]);
-                        $location = BusinessLocation::where('name', $location_name)
-                                            ->where('business_id', $business_id)
-                                            ->first();
-                        if (empty($location)) {
-                            $is_valid = false;
-                            $error_msg = "Location with name '$location_name' not found in row no. $row_no";
-                            break;
-                        }
-                    } else {
-                        $location = BusinessLocation::where('business_id', $business_id)->first();
+                    // the named location, or the user's first, among those the user may use
+                    $location_name = trim((string) $value[1]);
+                    $permitted = auth()->user()->permitted_locations($business_id);
+                    $location = BusinessLocation::where('business_id', $business_id)
+                        ->when($location_name !== '', fn ($q) => $q->where('name', $location_name))
+                        ->when($permitted != 'all', fn ($q) => $q->whereIn('id', $permitted))
+                        ->orderBy('id')
+                        ->first();
+                    if (empty($location)) {
+                        $is_valid = false;
+                        $error_msg = __('lang_v1.import_location_not_found', ['name' => $location_name, 'row' => $row_no]);
+                        break;
                     }
 
                     $opening_stock = ['quantity' => trim($value[2]),
@@ -159,10 +158,13 @@ class ImportOpeningStockController extends Controller
                         break;
                     }
 
-                    if (! is_numeric(trim($value[2]))) {
-                        $is_valid = false;
-                        $error_msg = "Invalid quantity $value[2] in row no. $row_no";
-                        break;
+                    // numbers, never negative (as the opening stock form)
+                    foreach ([trim($value[2]), $unit_cost_before_tax] as $number) {
+                        if (! is_numeric($number) || $number < 0) {
+                            $is_valid = false;
+                            $error_msg = __('lang_v1.import_invalid_number', ['value' => $number, 'row' => $row_no]);
+                            break 2;
+                        }
                     }
 
                     //Check for tra, location_id, opening_stock_product_id, type=opening stock.
@@ -186,7 +188,7 @@ class ImportOpeningStockController extends Controller
             }
 
             if (! $is_valid) {
-                throw new \Exception($error_msg);
+                throw new \InvalidArgumentException($error_msg);
             }
 
             $output = ['success' => 1,
@@ -196,10 +198,8 @@ class ImportOpeningStockController extends Controller
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
             $output = ['success' => 0,
-                'msg' => 'Message:'.$e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
 
             return redirect('import-opening-stock')->with('notification', $output);

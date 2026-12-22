@@ -1668,4 +1668,8 @@ return [
     'error_location_not_own' => 'يمكنك منح الوصول إلى الفروع المسموح لك بها فقط.',
     'error_user_outside_locations' => 'هذا المستخدم يعمل في فروع خارج فروعك.',
     'error_location_not_permitted' => 'غير مسموح لك بالعمل في هذا الفرع.',
+    'import_invalid_number' => 'رقم غير صالح \':value\' في الصف رقم :row: يجب أن تكون الأسعار والكميات أرقامًا غير سالبة.',
+    'import_location_not_found' => 'الصف رقم :row: لا يوجد فرع \':name\' مسموح لك باستخدامه.',
+    'import_invalid_image' => 'الصف رقم :row: يجب أن تكون الصورة اسم ملف صورة أو رابط http(s) عام لصورة.',
+    'import_file_not_found' => 'لم يُعثر على الملف المراد استيراده. ارفعه مرة أخرى.',
 ];

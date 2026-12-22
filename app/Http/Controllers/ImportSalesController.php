@@ -103,6 +103,8 @@ class ImportSalesController extends Controller
         if ($request->hasFile('sales')) {
             $file_name = time().'_'.\App\Utils\Util::safeUploadName($request->sales->getClientOriginalName(), ['xls', 'xlsx', 'csv', 'ods']);
             $request->sales->storeAs('temp', $file_name);
+            // the import step takes only a file this user uploaded here
+            $request->session()->push('import_sales_files', $file_name);
 
             $parsed_array = $this->__parseData($file_name);
 
@@ -169,13 +171,25 @@ class ImportSalesController extends Controller
         try {
             DB::beginTransaction();
 
-            $file_name = $request->input('file_name');
+            $file_name = (string) $request->input('file_name');
             $import_fields = $request->input('import_fields');
             $group_by = $request->input('group_by');
             $location_id = $request->input('location_id');
             $business_id = $request->session()->get('user.business_id');
 
+            // only a file this user uploaded in the preview step: the name comes from the
+            // form, and the file is read and then deleted
+            if (! in_array($file_name, (array) $request->session()->get('import_sales_files', []), true)
+                || basename($file_name) !== $file_name) {
+                $file_name = null;
+                throw new \InvalidArgumentException(__('lang_v1.import_file_not_found'));
+            }
             $file_path = public_path('uploads/temp/'.$file_name);
+            // a location of this business that the user may use
+            $this->transactionUtil->assertBelongsToBusiness($business_id, ['business_locations' => $location_id]);
+            if (! auth()->user()->can_access_this_location($location_id, $business_id)) {
+                throw new \InvalidArgumentException(__('lang_v1.error_location_not_permitted'));
+            }
             $parsed_array = $this->__parseData($file_name);
             //Remove header row
             unset($parsed_array[0]);
@@ -193,13 +207,13 @@ class ImportSalesController extends Controller
             ];
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
 
-            @unlink($file_path);
+            if (! empty($file_name)) {
+                @unlink(public_path('uploads/temp/'.$file_name));
+            }
 
             return redirect('import-sales')->with('notification', $output);
         }
@@ -243,7 +257,7 @@ class ImportSalesController extends Controller
                 }
 
                 if (empty($variation)) {
-                    throw new \Exception(__('lang_v1.import_sale_product_not_found', ['row' => $row_index, 'product_name' => $line_data['product'], 'sku' => $line_data['sku']]));
+                    throw new \InvalidArgumentException(__('lang_v1.import_sale_product_not_found', ['row' => $row_index, 'product_name' => $line_data['product'], 'sku' => $line_data['sku']]));
                 }
 
                 $tax_id = null;
@@ -260,7 +274,7 @@ class ImportSalesController extends Controller
                                 ->first();
 
                     if (empty($tax)) {
-                        throw new \Exception(__('lang_v1.import_sale_tax_not_found', ['row' => $row_index, 'tax_name' => $line_data['item_tax']]));
+                        throw new \InvalidArgumentException(__('lang_v1.import_sale_tax_not_found', ['row' => $row_index, 'tax_name' => $line_data['item_tax']]));
                     }
                     $tax_id = $tax->id;
                     $item_tax = $this->transactionUtil->calc_percentage($price_before_tax, $tax->amount);
@@ -272,7 +286,7 @@ class ImportSalesController extends Controller
                     try {
                         \Carbon::parse($line_data['date']);
                     } catch (\Exception $e) {
-                        throw new \Exception(__('lang_v1.invalid_date_format_at', ['row' => $row_index]));
+                        throw new \InvalidArgumentException(__('lang_v1.invalid_date_format_at', ['row' => $row_index]));
                     }
                 }
 
@@ -304,7 +318,7 @@ class ImportSalesController extends Controller
                                 ->first();
 
                     if (empty($unit)) {
-                        throw new \Exception(__('lang_v1.import_sale_unit_not_found', ['row' => $row_index, 'unit_name' => $unit_name]));
+                        throw new \InvalidArgumentException(__('lang_v1.import_sale_unit_not_found', ['row' => $row_index, 'unit_name' => $unit_name]));
                     }
 
                     //Check if sub unit
@@ -364,7 +378,7 @@ class ImportSalesController extends Controller
                                                 ->first();
 
                 if (empty($types_of_service)) {
-                    throw new \Exception(__('lang_v1.types_of_servicet_not_found', ['row' => $row_index, 'types_of_service_name' => $first_sell_line['types_of_service']]));
+                    throw new \InvalidArgumentException(__('lang_v1.types_of_servicet_not_found', ['row' => $row_index, 'types_of_service_name' => $first_sell_line['types_of_service']]));
                 }
 
                 $sale_data['types_of_service_id'] = $types_of_service->id;
@@ -494,16 +508,16 @@ class ImportSalesController extends Controller
 
             //check empty
             if (empty($formatted_array[$key]['customer_phone_number']) && empty($formatted_array[$key]['customer_email'])) {
-                throw new \Exception(__('lang_v1.email_or_phone_cannot_be_empty_in_row', ['row' => $row_index]));
+                throw new \InvalidArgumentException(__('lang_v1.email_or_phone_cannot_be_empty_in_row', ['row' => $row_index]));
             }
             if (empty($formatted_array[$key]['product']) && empty($formatted_array[$key]['sku'])) {
-                throw new \Exception(__('lang_v1.product_cannot_be_empty_in_row', ['row' => $row_index]));
+                throw new \InvalidArgumentException(__('lang_v1.product_cannot_be_empty_in_row', ['row' => $row_index]));
             }
             if (empty($formatted_array[$key]['quantity'])) {
-                throw new \Exception(__('lang_v1.quantity_cannot_be_empty_in_row', ['row' => $row_index]));
+                throw new \InvalidArgumentException(__('lang_v1.quantity_cannot_be_empty_in_row', ['row' => $row_index]));
             }
             if (empty($formatted_array[$key]['unit_price'])) {
-                throw new \Exception(__('lang_v1.unit_price_cannot_be_empty_in_row', ['row' => $row_index]));
+                throw new \InvalidArgumentException(__('lang_v1.unit_price_cannot_be_empty_in_row', ['row' => $row_index]));
             }
 
             $row_index++;

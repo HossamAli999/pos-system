@@ -2303,6 +2303,9 @@ class SellPosController extends Controller
      */
     public function toggleRecurringInvoices($id)
     {
+        // changes data: only from the page's own request, never a plain link
+        abort_unless(request()->ajax(), 405);
+
         if (! auth()->user()->can('sell.create')) {
             abort(403, 'Unauthorized action.');
         }
@@ -2871,6 +2874,9 @@ class SellPosController extends Controller
 
     public function pauseResumeServiceStaffTimer($user_id)
     {
+        // changes data: only from the page's own request, never a plain link
+        abort_unless(request()->ajax(), 405);
+
         if (! auth()->user()->can('sell.create')) {
             abort(403, 'Unauthorized action.');
         }
@@ -2893,6 +2899,9 @@ class SellPosController extends Controller
 
     public function markAsAvailable($user_id)
     {
+        // changes data: only from the page's own request, never a plain link
+        abort_unless(request()->ajax(), 405);
+
         if (! auth()->user()->can('sell.create')) {
             abort(403, 'Unauthorized action.');
         }

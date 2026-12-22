@@ -121,7 +121,9 @@ class LabelsController extends Controller
             $barcode_setting = $request->get('barcode_setting');
             $business_id = $request->session()->get('user.business_id');
 
-            $barcode_details = Barcode::find($barcode_setting);
+            $barcode_details = Barcode::where(function ($q) use ($business_id) {
+                $q->where('business_id', $business_id)->orWhereNull('business_id');
+            })->findOrFail($barcode_setting);
             $barcode_details->stickers_in_one_sheet = $barcode_details->is_continuous ? $barcode_details->stickers_in_one_row : $barcode_details->stickers_in_one_sheet;
             $barcode_details->paper_height = $barcode_details->is_continuous ? $barcode_details->height : $barcode_details->paper_height;
             if ($barcode_details->stickers_in_one_row == 1) {

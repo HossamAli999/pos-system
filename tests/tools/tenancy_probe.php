@@ -89,6 +89,21 @@ $ids['bank_statement_lines'] = seed('bank_statement_lines', ['bank_statement_imp
 $ids['work_orders'] = seed('work_orders', ['bill_of_material_id' => $ids['bill_of_materials'], 'status' => 'planned']);
 $ids['project_tasks'] = seed('project_tasks', ['project_id' => $ids['projects'], 'status' => 'todo']);
 $ids['oauth_access_tokens'] = seed('oauth_access_tokens', ['user_id' => 999998, 'revoked' => 0]);
+// core modules
+foreach (['brands','categories','units','expense_categories','customer_groups','selling_price_groups','variation_templates','warranties','invoice_schemes','invoice_layouts','barcodes','printers','business_locations','accounts','account_types','discounts','res_tables','types_of_services','roles'] as $t) $ids[$t] = seed($t);
+$ids['tax_rates'] = seed('tax_rates', ['is_tax_group' => 0]);
+$ids['group_tax'] = seed('tax_rates', ['is_tax_group' => 1]);
+$ids['users'] = seed('users', ['username' => 'leakuser'.uniqid(), 'user_type' => 'user', 'is_cmmsn_agnt' => 0]);
+$ids['agent'] = seed('users', ['username' => 'leakagent'.uniqid(), 'user_type' => 'user', 'is_cmmsn_agnt' => 1]);
+$ids['modifier_set'] = seed('products', ['type' => 'modifier']);
+$ids['bookings'] = seed('bookings', ['contact_id' => $ids['contacts'], 'location_id' => $ids['business_locations'], 'booking_status' => 'booked']);
+foreach (['purchase' => ['purchase', 'received'], 'expense' => ['expense', 'final'], 'stock_adjustment' => ['stock_adjustment', 'received'],
+    'purchase_order' => ['purchase_order', 'ordered'], 'purchase_requisition' => ['purchase_requisition', 'ordered'], 'sales_order' => ['sales_order', 'ordered']] as $k => [$type, $status]) {
+    $ids[$k] = seed('transactions', ['type' => $type, 'status' => $status, 'ref_no' => 'LEAKMARK'.$k, 'invoice_no' => 'LEAKMARK'.$k]);
+}
+$ids['account_transactions'] = seed('account_transactions', ['account_id' => $ids['accounts'], 'type' => 'credit', 'amount' => 5, 'note' => 'LEAKMARKat']);
+$ids['media'] = seed('media', ['model_type' => 'App\\Transaction', 'model_id' => $ids['transactions'], 'file_name' => 'LEAKMARKmedia.jpg']);
+$ids['cash_registers'] = seed('cash_registers', ['user_id' => 999998, 'status' => 'open']);
 
 $map = [
     'accounting/chart-of-accounts' => 'chart_of_accounts', 'accounting/journal-entries' => 'journal_entries',
@@ -110,7 +125,30 @@ $map = [
     'manufacturing/boms' => 'bill_of_materials', 'manufacturing/work-orders' => 'work_orders',
     'project-tasks' => 'project_tasks', 'projects' => 'projects', 'van-sales-vehicles' => 'van_sales_vehicles',
 ];
-$tableOf = fn($k) => in_array($k, ['ledger', 'transfer', 'sell_return', 'purchase_return']) ? 'transactions' : $k;
+// the more specific prefixes first: the first prefix that matches a route wins
+$map = [
+    'account/edit-account-transaction' => 'account_transactions', 'account/update-account-transaction' => 'account_transactions',
+    'account/delete-account-transaction' => 'account_transactions', 'account-types' => 'account_types', 'account' => 'accounts',
+    'brands' => 'brands', 'taxonomies' => 'categories', 'units' => 'units', 'tax-rates' => 'tax_rates', 'group-taxes' => 'group_tax',
+    'expense-categories' => 'expense_categories', 'customer-group' => 'customer_groups', 'selling-price-group' => 'selling_price_groups',
+    'variation-templates' => 'variation_templates', 'warranties' => 'warranties', 'invoice-schemes' => 'invoice_schemes',
+    'invoice-layouts' => 'invoice_layouts', 'barcodes' => 'barcodes', 'printers' => 'printers', 'business-location' => 'business_locations',
+    'discount' => 'discounts', 'modules/tables' => 'res_tables', 'types-of-service' => 'types_of_services', 'roles' => 'roles',
+    'users' => 'users', 'sales-commission-agents' => 'agent', 'modules/modifiers' => 'modifier_set', 'modules/product-modifiers' => 'products',
+    'bookings' => 'bookings', 'products' => 'products', 'opening-stock' => 'products', 'purchases' => 'purchase',
+    'purchase-order' => 'purchase_order', 'edit-purchase-orders' => 'purchase_order', 'update-purchase-orders' => 'purchase_order',
+    'download-purchase-order' => 'purchase_order', 'get-purchase-order-lines' => 'purchase_order',
+    'purchase-requisition' => 'purchase_requisition', 'get-purchase-requisition-lines' => 'purchase_requisition',
+    'expenses' => 'expense', 'stock-adjustments' => 'stock_adjustment', 'sells' => 'transactions', 'pos' => 'transactions',
+    'download-sells' => 'transactions', 'download-quotation' => 'transactions', 'download-packing-list' => 'transactions',
+    'edit-sales-orders' => 'sales_order', 'update-sales-orders' => 'sales_order', 'get-sales-orders' => 'contacts',
+    'get-contact-due' => 'contacts', 'get-purchase-orders' => 'contacts', 'cash-register' => 'cash_registers',
+    'delete-media' => 'media', 'view-media' => 'media', 'modules/kitchen/mark-as-cooked' => 'transactions',
+    'modules/orders/mark-as-served' => 'transactions', 'notification/get-template' => 'transactions',
+] + $map;
+$core = ['purchase', 'expense', 'stock_adjustment', 'purchase_order', 'purchase_requisition', 'sales_order'];
+$tableOf = fn($k) => in_array($k, array_merge(['ledger', 'transfer', 'sell_return', 'purchase_return'], $core)) ? 'transactions'
+    : (['group_tax' => 'tax_rates', 'agent' => 'users', 'modifier_set' => 'products'][$k] ?? $k);
 
 $user = App\User::find(1);
 $routes = [];

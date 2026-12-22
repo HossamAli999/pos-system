@@ -154,8 +154,9 @@ class OrderController extends Controller
             $business_id = request()->session()->get('user.business_id');
             $waiter_id = request()->session()->get('user.id');
             $line_id = $request->input('line_id');
-            // service staff print their own lines only
-            if (! empty($request->input('service_staff_id')) && ! $this->restUtil->is_service_staff($waiter_id)) {
+            // service staff, and users who may not view sales, print their own lines only
+            if (! empty($request->input('service_staff_id')) && ! $this->restUtil->is_service_staff($waiter_id)
+                && auth()->user()->can('sell.view')) {
                 $waiter_id = $request->input('service_staff_id');
             }
 

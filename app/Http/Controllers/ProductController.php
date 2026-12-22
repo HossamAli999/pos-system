@@ -412,8 +412,11 @@ class ProductController extends Controller
         $this->productUtil->assertBelongsToBusiness($business_id, [
             'units' => array_merge(
                 [$request->input('unit_id'), $request->input('secondary_unit_id')],
-                (array) $request->input('sub_unit_ids', [])
+                (array) $request->input('sub_unit_ids', []),
+                (array) $request->input('unit', [])
             ),
+            // the items a combo is made of
+            'variations' => (array) $request->input('composition_variation_id', []),
             'categories' => [$request->input('category_id'), $request->input('sub_category_id')],
             'brands' => $request->input('brand_id'),
             'tax_rates' => $request->input('tax'),
@@ -824,13 +827,14 @@ class ProductController extends Controller
                     foreach ($composition_variation_id as $key => $value) {
                         $combo_variations[] = [
                             'variation_id' => $value,
-                            'quantity' => $quantity[$key],
+                            'quantity' => $this->productUtil->num_uf($quantity[$key]),
                             'unit_id' => $unit[$key],
                         ];
                     }
                 }
 
-                $variation = Variation::find($request->input('combo_variation_id'));
+                // the combo's own variation, never one of another product
+                $variation = Variation::where('product_id', $product->id)->findOrFail($request->input('combo_variation_id'));
                 $variation->sub_sku = $product->sku;
                 $variation->default_purchase_price = $this->productUtil->num_uf($request->input('item_level_purchase_price_total'));
                 $variation->dpp_inc_tax = $this->productUtil->num_uf($request->input('purchase_price_inc_tax'));
@@ -868,7 +872,7 @@ class ProductController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 

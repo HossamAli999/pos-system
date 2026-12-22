@@ -717,7 +717,7 @@ class PurchaseOrderController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
 
             return back()->with('status', $output);
@@ -768,7 +768,7 @@ class PurchaseOrderController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false,
-                'msg' => $e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 

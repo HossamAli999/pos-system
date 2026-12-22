@@ -563,12 +563,14 @@ class ImportSalesController extends Controller
         try {
             $business_id = request()->session()->get('user.business_id');
 
+            DB::beginTransaction();
             $sales = Transaction::where('business_id', $business_id)
                                 ->where('type', 'sell')
                                 ->where('import_batch', $batch)
                                 ->get();
-            //Begin transaction
-            DB::beginTransaction();
+            if ($sales->isEmpty()) {
+                throw new \InvalidArgumentException(__('lang_v1.error_import_batch_not_found'));
+            }
             foreach ($sales as $sale) {
                 $this->transactionUtil->deleteSale($business_id, $sale->id);
             }
@@ -576,13 +578,10 @@ class ImportSalesController extends Controller
             DB::commit();
 
             $output = ['success' => 1, 'msg' => __('lang_v1.import_reverted_successfully')];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
-            $output = ['success' => 0,
-                'msg' => trans('messages.something_went_wrong'),
-            ];
+            $output = ['success' => 0, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect('import-sales')->with('status', $output);

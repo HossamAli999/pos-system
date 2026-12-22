@@ -303,6 +303,9 @@ class BusinessLocationController extends Controller
      */
     public function activateDeactivateLocation($location_id)
     {
+        // changes data: only from the page's own request, never a plain link
+        abort_unless(request()->ajax(), 405);
+
         if (! auth()->user()->can('business_settings.access')) {
             abort(403, 'Unauthorized action.');
         }

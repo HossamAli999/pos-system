@@ -1679,4 +1679,5 @@ return [
     'error_cannot_delete_self' => 'You cannot delete your own account.',
     'error_invalid_setting' => 'Choose a valid value for :name.',
     'error_no_sender_email' => 'Set the sender email address in Business Settings → Email Settings first.',
+    'error_import_batch_not_found' => 'This import has no sales left to revert.',
 ];

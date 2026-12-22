@@ -1663,4 +1663,5 @@ return [
     'error_cannot_delete_self' => 'لا يمكنك حذف حسابك.',
     'error_invalid_setting' => 'اختر قيمة صحيحة لـ :name.',
     'error_no_sender_email' => 'حدّد أولًا عنوان البريد المُرسِل في إعدادات النشاط ← إعدادات البريد.',
+    'error_import_batch_not_found' => 'لا توجد مبيعات متبقية من هذا الاستيراد لإلغائها.',
 ];

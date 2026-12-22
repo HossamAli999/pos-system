@@ -750,7 +750,7 @@ class PurchaseController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
 
             return back()->with('status', $output);
@@ -851,7 +851,7 @@ class PurchaseController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false,
-                'msg' => $e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
@@ -1216,7 +1216,7 @@ class PurchaseController extends Controller
         } catch (\Exception $e) {
             return [
                 'success' => false,
-                'msg' => $e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
     }
@@ -1406,7 +1406,7 @@ class PurchaseController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 

@@ -288,9 +288,10 @@ class StockAdjustmentController extends Controller
                 DB::beginTransaction();
 
                 $stock_adjustment = Transaction::where('id', $id)
+                                    ->where('business_id', request()->session()->get('user.business_id'))
                                     ->where('type', 'stock_adjustment')
                                     ->with(['stock_adjustment_lines'])
-                                    ->first();
+                                    ->firstOrFail();
 
                 //Add deleted product quantity to available quantity
                 $stock_adjustment_lines = $stock_adjustment->stock_adjustment_lines;
@@ -380,6 +381,9 @@ class StockAdjustmentController extends Controller
      */
     public function removeExpiredStock($purchase_line_id)
     {
+        // changes data: only from the page's own request, never a plain link
+        abort_unless(request()->ajax(), 405);
+
         if (! auth()->user()->can('purchase.delete')) {
             abort(403, 'Unauthorized action.');
         }

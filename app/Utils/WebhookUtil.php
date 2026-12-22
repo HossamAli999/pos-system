@@ -81,7 +81,7 @@ class WebhookUtil extends Util
         try {
             $target = $this->resolveSafeTarget($webhook->url);
             if (empty($target)) {
-                throw new \Exception(__('webhook.unsafe_url'));
+                throw new \InvalidArgumentException(__('webhook.unsafe_url'));
             }
 
             // Connect to the address that was just checked, not whatever the

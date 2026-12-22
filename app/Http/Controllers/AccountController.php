@@ -562,7 +562,7 @@ class AccountController extends Controller
             try {
                 $business_id = request()->session()->get('user.business_id');
 
-                $account_transaction = AccountTransaction::findOrFail($id);
+                $account_transaction = $this->businessAccountTransaction($business_id, $id);
 
                 if (in_array($account_transaction->sub_type, ['fund_transfer', 'deposit'])) {
                     //Delete transfer transaction for fund transfer
@@ -1225,7 +1225,7 @@ class AccountController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-        $account_transaction = AccountTransaction::with(['account', 'transfer_transaction'])->findOrFail($id);
+        $account_transaction = $this->businessAccountTransaction($business_id, $id, ['account', 'transfer_transaction']);
 
         $accounts = Account::where('business_id', $business_id)
                         ->NotClosed()
@@ -1244,7 +1244,11 @@ class AccountController extends Controller
         try {
             DB::beginTransaction();
 
-            $account_transaction = AccountTransaction::with(['transfer_transaction'])->findOrFail($id);
+            $business_id = request()->session()->get('user.business_id');
+            $account_transaction = $this->businessAccountTransaction($business_id, $id, ['transfer_transaction']);
+            $this->commonUtil->assertBelongsToBusiness($business_id, ['accounts' => [
+                $request->input('account_id'), $request->input('from_account'), $request->input('to_account'),
+            ]]);
 
             $amount = $this->commonUtil->num_uf($request->input('amount'));
             $note = $request->input('note');
@@ -1279,16 +1283,27 @@ class AccountController extends Controller
             $output = ['success' => true,
                 'msg' => __('lang_v1.success'),
             ];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
 
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
             $output = ['success' => false,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
         return $output;
+    }
+
+    /**
+     * An account transaction of the business: it has no business_id of its own,
+     * so it is found through its account.
+     */
+    private function businessAccountTransaction($business_id, $id, array $with = [])
+    {
+        return AccountTransaction::with($with)
+            ->whereHas('account', function ($q) use ($business_id) {
+                $q->where('business_id', $business_id);
+            })
+            ->findOrFail($id);
     }
 }

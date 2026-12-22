@@ -187,7 +187,8 @@ class InvoiceSchemeController extends Controller
 
             $input['start_number'] = ($input['number_type'] == 'aleatory') ? '' : $input['start_number'];
 
-            $invoice = InvoiceScheme::where('id', $id)->update($input);
+            $business_id = request()->session()->get('user.business_id');
+            InvoiceScheme::where('business_id', $business_id)->findOrFail($id)->update($input);
 
             $output = ['success' => true,
                 'msg' => __('invoice.updated_success'),
@@ -217,7 +218,8 @@ class InvoiceSchemeController extends Controller
 
         if (request()->ajax()) {
             try {
-                $invoice = InvoiceScheme::find($id);
+                $business_id = request()->session()->get('user.business_id');
+                $invoice = InvoiceScheme::where('business_id', $business_id)->findOrFail($id);
                 if ($invoice->is_default != 1) {
                     $invoice->delete();
                     $output = ['success' => true,
@@ -256,11 +258,11 @@ class InvoiceSchemeController extends Controller
             try {
                 //get_default
                 $business_id = request()->session()->get('user.business_id');
-                $default = InvoiceScheme::where('business_id', $business_id)
-                                ->where('is_default', 1)
-                                 ->update(['is_default' => 0]);
+                $invoice = InvoiceScheme::where('business_id', $business_id)->findOrFail($id);
+                InvoiceScheme::where('business_id', $business_id)
+                    ->where('is_default', 1)
+                    ->update(['is_default' => 0]);
 
-                $invoice = InvoiceScheme::find($id);
                 $invoice->is_default = 1;
                 $invoice->save();
 

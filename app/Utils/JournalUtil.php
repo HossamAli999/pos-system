@@ -52,7 +52,7 @@ class JournalUtil extends Util
         if (empty($mapping) || empty($mapping->chart_of_account)) {
             \Log::emergency("JournalUtil::getMappedAccount - no chart-of-account mapping for '{$mapping_key}' on business {$business_id}");
 
-            throw new \Exception(__('gl.mapping_missing', ['key' => \Lang::has('gl.mapping_'.$mapping_key) ? __('gl.mapping_'.$mapping_key) : $mapping_key]));
+            throw new \InvalidArgumentException(__('gl.mapping_missing', ['key' => \Lang::has('gl.mapping_'.$mapping_key) ? __('gl.mapping_'.$mapping_key) : $mapping_key]));
         }
 
         return $mapping->chart_of_account;
@@ -83,7 +83,7 @@ class JournalUtil extends Util
         }
 
         if (round($total_debit, 4) !== round($total_credit, 4)) {
-            throw new \Exception(__('gl.entry_not_balanced', ['debit' => $total_debit, 'credit' => $total_credit]));
+            throw new \InvalidArgumentException(__('gl.entry_not_balanced', ['debit' => $total_debit, 'credit' => $total_credit]));
         }
 
         if (empty(round($total_debit, 4))) {

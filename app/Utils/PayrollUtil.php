@@ -227,11 +227,11 @@ class PayrollUtil extends Util
         $payroll_run = PayrollRun::where('business_id', $business_id)->findOrFail($payroll_run_id);
 
         if ($payroll_run->status != 'draft') {
-            throw new \Exception(__('hr.payroll_run_not_draft'));
+            throw new \InvalidArgumentException(__('hr.payroll_run_not_draft'));
         }
 
         if ($payroll_run->payslips()->count() == 0) {
-            throw new \Exception(__('hr.payroll_run_no_payslips'));
+            throw new \InvalidArgumentException(__('hr.payroll_run_no_payslips'));
         }
 
         $payroll_run->status = 'approved';
@@ -257,15 +257,15 @@ class PayrollUtil extends Util
         $this->assertBelongsToBusiness($business_id, ['accounts' => $account_id]);
 
         if (! empty($payroll_run->transaction_id)) {
-            throw new \Exception(__('hr.payroll_already_posted'));
+            throw new \InvalidArgumentException(__('hr.payroll_already_posted'));
         }
 
         if ($payroll_run->status != 'approved') {
-            throw new \Exception(__('hr.payroll_run_not_approved'));
+            throw new \InvalidArgumentException(__('hr.payroll_run_not_approved'));
         }
 
         if ($payroll_run->total_net_pay <= 0) {
-            throw new \Exception(__('hr.payroll_nothing_to_post'));
+            throw new \InvalidArgumentException(__('hr.payroll_nothing_to_post'));
         }
 
         DB::beginTransaction();
@@ -348,7 +348,7 @@ class PayrollUtil extends Util
         $payroll_run = PayrollRun::where('business_id', $business_id)->findOrFail($payroll_run_id);
 
         if (! empty($payroll_run->transaction_id)) {
-            throw new \Exception(__('hr.payroll_cannot_cancel_posted'));
+            throw new \InvalidArgumentException(__('hr.payroll_cannot_cancel_posted'));
         }
 
         $payroll_run->status = 'cancelled';

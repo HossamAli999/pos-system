@@ -164,7 +164,8 @@ class BarcodeController extends Controller
                 $input['paper_height'] = $request->input('paper_height');
             }
 
-            $barcode = Barcode::where('id', $id)->update($input);
+            $business_id = request()->session()->get('user.business_id');
+            Barcode::where('business_id', $business_id)->findOrFail($id)->update($input);
 
             $output = ['success' => 1,
                 'msg' => __('barcode.updated_success'),
@@ -194,7 +195,8 @@ class BarcodeController extends Controller
 
         if (request()->ajax()) {
             try {
-                $barcode = Barcode::find($id);
+                $business_id = request()->session()->get('user.business_id');
+                $barcode = Barcode::where('business_id', $business_id)->findOrFail($id);
                 if ($barcode->is_default != 1) {
                     $barcode->delete();
                     $output = ['success' => true,
@@ -233,11 +235,11 @@ class BarcodeController extends Controller
             try {
                 //get_default
                 $business_id = request()->session()->get('user.business_id');
-                $default = Barcode::where('business_id', $business_id)
-                                ->where('is_default', 1)
-                                 ->update(['is_default' => 0]);
+                $barcode = Barcode::where('business_id', $business_id)->findOrFail($id);
+                Barcode::where('business_id', $business_id)
+                    ->where('is_default', 1)
+                    ->update(['is_default' => 0]);
 
-                $barcode = Barcode::find($id);
                 $barcode->is_default = 1;
                 $barcode->save();
 

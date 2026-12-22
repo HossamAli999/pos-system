@@ -664,13 +664,13 @@ class Util
             //Check if mime type is image
             if ($file_type == 'image') {
                 if (strpos($request->$file_name->getClientMimeType(), 'image/') === false) {
-                    throw new \Exception('Invalid image file');
+                    throw new \InvalidArgumentException(__('lang_v1.file_type_not_allowed'));
                 }
             }
 
             if ($file_type == 'document') {
                 if (! in_array($request->$file_name->getClientMimeType(), array_keys(config('constants.document_upload_mimes_types')))) {
-                    throw new \Exception('Invalid document file');
+                    throw new \InvalidArgumentException(__('lang_v1.file_type_not_allowed'));
                 }
             }
 
@@ -1752,7 +1752,7 @@ class Util
         $allowed = $allowed ?? config('constants.upload_allowed_extensions', []);
         $ext = strtolower(pathinfo((string) $original_name, PATHINFO_EXTENSION));
         if ($ext === '' || ! in_array($ext, $allowed, true)) {
-            throw new \Exception(__('lang_v1.file_type_not_allowed'));
+            throw new \InvalidArgumentException(__('lang_v1.file_type_not_allowed'));
         }
 
         $base = pathinfo((string) $original_name, PATHINFO_FILENAME);

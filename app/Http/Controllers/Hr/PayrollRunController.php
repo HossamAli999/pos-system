@@ -158,7 +158,7 @@ class PayrollRunController extends Controller
 
             $output = ['success' => true, 'msg' => __('hr.payroll_run_approved_success')];
         } catch (\Exception $e) {
-            $output = ['success' => false, 'msg' => $e->getMessage()];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\Hr\PayrollRunController::class, 'show'], [$id])->with('status', $output);
@@ -180,7 +180,7 @@ class PayrollRunController extends Controller
 
             $output = ['success' => true, 'msg' => __('hr.payroll_posted_success')];
         } catch (\Exception $e) {
-            $output = ['success' => false, 'msg' => $e->getMessage()];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\Hr\PayrollRunController::class, 'show'], [$id])->with('status', $output);
@@ -202,7 +202,7 @@ class PayrollRunController extends Controller
 
             $output = ['success' => true, 'msg' => __('hr.payroll_run_cancelled_success')];
         } catch (\Exception $e) {
-            $output = ['success' => false, 'msg' => $e->getMessage()];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\Hr\PayrollRunController::class, 'show'], [$id])->with('status', $output);

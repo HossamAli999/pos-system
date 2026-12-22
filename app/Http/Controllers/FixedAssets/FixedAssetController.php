@@ -211,7 +211,7 @@ class FixedAssetController extends Controller
 
             $output = ['success' => true, 'msg' => __('fixed_asset.asset_disposed_success')];
         } catch (\Exception $e) {
-            $output = ['success' => false, 'msg' => $e->getMessage()];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\FixedAssets\FixedAssetController::class, 'show'], [$id])->with('status', $output);

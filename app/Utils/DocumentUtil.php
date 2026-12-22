@@ -91,7 +91,7 @@ class DocumentUtil extends Util
         $folder = DocumentFolder::where('business_id', $business_id)->findOrFail($folder_id);
 
         if ($folder->children()->exists() || Document::where('folder_id', $folder->id)->exists()) {
-            throw new \Exception(__('document.folder_not_empty'));
+            throw new \InvalidArgumentException(__('document.folder_not_empty'));
         }
 
         $folder->delete();
@@ -176,7 +176,7 @@ class DocumentUtil extends Util
     protected function storeFile($business_id, $file)
     {
         if ($file->getSize() > config('constants.document_size_limit')) {
-            throw new \Exception(__('document.file_too_large'));
+            throw new \InvalidArgumentException(__('document.file_too_large'));
         }
 
         $name = Str::uuid().'.'.pathinfo(self::safeUploadName($file->getClientOriginalName()), PATHINFO_EXTENSION);

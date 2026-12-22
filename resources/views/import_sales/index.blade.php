@@ -144,7 +144,10 @@
             dangerMode: true,
         }).then(willDelete => {
             if (willDelete) {
-                window.location = $(this).attr('href');
+                // a POST with the CSRF token: a plain link must not undo an import
+                $('<form method="POST">').attr('action', $(this).attr('href'))
+                    .append($('<input type="hidden" name="_token">').val($('meta[name="csrf-token"]').attr('content')))
+                    .appendTo('body').submit();
             } else {
                 return false;
             }

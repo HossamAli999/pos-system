@@ -93,7 +93,7 @@ class DocumentController extends Controller
             $this->documentUtil->deleteFolder($folder_id, $business_id);
             $output = ['success' => true, 'msg' => __('document.folder_deleted')];
         } catch (\Exception $e) {
-            $output = ['success' => false, 'msg' => $e->getMessage() == __('document.folder_not_empty') ? $e->getMessage() : __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return $output;
@@ -126,7 +126,7 @@ class DocumentController extends Controller
             $output = ['success' => true, 'msg' => __('document.uploaded')];
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-            $output = ['success' => false, 'msg' => $e->getMessage() == __('document.file_too_large') ? $e->getMessage() : __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\DocumentController::class, 'index'], ['folder_id' => $folder->id ?? null])->with('status', $output);
@@ -162,7 +162,7 @@ class DocumentController extends Controller
             $output = ['success' => true, 'msg' => __('document.version_added')];
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-            $output = ['success' => false, 'msg' => $e->getMessage() == __('document.file_too_large') ? $e->getMessage() : __('messages.something_went_wrong')];
+            $output = ['success' => false, 'msg' => $this->userErrorMessage($e)];
         }
 
         return redirect()->action([\App\Http\Controllers\DocumentController::class, 'show'], [$document->id])->with('status', $output);

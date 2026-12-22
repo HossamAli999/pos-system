@@ -323,7 +323,7 @@ class ProductUtil extends Util
                 Variation::where('id', $removed_variation_id)
                     ->delete();
             } else {
-                throw new \Exception(__('lang_v1.purchase_already_exist'));
+                throw new \InvalidArgumentException(__('lang_v1.purchase_already_exist'));
             }
         }
 

@@ -1,4 +1,5 @@
 LANG = {
+    'session_ended': "Your session has ended. Please log in again.",
     'required': 'Required',
     'sure': 'Are you sure ?',
     'remove_product': 'Are you sure to remove the product?',

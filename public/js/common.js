@@ -12,6 +12,36 @@ $(document).ready(function () {
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
 
+    // the session ended (signed out, user or business deactivated, expired):
+    // go to the login page instead of leaving a table or form waiting
+    $(document).ajaxError(function (event, jqXHR) {
+        if ((jqXHR.status === 401 || jqXHR.status === 419) && !window.__session_ended) {
+            window.__session_ended = true;
+            var msg = jqXHR.responseJSON && jqXHR.responseJSON.msg ? jqXHR.responseJSON.msg : LANG.session_ended;
+            if (typeof toastr !== 'undefined' && msg) {
+                toastr.error(msg);
+            }
+            setTimeout(function () {
+                window.location.href = base_path + '/login';
+            }, 1500);
+        }
+    });
+
+    // a table that fails to load: no browser alert box in English; a session that
+    // ended is left to the handler above, anything else is a plain notice
+    if ($.fn.dataTable) {
+        $.fn.dataTable.ext.errMode = function (settings, techNote, message) {
+            var xhr = settings.jqXHR;
+            if (xhr && (xhr.status === 401 || xhr.status === 419)) {
+                return;
+            }
+            console.warn(message);
+            if (typeof toastr !== 'undefined') {
+                toastr.error(LANG.something_went_wrong || message);
+            }
+        };
+    }
+
     $.ajaxSetup({
         beforeSend: function (jqXHR, settings) {
             if (!__is_online()) {

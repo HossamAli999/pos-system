@@ -38,6 +38,11 @@ trait UsesDemoBusiness
 
         $this->location_id = DB::table('business_locations')->where('business_id', $this->business_id)->orderBy('id')->value('id');
         $this->actingAs($this->user);
+
+        // the business's clock, as every request of the app runs on (the Timezone
+        // middleware): dates a test writes then fall on the same day the app sees,
+        // whatever the hour the suite runs
+        date_default_timezone_set(DB::table('business')->where('id', $this->business_id)->value('time_zone') ?: config('app.timezone'));
     }
 
     /** Current stock of a variation at a location. */

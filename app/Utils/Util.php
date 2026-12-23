@@ -596,7 +596,21 @@ class Util
      */
     public function generateToken()
     {
-        return md5(rand(1, 10).microtime());
+        // opens an invoice without logging in: random, never derived from the time
+        return bin2hex(random_bytes(20));
+    }
+
+    /**
+     * An amount as a payment gateway takes it: whole minor units (cents),
+     * or the amount itself for a currency that has none.
+     */
+    public static function gatewayAmount($amount, $currency_code): int
+    {
+        $zero_decimal = ['bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf'];
+
+        return in_array(strtolower((string) $currency_code), $zero_decimal, true)
+            ? (int) round((float) $amount)
+            : (int) round((float) $amount * 100);
     }
 
     /**

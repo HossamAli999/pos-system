@@ -118,14 +118,18 @@ Route::middleware(['setData'])->group(function () {
     Route::post('/business/register/check-email', [BusinessController::class, 'postCheckEmail'])->name('business.postCheckEmail');
 
     Route::get('/invoice/{token}', [SellPosController::class, 'showInvoice'])
-        ->name('show_invoice');
+        ->name('show_invoice')
+        ->middleware('throttle:60,1');
     Route::get('/quote/{token}', [SellPosController::class, 'showInvoice'])
-        ->name('show_quote');
+        ->name('show_quote')
+        ->middleware('throttle:60,1');
 
     Route::get('/pay/{token}', [SellPosController::class, 'invoicePayment'])
-        ->name('invoice_payment');
+        ->name('invoice_payment')
+        ->middleware('throttle:60,1');
     Route::post('/confirm-payment/{id}', [SellPosController::class, 'confirmPayment'])
-        ->name('confirm_payment');
+        ->name('confirm_payment')
+        ->middleware('throttle:20,1');
 });
 
 //Routes for authenticated users only

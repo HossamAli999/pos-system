@@ -75,14 +75,16 @@
                     </table>
                     <div class="spacer"></div>
                     <div class="spacer"></div>
+                    @if(!empty($pos_settings['razor_pay_key_id']) && !empty($pos_settings['razor_pay_key_secret']))
                     <div class="width-50 text-center f-left">
                         <form action="{{route('confirm_payment', ['id' => $transaction->id])}}" method="POST">
+                            <input type="hidden" name="token" value="{{ $transaction->invoice_token }}">
                             <input type="hidden" name="gateway" value="razorpay">
                                 <!-- Note that the amount is in paise -->
                             <script
                                 src="https://checkout.razorpay.com/v1/checkout.js"
                                 data-key="{{$pos_settings['razor_pay_key_id']}}"
-                                data-amount="{{$total_payable*100}}"
+                                data-amount="{{ \App\Utils\Util::gatewayAmount($total_payable, 'INR') }}"
                                 data-buttontext="Pay with Razorpay"
                                 data-name="{{$transaction->business->name}}"
                                 data-theme.color="#3c8dbc"
@@ -90,6 +92,7 @@
                             {{ csrf_field() }}
                         </form>
                     </div>
+                    @endif
                         @if(!empty($pos_settings['stripe_public_key']) && !empty($pos_settings['stripe_secret_key']))
                             @php
                                 $code = strtolower($business_details->currency_code);
@@ -97,12 +100,13 @@
 
                             <div class="width-50 text-center f-left">
                                 <form action="{{route('confirm_payment', ['id' => $transaction->id])}}" method="POST">
+                            <input type="hidden" name="token" value="{{ $transaction->invoice_token }}">
                                     {{ csrf_field() }}
                                     <input type="hidden" name="gateway" value="stripe">
                                     <script
                                             src="https://checkout.stripe.com/checkout.js" class="stripe-button"
                                             data-key="{{$pos_settings['stripe_public_key']}}"
-                                            data-amount="@if(in_array($code, ['bif','clp','djf','gnf','jpy','kmf','krw','mga','pyg','rwf','ugx','vnd','vuv','xaf','xof','xpf'])) {{$total_payable}} @else {{$total_payable*100}} @endif"
+                                            data-amount="{{ \App\Utils\Util::gatewayAmount($total_payable, $code) }}"
                                             data-name="{{$transaction->business->name}}"
                                             data-description="Pay with stripe"
                                             data-image="https://stripe.com/img/documentation/checkout/marketplace.png"

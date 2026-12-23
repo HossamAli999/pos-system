@@ -2006,7 +2006,10 @@ class SellPosController extends Controller
      */
     public function invoicePayment($token)
     {
-        $transaction = Transaction::where('invoice_token', $token)->with(['business', 'contact', 'location'])->first();
+        $transaction = Transaction::where('invoice_token', $token)->where('type', 'sell')->with(['business', 'contact', 'location'])->first();
+        if (empty($transaction)) {
+            abort(404, __('messages.something_went_wrong'));
+        }
         $business = $transaction->business;
         $business_details = $this->businessUtil->getDetails($business->id);
         $pos_settings = empty($business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business->pos_settings, true);
@@ -2034,7 +2037,7 @@ class SellPosController extends Controller
 
         $razorpay_payment_id = $request->razorpay_payment_id;
         $razorpay_api = new Api($pos_settings['razor_pay_key_id'], $pos_settings['razor_pay_key_secret']);
-        $payment = $razorpay_api->payment->fetch($razorpay_payment_id)->capture(['amount' => $total_payable * 100]); // Captures a payment
+        $payment = $razorpay_api->payment->fetch($razorpay_payment_id)->capture(['amount' => \App\Utils\Util::gatewayAmount($total_payable, 'INR')]); // Captures a payment (in paise)
 
         if (empty($payment->error_code)) {
             return $payment->id;
@@ -2057,7 +2060,7 @@ class SellPosController extends Controller
         $business_details = $this->businessUtil->getDetails($transaction->business->id);
 
         $charge = Charge::create([
-            'amount' => $total_payable * 100,
+            'amount' => \App\Utils\Util::gatewayAmount($total_payable, $business_details->currency_code),
             'currency' => strtolower($business_details->currency_code),
             'source' => $request->stripeToken,
             'metadata' => $metadata,
@@ -2068,8 +2071,17 @@ class SellPosController extends Controller
 
     public function confirmPayment($id, Request $request)
     {
+        // reached without logging in: only with the sale's own token, for a final
+        // sale of a business whose payment link is on
+        $transaction = Transaction::with(['business'])->where('type', 'sell')->where('status', 'final')
+            ->whereNotNull('invoice_token')->find($id);
+        $pos_settings = empty($transaction->business->pos_settings ?? null) ? [] : json_decode($transaction->business->pos_settings, true);
+        if (empty($transaction) || empty($pos_settings['enable_payment_link'])
+            || ! hash_equals((string) $transaction->invoice_token, (string) $request->input('token'))) {
+            abort(404, __('messages.something_went_wrong'));
+        }
+
         try {
-            $transaction = Transaction::with(['business'])->findOrFail($id);
 
             $transaction_before = $transaction->replicate();
 

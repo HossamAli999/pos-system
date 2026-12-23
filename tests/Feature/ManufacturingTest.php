@@ -58,7 +58,8 @@ class ManufacturingTest extends TestCase
 
     private function stockValue(): float
     {
-        return (float) app(TransactionUtil::class)->getOpeningClosingStock($this->business_id, now()->format('Y-m-d'), $this->location_id);
+        // as of tomorrow: all the stock there is, whichever clock (server or business) dated the demo data
+        return (float) app(TransactionUtil::class)->getOpeningClosingStock($this->business_id, now()->addDay()->format('Y-m-d'), $this->location_id);
     }
 
     public function test_a_work_order_moves_stock_and_value()

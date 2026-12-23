@@ -113,9 +113,10 @@ Route::middleware(['setData'])->group(function () {
     Auth::routes(['register' => false, 'confirm' => false, 'verify' => false]);
 
     Route::get('/business/register', [BusinessController::class, 'getRegister'])->name('business.getRegister');
-    Route::post('/business/register', [BusinessController::class, 'postRegister'])->name('business.postRegister');
-    Route::post('/business/register/check-username', [BusinessController::class, 'postCheckUsername'])->name('business.postCheckUsername');
-    Route::post('/business/register/check-email', [BusinessController::class, 'postCheckEmail'])->name('business.postCheckEmail');
+    Route::post('/business/register', [BusinessController::class, 'postRegister'])->middleware('throttle:10,60')->name('business.postRegister');
+    // the form checks as one types: enough for that, not for listing every username
+    Route::post('/business/register/check-username', [BusinessController::class, 'postCheckUsername'])->middleware('throttle:60,1')->name('business.postCheckUsername');
+    Route::post('/business/register/check-email', [BusinessController::class, 'postCheckEmail'])->middleware('throttle:60,1')->name('business.postCheckEmail');
 
     Route::get('/invoice/{token}', [SellPosController::class, 'showInvoice'])
         ->name('show_invoice')

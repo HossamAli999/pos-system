@@ -17,7 +17,9 @@
 
 <body class="auth-body">
     @inject('request', 'Illuminate\Http\Request')
-    @if (session('status') && session('status.success'))
+    {{-- a failure (success 0) is shown too, as an error notice; a plain string status
+         (password reset's "link sent") is shown by its own page --}}
+    @if (is_array(session('status')) && isset(session('status')['msg']))
         <input type="hidden" id="status_span" data-status="{{ session('status.success') }}" data-msg="{{ session('status.msg') }}">
     @endif
 

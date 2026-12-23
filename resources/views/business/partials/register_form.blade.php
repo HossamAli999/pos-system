@@ -2,6 +2,16 @@
     <h3>@lang('business.business')</h3>
 @endif
 {!! Form::hidden('language', request()->lang); !!}
+@if($errors->any())
+    {{-- the wizard opens on its first step: list what to fix, whichever step it is on --}}
+    <div class="alert alert-danger" role="alert" id="register_errors">
+        <ul class="tw-m-0" style="padding-inline-start: 1.2em; margin: 0;">
+            @foreach($errors->all() as $message)
+                <li>{{ $message }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
 
 <fieldset>
 <legend>@lang('business.business_details'):</legend>

@@ -119,46 +119,62 @@ class BusinessController extends Controller
             return redirect('/');
         }
 
-        try {
-            $validator = $request->validate(
-                [
-                    'name' => 'required|max:255',
-                    'currency_id' => 'required|numeric',
-                    'country' => 'required|max:255',
-                    'state' => 'required|max:255',
-                    'city' => 'required|max:255',
-                    'zip_code' => 'required|max:255',
-                    'landmark' => 'required|max:255',
-                    'time_zone' => 'required|max:255',
-                    'surname' => 'max:10',
-                    'email' => 'sometimes|nullable|email|unique:users|max:255',
-                    'first_name' => 'required|max:255',
-                    'username' => 'required|min:4|max:255|unique:users',
-                    'password' => 'required|min:4|max:255',
-                    'fy_start_month' => 'required',
-                    'accounting_method' => 'required',
-                ],
-                [
-                    'name.required' => __('validation.required', ['attribute' => __('business.business_name')]),
-                    'name.currency_id' => __('validation.required', ['attribute' => __('business.currency')]),
-                    'country.required' => __('validation.required', ['attribute' => __('business.country')]),
-                    'state.required' => __('validation.required', ['attribute' => __('business.state')]),
-                    'city.required' => __('validation.required', ['attribute' => __('business.city')]),
-                    'zip_code.required' => __('validation.required', ['attribute' => __('business.zip_code')]),
-                    'landmark.required' => __('validation.required', ['attribute' => __('business.landmark')]),
-                    'time_zone.required' => __('validation.required', ['attribute' => __('business.time_zone')]),
-                    'email.email' => __('validation.email', ['attribute' => __('business.email')]),
-                    'email.email' => __('validation.unique', ['attribute' => __('business.email')]),
-                    'first_name.required' => __('validation.required', ['attribute' => __('business.first_name')]),
-                    'username.required' => __('validation.required', ['attribute' => __('business.username')]),
-                    'username.min' => __('validation.min', ['attribute' => __('business.username')]),
-                    'password.required' => __('validation.required', ['attribute' => __('business.username')]),
-                    'password.min' => __('validation.min', ['attribute' => __('business.username')]),
-                    'fy_start_month.required' => __('validation.required', ['attribute' => __('business.fy_start_month')]),
-                    'accounting_method.required' => __('validation.required', ['attribute' => __('business.accounting_method')]),
-                ]
-            );
+        // the form page took its language from ?lang=, which the post does not
+        // carry: its hidden "language" field says which, so the messages match
+        if (array_key_exists((string) $request->input('language'), config('constants.langs'))) {
+            \App::setLocale($request->input('language'));
+        }
 
+        // validated before the try: a refused field goes back to the form with its
+        // own message (a ValidationException caught below became "something went
+        // wrong"), and only values the app can run on are stored - a business with
+        // an unknown time zone or currency could not open a page afterwards
+        $request->validate(
+            [
+                'name' => 'required|max:255',
+                'currency_id' => 'required|integer|exists:currencies,id',
+                'country' => 'required|max:255',
+                'state' => 'required|max:255',
+                'city' => 'required|max:255',
+                'zip_code' => 'required|max:255',
+                'landmark' => 'required|max:255',
+                'time_zone' => ['required', \Illuminate\Validation\Rule::in(timezone_identifiers_list())],
+                'surname' => 'nullable|max:10',
+                'last_name' => 'nullable|max:255',
+                'email' => 'sometimes|nullable|email|unique:users|max:255',
+                'first_name' => 'required|max:255',
+                'username' => 'required|min:4|max:255|unique:users',
+                'password' => 'required|min:4|max:255',
+                'confirm_password' => 'sometimes|same:password',
+                'fy_start_month' => 'required|integer|between:1,12',
+                'accounting_method' => 'required|in:fifo,lifo,avco',
+                'start_date' => 'nullable|date_format:'.config('constants.default_date_format'),
+                'business_logo' => 'nullable|image|max:'.(int) (config('constants.document_size_limit') / 1000),
+            ],
+            [
+                'name.required' => __('validation.required', ['attribute' => __('business.business_name')]),
+                'currency_id.required' => __('validation.required', ['attribute' => __('business.currency')]),
+                'country.required' => __('validation.required', ['attribute' => __('business.country')]),
+                'state.required' => __('validation.required', ['attribute' => __('business.state')]),
+                'city.required' => __('validation.required', ['attribute' => __('business.city')]),
+                'zip_code.required' => __('validation.required', ['attribute' => __('business.zip_code')]),
+                'landmark.required' => __('validation.required', ['attribute' => __('business.landmark')]),
+                'time_zone.required' => __('validation.required', ['attribute' => __('business.time_zone')]),
+                'email.email' => __('validation.email', ['attribute' => __('business.email')]),
+                'email.unique' => __('validation.unique', ['attribute' => __('business.email')]),
+                'first_name.required' => __('validation.required', ['attribute' => __('business.first_name')]),
+                'username.required' => __('validation.required', ['attribute' => __('business.username')]),
+                'username.min' => __('validation.min.string', ['attribute' => __('business.username'), 'min' => 4]),
+                'username.unique' => __('validation.unique', ['attribute' => __('business.username')]),
+                'password.required' => __('validation.required', ['attribute' => __('business.password')]),
+                'password.min' => __('validation.min.string', ['attribute' => __('business.password'), 'min' => 4]),
+                'confirm_password.same' => __('validation.same', ['attribute' => __('business.confirm_password'), 'other' => __('business.password')]),
+                'fy_start_month.required' => __('validation.required', ['attribute' => __('business.fy_start_month')]),
+                'accounting_method.required' => __('validation.required', ['attribute' => __('business.accounting_method')]),
+            ]
+        );
+
+        try {
             DB::beginTransaction();
 
             //Create owner.

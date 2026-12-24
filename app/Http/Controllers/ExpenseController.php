@@ -367,10 +367,9 @@ class ExpenseController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
@@ -455,10 +454,9 @@ class ExpenseController extends Controller
                 'msg' => __('expense.expense_update_success'),
             ];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 

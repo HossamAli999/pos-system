@@ -5599,6 +5599,38 @@ class TransactionUtil extends Util
         return $recurring_expense;
     }
 
+    /**
+     * What an expense must be, on adding and on editing: more than nothing,
+     * paid no more than it costs, and naming a location, category, tax,
+     * contact and employee of this business.
+     *
+     * @throws \InvalidArgumentException|\App\Exceptions\CrossBusinessReferenceException
+     */
+    protected function assertExpenseInput($business_id, array $data, ?array $payments = null, bool $format_data = true): void
+    {
+        if (! is_numeric($data['final_total'] ?? null) || $data['final_total'] <= 0) {
+            throw new \InvalidArgumentException(__('lang_v1.error_expense_amount'));
+        }
+        if ($payments !== null) {
+            $paid = 0;
+            foreach ($payments as $payment) {
+                if (is_array($payment) && isset($payment['amount']) && $payment['amount'] !== '') {
+                    $paid += $format_data ? $this->num_uf($payment['amount']) : (float) $payment['amount'];
+                }
+            }
+            if ($paid > $data['final_total'] + 0.0001) {
+                throw new \InvalidArgumentException(__('lang_v1.error_expense_overpaid'));
+            }
+        }
+        $this->assertBelongsToBusiness($business_id, [
+            'business_locations' => $data['location_id'] ?? null,
+            'expense_categories' => [$data['expense_category_id'] ?? null, $data['expense_sub_category_id'] ?? null],
+            'tax_rates' => $data['tax_id'] ?? null,
+            'contacts' => $data['contact_id'] ?? null,
+            'users' => $data['expense_for'] ?? null,
+        ]);
+    }
+
     public function createExpense($request, $business_id, $user_id, $format_data = true)
     {
         $transaction_data = $request->only(['ref_no', 'transaction_date',
@@ -5622,6 +5654,8 @@ class TransactionUtil extends Util
         if ($request->has('expense_sub_category_id')) {
             $transaction_data['expense_sub_category_id'] = $request->input('expense_sub_category_id');
         }
+
+        $this->assertExpenseInput($business_id, $transaction_data, ! empty($request->input('payment')) ? (array) $request->input('payment') : [], $format_data);
 
         $transaction_data['total_before_tax'] = $transaction_data['final_total'];
         if (! empty($transaction_data['tax_id'])) {
@@ -5703,8 +5737,15 @@ class TransactionUtil extends Util
             $final_total = $transaction_data['final_total'];
         }
 
-        $transaction_data['total_before_tax'] = $transaction_data['final_total'];
         $tax_id = ! empty($request->input('tax_id')) ? $request->input('tax_id') : $transaction->tax_id;
+        $this->assertExpenseInput($business_id, ['tax_id' => $tax_id] + $transaction_data + ['final_total' => $transaction->final_total], null, $format_data);
+        // lowered below what was already paid
+        $already_paid = (float) TransactionPayment::where('transaction_id', $transaction->id)->sum('amount');
+        if (isset($transaction_data['final_total']) && $already_paid > $transaction_data['final_total'] + 0.0001) {
+            throw new \InvalidArgumentException(__('lang_v1.error_expense_overpaid'));
+        }
+
+        $transaction_data['total_before_tax'] = $transaction_data['final_total'];
         if (! empty($tax_id)) {
             $transaction_data['tax_id'] = $tax_id;
             $tax_details = TaxRate::find($tax_id);

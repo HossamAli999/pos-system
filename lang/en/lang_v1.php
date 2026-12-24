@@ -1691,4 +1691,6 @@ return [
     'import_contact_type_not_permitted' => 'Row no. :row: you may not add contacts of this type.',
     'error_discount_amount' => 'A discount must be more than zero, and a percentage at most 100.',
     'error_discount_dates' => 'A discount needs a start and an end, and it cannot end before it starts.',
+    'error_expense_amount' => 'An expense must cost more than zero.',
+    'error_expense_overpaid' => 'The amount paid is more than the expense.',
 ];

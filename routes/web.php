@@ -111,6 +111,10 @@ Route::middleware(['setData'])->group(function () {
 
     // users join through business/register or are added by an admin, so no generic sign-up
     Auth::routes(['register' => false, 'confirm' => false, 'verify' => false]);
+    // the same two posts again with a request limit (a later route on the same
+    // method and path takes the place of the first)
+    Route::post('password/email', [\App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendResetLinkEmail'])->middleware('throttle:6,1')->name('password.email');
+    Route::post('password/reset', [\App\Http\Controllers\Auth\ResetPasswordController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
 
     Route::get('/business/register', [BusinessController::class, 'getRegister'])->name('business.getRegister');
     Route::post('/business/register', [BusinessController::class, 'postRegister'])->middleware('throttle:10,60')->name('business.postRegister');

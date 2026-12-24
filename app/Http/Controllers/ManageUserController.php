@@ -315,6 +315,9 @@ class ManageUserController extends Controller
             $user = User::where('business_id', $business_id)
                           ->findOrFail($id);
             $this->assertMayManage($user, $business_id);
+            $this->moduleUtil->assertValidAccount($user_data, $user->id,
+                $user_data['allow_login'] ? $request->input('password') : null,
+                $request->has('confirm_password') ? (string) $request->input('confirm_password') : null);
 
             $contact_ids = $user_data['selected_contacts'] == 1 ? (array) $request->get('selected_contact_ids') : [];
             $this->moduleUtil->assertBelongsToBusiness($business_id, ['contacts' => $contact_ids]);

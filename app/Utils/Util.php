@@ -1467,6 +1467,42 @@ class Util
     }
 
     /**
+     * What a user account must be, checked on the server whatever the form did:
+     * a well-formed email no other user has, a username no other user has, and,
+     * when a password is set, at least 4 characters and the same as its
+     * confirmation (when the form sends one). An email is what "forgot
+     * password" finds a user by, so two users must not share one.
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function assertValidAccount(array $details, $user_id = null, $password = null, $confirm = null): void
+    {
+        $email = trim((string) ($details['email'] ?? ''));
+        if ($email !== '') {
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                throw new \InvalidArgumentException(__('validation.email', ['attribute' => __('business.email')]));
+            }
+            if (User::withTrashed()->where('email', $email)->when($user_id, fn ($q) => $q->where('id', '!=', $user_id))->exists()) {
+                throw new \InvalidArgumentException(__('validation.unique', ['attribute' => __('business.email')]));
+            }
+        }
+
+        $username = (string) ($details['username'] ?? '');
+        if ($username !== '' && User::withTrashed()->where('username', $username)->when($user_id, fn ($q) => $q->where('id', '!=', $user_id))->exists()) {
+            throw new \InvalidArgumentException(__('validation.unique', ['attribute' => __('business.username')]));
+        }
+
+        if ($password !== null && $password !== '') {
+            if (mb_strlen($password) < 4) {
+                throw new \InvalidArgumentException(__('validation.min.string', ['attribute' => __('business.password'), 'min' => 4]));
+            }
+            if ($confirm !== null && $confirm !== $password) {
+                throw new \InvalidArgumentException(__('validation.same', ['attribute' => __('business.confirm_password'), 'other' => __('business.password')]));
+            }
+        }
+    }
+
+    /**
      * Register user
      */
     public function createUser($request)
@@ -1515,6 +1551,11 @@ class Util
         }
 
         // checked before anything is saved
+        if ($user_details['allow_login'] && blank($request->input('password'))) {
+            throw new \InvalidArgumentException(__('validation.required', ['attribute' => __('business.password')]));
+        }
+        $this->assertValidAccount($user_details, null, $user_details['allow_login'] ? (string) $request->input('password') : null,
+            $request->has('confirm_password') ? (string) $request->input('confirm_password') : null);
         $role = $this->assignableRole($business_id, $request->input('role'));
         $contact_ids = $user_details['selected_contacts'] == 1 ? (array) $request->get('selected_contact_ids') : [];
         $this->assertBelongsToBusiness($business_id, ['contacts' => $contact_ids]);

@@ -161,6 +161,31 @@ class CashRegisterTest extends TestCase
         $this->assertEquals(round(100 + 2 * $price - $return->final_total, 2), $this->expectedCash());
     }
 
+    public function test_paying_a_customers_dues_at_once_goes_into_the_drawer()
+    {
+        $this->openRegister('100');
+        $v = $this->stockedVariation(1);
+        $this->sell($v, 1, 0, 0)->assertJson(['success' => 1]);   // on credit
+        $sale = $this->latestTransaction('sell');
+
+        $this->post('/payments/pay-contact-due', [
+            'contact_id' => $sale->contact_id, 'amount' => 7, 'method' => 'cash', 'paid_on' => $this->formDate(), 'due_payment_type' => 'sell',
+        ])->assertSessionHas('status.success', true);
+        $this->assertEquals(107, $this->expectedCash());
+
+        // by card: nothing in the drawer's cash
+        $this->post('/payments/pay-contact-due', [
+            'contact_id' => $sale->contact_id, 'amount' => 2, 'method' => 'card', 'paid_on' => $this->formDate(), 'due_payment_type' => 'sell',
+        ])->assertSessionHas('status.success', true);
+        $this->assertEquals(107, $this->expectedCash());
+
+        // the cash payment deleted: out of the drawer again
+        $parent = DB::table('transaction_payments')->where('payment_for', $sale->contact_id)->whereNull('transaction_id')
+            ->where('method', 'cash')->where('amount', 7)->orderByDesc('id')->first();
+        $this->delete('/payments/'.$parent->id, [], $this->ajax)->assertJson(['success' => true]);
+        $this->assertEquals(100, $this->expectedCash());
+    }
+
     public function test_an_expense_from_the_pos_popup_saves_without_an_open_register()
     {
         $category = DB::table('expense_categories')->where('business_id', $this->business_id)->value('id');

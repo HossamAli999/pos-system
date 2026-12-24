@@ -351,6 +351,11 @@ class TransactionPaymentController extends Controller
 
                     //Delete advance payment
                     TransactionPayment::deletePayment($payment);
+
+                    // a customer's dues payment taken at the till leaves the drawer again
+                    if (\App\Contact::where('id', $payment->payment_for)->whereIn('type', ['customer', 'both'])->exists()) {
+                        $this->cashRegisterUtil()->recordContactPayment($payment, 'sell', ! $payment->is_advance, true);
+                    }
                 }
 
                 DB::commit();
@@ -561,6 +566,11 @@ class TransactionPaymentController extends Controller
 
             $business_id = request()->session()->get('business.id');
             $tp = $this->transactionUtil->payContact($request);
+
+            $contact_type = \App\Contact::where('business_id', $business_id)->where('id', $request->input('contact_id'))->value('type');
+            $this->cashRegisterUtil()->recordContactPayment($tp,
+                (string) ($request->input('due_payment_type') ?: ($contact_type == 'supplier' ? 'purchase' : 'sell')),
+                $request->input('is_reverse') == 1);
 
             $pos_settings = ! empty(session()->get('business.pos_settings')) ? json_decode(session()->get('business.pos_settings'), true) : [];
             $enable_cash_denomination_for_payment_methods = ! empty($pos_settings['enable_cash_denomination_for_payment_methods']) ? $pos_settings['enable_cash_denomination_for_payment_methods'] : [];

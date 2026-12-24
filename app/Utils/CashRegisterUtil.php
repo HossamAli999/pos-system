@@ -222,6 +222,38 @@ class CashRegisterUtil extends Util
     }
 
     /**
+     * A payment of a customer's dues as a whole (contact page, "pay due"):
+     * the whole amount comes into the drawer of whoever takes it, if they have
+     * a register open, however it is then spread over the invoices or left as
+     * an advance; paying a customer back (their advance, or what is owed on
+     * returns) takes it out. Supplier payments and payments from an advance
+     * move no cash in the drawer.
+     */
+    public function recordContactPayment($payment, string $due_payment_type, bool $is_reverse, bool $undo = false): void
+    {
+        if (! in_array($due_payment_type, ['sell', 'sell_return']) || $payment->method == 'advance' || ! auth()->check()) {
+            return;
+        }
+        $register = CashRegister::where('business_id', $payment->business_id)
+            ->where('user_id', auth()->user()->id)->where('status', 'open')->first();
+        if (empty($register)) {
+            return;
+        }
+
+        $comes_in = $due_payment_type == 'sell' && ! $is_reverse;
+        if ($undo) {
+            $comes_in = ! $comes_in;   // a deleted payment: what came in goes out again
+        }
+        $register->cash_register_transactions()->save(new CashRegisterTransaction([
+            'amount' => $payment->amount,
+            'pay_method' => $payment->method,
+            'type' => $comes_in ? 'credit' : 'debit',
+            'transaction_type' => $comes_in ? 'sell' : 'refund',
+            'transaction_id' => null,
+        ]));
+    }
+
+    /**
      * Refunds all payments of a sell
      *
      * @param object/int $transaction

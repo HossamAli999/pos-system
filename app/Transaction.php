@@ -61,6 +61,13 @@ class Transaction extends Model
         // The receiving side of a stock transfer and opening stock/balances
         // land at other locations by design; console jobs have no user.
         static::saving(function ($transaction) {
+            // whatever the type and whoever saves it: a location of this business
+            // (the permission check below lets "all locations" users through, and
+            // so let in another business's location)
+            if (! empty($transaction->location_id) && $transaction->isDirty('location_id')
+                && ! \App\BusinessLocation::where('id', $transaction->location_id)->where('business_id', $transaction->business_id)->exists()) {
+                throw new \App\Exceptions\CrossBusinessReferenceException;
+            }
             if (empty($transaction->location_id) || ! $transaction->isDirty('location_id')
                 || in_array($transaction->type, ['purchase_transfer', 'opening_stock', 'opening_balance'])) {
                 return;

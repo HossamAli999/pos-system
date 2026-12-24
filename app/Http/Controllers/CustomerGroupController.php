@@ -92,10 +92,9 @@ class CustomerGroupController extends Controller
         }
 
         try {
-            $input = $request->only(['name', 'amount', 'price_calculation_type', 'selling_price_group_id']);
+            $input = $this->groupInput($request, $request->session()->get('user.business_id'));
             $input['business_id'] = $request->session()->get('user.business_id');
             $input['created_by'] = $request->session()->get('user.id');
-            $input['amount'] = ! empty($input['amount']) ? $this->commonUtil->num_uf($input['amount']) : 0;
 
             $customer_group = CustomerGroup::create($input);
             $output = ['success' => true,
@@ -103,14 +102,48 @@ class CustomerGroupController extends Controller
                 'msg' => __('lang_v1.success'),
             ];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
             $output = ['success' => false,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
         return $output;
+    }
+
+    /**
+     * The group as the form sends it, checked: a percentage changes the price at
+     * the till (a negative one is a discount, but -100% or less would make it
+     * free or negative), or a selling price group of this business is chosen.
+     *
+     * @throws \InvalidArgumentException|\App\Exceptions\CrossBusinessReferenceException
+     */
+    private function groupInput(Request $request, $business_id): array
+    {
+        $input = $request->only(['name', 'amount', 'price_calculation_type', 'selling_price_group_id']);
+        if (blank($input['name'] ?? null)) {
+            throw new \InvalidArgumentException(__('validation.required', ['attribute' => __('lang_v1.customer_group_name')]));
+        }
+        $type = $input['price_calculation_type'] ?? 'percentage';
+        if (! in_array($type, ['percentage', 'selling_price_group'], true)) {
+            throw new \InvalidArgumentException(__('lang_v1.error_customer_group_price'));
+        }
+        $input['price_calculation_type'] = $type;
+        $input['amount'] = ! empty($input['amount']) ? $this->commonUtil->num_uf($input['amount']) : 0;
+
+        if ($type == 'percentage') {
+            if ($input['amount'] <= -100) {
+                throw new \InvalidArgumentException(__('lang_v1.error_customer_group_price'));
+            }
+            $input['selling_price_group_id'] = null;
+        } else {
+            if (blank($input['selling_price_group_id'] ?? null)) {
+                throw new \InvalidArgumentException(__('lang_v1.error_customer_group_price'));
+            }
+            $this->commonUtil->assertBelongsToBusiness($business_id, ['selling_price_groups' => $input['selling_price_group_id']]);
+            $input['amount'] = 0;
+        }
+
+        return $input;
     }
 
     /**
@@ -152,10 +185,8 @@ class CustomerGroupController extends Controller
 
         if (request()->ajax()) {
             try {
-                $input = $request->only(['name', 'amount', 'price_calculation_type', 'selling_price_group_id']);
                 $business_id = $request->session()->get('user.business_id');
-
-                $input['amount'] = ! empty($input['amount']) ? $this->commonUtil->num_uf($input['amount']) : 0;
+                $input = $this->groupInput($request, $business_id);
 
                 $customer_group = CustomerGroup::where('business_id', $business_id)->findOrFail($id);
 
@@ -165,10 +196,8 @@ class CustomerGroupController extends Controller
                     'msg' => __('lang_v1.success'),
                 ];
             } catch (\Exception $e) {
-                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
                 $output = ['success' => false,
-                    'msg' => __('messages.something_went_wrong'),
+                    'msg' => $this->userErrorMessage($e),
                 ];
             }
 
@@ -199,10 +228,8 @@ class CustomerGroupController extends Controller
                     'msg' => __('lang_v1.success'),
                 ];
             } catch (\Exception $e) {
-                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
                 $output = ['success' => false,
-                    'msg' => __('messages.something_went_wrong'),
+                    'msg' => $this->userErrorMessage($e),
                 ];
             }
 

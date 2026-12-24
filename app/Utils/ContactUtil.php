@@ -89,6 +89,12 @@ class ContactUtil extends Util
 
     public function createNewContact($input)
     {
+        // the group sets prices at the till, the assigned users see the contact
+        $this->assertBelongsToBusiness($input['business_id'], [
+            'customer_groups' => $input['customer_group_id'] ?? null,
+            'users' => $input['assigned_to_users'] ?? [],
+        ]);
+
         //Check Contact id
         $count = 0;
         if (! empty($input['contact_id'])) {
@@ -143,6 +149,11 @@ class ContactUtil extends Util
 
     public function updateContact($input, $id, $business_id)
     {
+        $this->assertBelongsToBusiness($business_id, [
+            'customer_groups' => $input['customer_group_id'] ?? null,
+            'users' => $input['assigned_to_users'] ?? [],
+        ]);
+
         $count = 0;
         //Check Contact id
         if (! empty($input['contact_id'])) {

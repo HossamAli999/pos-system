@@ -1693,4 +1693,5 @@ return [
     'error_discount_dates' => 'A discount needs a start and an end, and it cannot end before it starts.',
     'error_expense_amount' => 'An expense must cost more than zero.',
     'error_expense_overpaid' => 'The amount paid is more than the expense.',
+    'error_customer_group_price' => 'Choose a selling price group, or a percentage above -100 (a negative one is a discount).',
 ];

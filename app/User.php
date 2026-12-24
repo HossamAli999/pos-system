@@ -152,11 +152,13 @@ class User extends Authenticatable
     {
         $permitted_locations = auth()->user()->permitted_locations($business_id);
 
-        if ($permitted_locations == 'all' || in_array($location_id, $permitted_locations)) {
-            return true;
+        if ($permitted_locations == 'all') {
+            // "all" means all of this business's locations, not any location id
+            return \App\BusinessLocation::where('id', $location_id)
+                ->where('business_id', $business_id ?? auth()->user()->business_id)->exists();
         }
 
-        return false;
+        return in_array($location_id, $permitted_locations);
     }
 
     public function scopeOnlyPermittedLocations($query)

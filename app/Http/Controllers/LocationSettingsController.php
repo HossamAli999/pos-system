@@ -88,6 +88,11 @@ class LocationSettingsController extends Controller
 
             $location = BusinessLocation::where('business_id', $business_id)
                             ->findorfail($location_id);
+            app(\App\Utils\Util::class)->assertBelongsToBusiness($business_id, [
+                'printers' => $input['printer_id'] ?? null,
+                'invoice_layouts' => $input['invoice_layout_id'] ?? null,
+                'invoice_schemes' => $input['invoice_scheme_id'] ?? null,
+            ]);
 
             $location->fill($input);
             $location->update();
@@ -97,7 +102,7 @@ class LocationSettingsController extends Controller
             ];
         } catch (\Exception $e) {
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 

@@ -122,6 +122,7 @@ class UnitController extends Controller
             if ($request->has('define_base_unit')) {
                 if (! empty($request->input('base_unit_id')) && ! empty($request->input('base_unit_multiplier'))) {
                     $base_unit_multiplier = $this->commonUtil->num_uf($request->input('base_unit_multiplier'));
+                    $this->assertBaseUnit($input['business_id'], $request->input('base_unit_id'), $base_unit_multiplier);
                     if ($base_unit_multiplier != 0) {
                         $input['base_unit_id'] = $request->input('base_unit_id');
                         $input['base_unit_multiplier'] = $base_unit_multiplier;
@@ -138,7 +139,7 @@ class UnitController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
@@ -193,6 +194,7 @@ class UnitController extends Controller
                 if ($request->has('define_base_unit')) {
                     if (! empty($request->input('base_unit_id')) && ! empty($request->input('base_unit_multiplier'))) {
                         $base_unit_multiplier = $this->commonUtil->num_uf($request->input('base_unit_multiplier'));
+                        $this->assertBaseUnit($business_id, $request->input('base_unit_id'), $base_unit_multiplier, $unit->id);
                         if ($base_unit_multiplier != 0) {
                             $unit->base_unit_id = $request->input('base_unit_id');
                             $unit->base_unit_multiplier = $base_unit_multiplier;
@@ -212,7 +214,7 @@ class UnitController extends Controller
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
                 $output = ['success' => false,
-                    'msg' => __('messages.something_went_wrong'),
+                    'msg' => $this->userErrorMessage($e),
                 ];
             }
 
@@ -262,4 +264,20 @@ class UnitController extends Controller
             return $output;
         }
     }
+
+    /**
+     * A sub-unit counts in a unit of this business that is itself a base unit
+     * (not the unit being edited), by a multiplier above zero.
+     */
+    private function assertBaseUnit($business_id, $base_unit_id, $multiplier, $unit_id = null)
+    {
+        $base = Unit::where('business_id', $business_id)->find($base_unit_id);
+        if (empty($base)) {
+            throw new \App\Exceptions\CrossBusinessReferenceException;
+        }
+        if ($multiplier <= 0 || $base->id == $unit_id || ! empty($base->base_unit_id)) {
+            throw new \InvalidArgumentException(__('lang_v1.error_base_unit'));
+        }
+    }
+
 }

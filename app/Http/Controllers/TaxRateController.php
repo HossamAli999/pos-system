@@ -96,7 +96,7 @@ class TaxRateController extends Controller
             $input = $request->only(['name', 'amount']);
             $input['business_id'] = $request->session()->get('user.business_id');
             $input['created_by'] = $request->session()->get('user.id');
-            $input['amount'] = $this->taxUtil->num_uf($input['amount']);
+            $input['amount'] = $this->taxRateAmount($input);
             $input['for_tax_group'] = ! empty($request->for_tax_group) ? 1 : 0;
 
             $tax_rate = TaxRate::create($input);
@@ -105,10 +105,8 @@ class TaxRateController extends Controller
                 'msg' => __('tax_rate.added_success'),
             ];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
             $output = ['success' => false,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
@@ -156,7 +154,7 @@ class TaxRateController extends Controller
 
                 $tax_rate = TaxRate::where('business_id', $business_id)->findOrFail($id);
                 $tax_rate->name = $input['name'];
-                $tax_rate->amount = $this->taxUtil->num_uf($input['amount']);
+                $tax_rate->amount = $this->taxRateAmount($input);
                 $tax_rate->for_tax_group = ! empty($request->for_tax_group) ? 1 : 0;
                 $tax_rate->save();
 
@@ -175,7 +173,7 @@ class TaxRateController extends Controller
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
                 $output = ['success' => false,
-                    'msg' => __('messages.something_went_wrong'),
+                    'msg' => $this->userErrorMessage($e),
                 ];
             }
 
@@ -225,4 +223,21 @@ class TaxRateController extends Controller
             return $output;
         }
     }
+
+    /**
+     * A tax rate has a name and a percentage from 0 (zero-rated) to 100.
+     */
+    private function taxRateAmount(array $input)
+    {
+        if (blank($input['name'] ?? null)) {
+            throw new \InvalidArgumentException(__('validation.required', ['attribute' => __('tax_rate.name')]));
+        }
+        $amount = blank($input['amount'] ?? null) ? null : $this->taxUtil->num_uf($input['amount']);
+        if ($amount === null || $amount < 0 || $amount > 100) {
+            throw new \InvalidArgumentException(__('lang_v1.error_tax_rate_amount'));
+        }
+
+        return $amount;
+    }
+
 }

@@ -1695,4 +1695,5 @@ return [
     'error_expense_overpaid' => 'The amount paid is more than the expense.',
     'error_customer_group_price' => 'Choose a selling price group, or a percentage above -100 (a negative one is a discount).',
     'error_base_unit' => 'Choose a base unit that is not itself a sub-unit, and a multiplier above zero.',
+    'error_tax_rate_amount' => 'The tax rate is a percentage from 0 to 100.',
 ];

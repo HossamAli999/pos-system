@@ -1689,4 +1689,6 @@ return [
     'import_invalid_image' => 'Row no. :row: the image must be the name of an image file or a public http(s) link to a picture.',
     'import_file_not_found' => 'The file to import was not found. Upload it again.',
     'import_contact_type_not_permitted' => 'Row no. :row: you may not add contacts of this type.',
+    'error_discount_amount' => 'A discount must be more than zero, and a percentage at most 100.',
+    'error_discount_dates' => 'A discount needs a start and an end, and it cannot end before it starts.',
 ];

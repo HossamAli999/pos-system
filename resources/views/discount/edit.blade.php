@@ -55,7 +55,7 @@
         <div class="col-md-6">
           <div class="form-group">
             {!! Form::label('discount_amount', __( 'sale.discount_amount' ) . ':*') !!}
-              {!! Form::text('discount_amount', $discount->discount_amount, ['class' => 'form-control input_number', 'required', 'placeholder' => __( 'sale.discount_amount' ) ]); !!}
+              {!! Form::text('discount_amount', @num_format($discount->discount_amount), ['class' => 'form-control input_number', 'required', 'placeholder' => __( 'sale.discount_amount' ) ]); !!}
           </div>
         </div>
         <div class="col-md-6">

@@ -139,26 +139,9 @@ class DiscountController extends Controller
         }
 
         try {
-            $input = $request->only(['name', 'brand_id', 'category_id',
-                'location_id', 'priority', 'discount_type', 'discount_amount', 'spg', ]);
-
             $business_id = $request->session()->get('user.business_id');
+            [$input, $variation_ids] = $this->discountInput($request, $business_id);
             $input['business_id'] = $business_id;
-
-            $variation_ids = $request->input('variation_ids');
-
-            if (! empty($variation_ids)) {
-                unset($input['brand_id']);
-                unset($input['category_id']);
-            }
-
-            $input['starts_at'] = $request->has('starts_at') ? $this->commonUtil->uf_date($request->input('starts_at'), true) : null;
-            $input['ends_at'] = $request->has('ends_at') ? $this->commonUtil->uf_date($request->input('ends_at'), true) : null;
-            $checkboxes = ['is_active', 'applicable_in_cg'];
-
-            foreach ($checkboxes as $checkbox) {
-                $input[$checkbox] = $request->has($checkbox) ? 1 : 0;
-            }
 
             $discount = Discount::create($input);
 
@@ -170,10 +153,8 @@ class DiscountController extends Controller
                 'msg' => __('lang_v1.added_success'),
             ];
         } catch (\Exception $e) {
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
             $output = ['success' => false,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
@@ -238,46 +219,89 @@ class DiscountController extends Controller
 
         if (request()->ajax()) {
             try {
-                $input = $request->only(['name', 'brand_id', 'category_id',
-                    'location_id', 'priority', 'discount_type', 'discount_amount', 'spg', ]);
-
                 $business_id = $request->session()->get('user.business_id');
-
-                $input['starts_at'] = $request->has('starts_at') ? $this->commonUtil->uf_date($request->input('starts_at'), true) : null;
-                $input['ends_at'] = $request->has('ends_at') ? $this->commonUtil->uf_date($request->input('ends_at'), true) : null;
-                $checkboxes = ['is_active', 'applicable_in_cg'];
-
-                foreach ($checkboxes as $checkbox) {
-                    $input[$checkbox] = $request->has($checkbox) ? 1 : 0;
-                }
-
-                $variation_ids = $request->input('variation_ids');
-
-                if (! empty($variation_ids)) {
-                    unset($input['brand_id']);
-                    unset($input['category_id']);
-                }
+                [$input, $variation_ids] = $this->discountInput($request, $business_id);
 
                 $discount = Discount::where('business_id', $business_id)
-                            ->find($id);
+                            ->findOrFail($id);
 
                 $discount->update($input);
 
-                $discount->variations()->sync($variation_ids);
+                $discount->variations()->sync($variation_ids ?? []);
 
                 $output = ['success' => true,
                     'msg' => __('lang_v1.updated_success'),
                 ];
             } catch (\Exception $e) {
-                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
                 $output = ['success' => false,
-                    'msg' => __('messages.something_went_wrong'),
+                    'msg' => $this->userErrorMessage($e),
                 ];
             }
 
             return $output;
         }
+    }
+
+    /**
+     * The discount as the form sends it, checked: the till applies it by itself,
+     * so a percentage over 100, an amount of zero or less, an end before the
+     * start, or a brand, category, location, price group or product of another
+     * business is refused. Amounts are read as the business writes numbers
+     * ("1,250.50" was stored as 1).
+     *
+     * @return array [$input, $variation_ids]
+     *
+     * @throws \InvalidArgumentException
+     */
+    private function discountInput(Request $request, $business_id): array
+    {
+        $input = $request->only(['name', 'brand_id', 'category_id', 'location_id', 'priority', 'discount_type', 'discount_amount', 'spg']);
+        foreach (['brand_id', 'category_id', 'spg'] as $key) {
+            $input[$key] = blank($input[$key] ?? null) ? null : $input[$key];
+        }
+        $variation_ids = array_values(array_filter((array) $request->input('variation_ids', [])));
+        if (! empty($variation_ids)) {
+            $input['brand_id'] = null;
+            $input['category_id'] = null;
+        }
+
+        if (blank($input['name'] ?? null)) {
+            throw new \InvalidArgumentException(__('validation.required', ['attribute' => __('unit.name')]));
+        }
+        if (! in_array($input['discount_type'] ?? null, ['fixed', 'percentage'], true)) {
+            throw new \InvalidArgumentException(__('validation.required', ['attribute' => __('sale.discount_type')]));
+        }
+        $input['discount_amount'] = $this->commonUtil->num_uf((string) ($input['discount_amount'] ?? ''));
+        if ($input['discount_amount'] <= 0 || ($input['discount_type'] == 'percentage' && $input['discount_amount'] > 100)) {
+            throw new \InvalidArgumentException(__('lang_v1.error_discount_amount'));
+        }
+        $input['priority'] = (int) $this->commonUtil->num_uf((string) ($input['priority'] ?? 0));
+
+        if (blank($request->input('starts_at')) || blank($request->input('ends_at'))) {
+            throw new \InvalidArgumentException(__('lang_v1.error_discount_dates'));
+        }
+        $input['starts_at'] = $this->commonUtil->uf_date($request->input('starts_at'), true);
+        $input['ends_at'] = $this->commonUtil->uf_date($request->input('ends_at'), true);
+        if (strtotime($input['ends_at']) < strtotime($input['starts_at'])) {
+            throw new \InvalidArgumentException(__('lang_v1.error_discount_dates'));
+        }
+
+        if (blank($input['location_id'] ?? null)) {
+            throw new \InvalidArgumentException(__('validation.required', ['attribute' => __('purchase.business_location')]));
+        }
+        $this->commonUtil->assertBelongsToBusiness($business_id, [
+            'business_locations' => $input['location_id'],
+            'brands' => $input['brand_id'],
+            'categories' => $input['category_id'],
+            'selling_price_groups' => $input['spg'],
+            'variations' => $variation_ids,
+        ]);
+
+        foreach (['is_active', 'applicable_in_cg'] as $checkbox) {
+            $input[$checkbox] = $request->has($checkbox) ? 1 : 0;
+        }
+
+        return [$input, $variation_ids];
     }
 
     /**

@@ -6,7 +6,24 @@ $(document).on('submit', 'form', function (e) {
         return false;
     }
 
-    $(this).find('button[type="submit"]').attr('disabled', true);
+    var $buttons = $(this).find('button[type="submit"]');
+    $buttons.attr('disabled', true);
+
+    // a form that reloads the page keeps its button off (no double posts); one
+    // saved over AJAX (its handler prevented the default) gets it back once the
+    // request is answered, so a refused save can be corrected and sent again
+    setTimeout(function () {
+        if (!e.isDefaultPrevented()) {
+            return;
+        }
+        if ($.active > 0) {
+            $(document).one('ajaxStop', function () {
+                $buttons.attr('disabled', false);
+            });
+        } else {
+            $buttons.attr('disabled', false);
+        }
+    }, 0);
 });
 $(document).ready(function () {
     window.addEventListener('online', updateOnlineStatus);

@@ -113,6 +113,54 @@ class CashRegisterTest extends TestCase
         $this->assertEquals(100, $this->expectedCash());
     }
 
+    public function test_a_payment_taken_later_on_a_sale_goes_into_the_drawer_and_follows_its_edits()
+    {
+        $this->openRegister('100');
+        $v = $this->stockedVariation(1);
+        $price = (float) $v->sell_price_inc_tax;
+        $this->sell($v, 1, 0, 0)->assertJson(['success' => 1]);   // on credit
+        $sale = $this->latestTransaction('sell');
+        $this->assertEquals(100, $this->expectedCash());
+
+        // the customer pays at the till
+        $this->post('/payments', ['transaction_id' => $sale->id, 'amount' => 5, 'method' => 'cash', 'paid_on' => $this->formDate()])->assertRedirect();
+        $this->assertEquals(105, $this->expectedCash());
+        $payment = DB::table('transaction_payments')->where('transaction_id', $sale->id)->orderByDesc('id')->first();
+
+        // corrected to 3
+        $this->put('/payments/'.$payment->id, ['amount' => 3, 'method' => 'cash', 'paid_on' => $this->formDate()])->assertSessionHas('status.success', true);
+        $this->assertEquals(103, $this->expectedCash());
+
+        // paid by card after all: no cash in the drawer
+        $this->put('/payments/'.$payment->id, ['amount' => 3, 'method' => 'card', 'paid_on' => $this->formDate()])->assertSessionHas('status.success', true);
+        $this->assertEquals(100, $this->expectedCash());
+
+        $this->delete('/payments/'.$payment->id, [], $this->ajax)->assertJson(['success' => true]);
+        $this->assertEquals(100, $this->expectedCash());
+        $this->assertGreaterThan(0, $price);
+    }
+
+    public function test_cash_paid_back_on_a_sell_return_leaves_the_drawer()
+    {
+        $this->openRegister('100');
+        $v = $this->stockedVariation(2);
+        $price = (float) $v->sell_price_inc_tax;
+        $this->sell($v, 2, $price * 2, 0)->assertJson(['success' => 1]);
+        $sale = $this->latestTransaction('sell');
+        $line = DB::table('transaction_sell_lines')->where('transaction_id', $sale->id)->first();
+        $this->assertEquals(round(100 + 2 * $price, 2), $this->expectedCash());
+
+        $this->post('/sell-return', [
+            'transaction_id' => $sale->id, 'transaction_date' => $this->formDate(),
+            'products' => [['quantity' => 1, 'unit_price_inc_tax' => $line->unit_price_inc_tax, 'sell_line_id' => $line->id]],
+            'discount_type' => 'percentage', 'discount_amount' => 0, 'tax_amount' => 0, 'tax_percent' => 0,
+        ], $this->ajax)->assertJson(['success' => 1]);
+        $return = DB::table('transactions')->where('return_parent_id', $sale->id)->first();
+
+        $this->post('/payments', ['transaction_id' => $return->id, 'amount' => $return->final_total, 'method' => 'cash', 'paid_on' => $this->formDate()])->assertRedirect();
+        $this->assertEquals(round(100 + 2 * $price - $return->final_total, 2), $this->expectedCash());
+    }
+
     public function test_an_expense_from_the_pos_popup_saves_without_an_open_register()
     {
         $category = DB::table('expense_categories')->where('business_id', $this->business_id)->value('id');

@@ -163,6 +163,65 @@ class CashRegisterUtil extends Util
     }
 
     /**
+     * The payments of a transaction, net per method (a change given back counts
+     * against its method).
+     */
+    public function paymentTotalsByMethod($transaction_id): array
+    {
+        return \App\TransactionPayment::where('transaction_id', $transaction_id)
+            ->groupBy('method')
+            ->select('method', DB::raw('SUM(IF(is_return = 1, -1 * amount, amount)) as total'))
+            ->pluck('total', 'method')
+            ->map(fn ($v) => (float) $v)
+            ->all();
+    }
+
+    /**
+     * A payment added, changed or deleted on a sale or a sell return outside the
+     * POS screen (the payments popup) moves money in or out of the drawer of
+     * whoever records it, if they have a register open: a customer settling a
+     * credit sale at the till, or cash handed back for a return. Recorded as
+     * the difference per method between the payments before and after, so an
+     * edit or a deletion records just what changed. Someone with no register
+     * open (a back-office payment) records nothing.
+     *
+     * @param  array  $before  paymentTotalsByMethod() before the change
+     */
+    public function recordPaymentChange($transaction, array $before): void
+    {
+        if (! in_array($transaction->type, ['sell', 'sell_return']) || $transaction->status != 'final' || ! auth()->check()) {
+            return;
+        }
+        $register = CashRegister::where('business_id', $transaction->business_id)
+            ->where('user_id', auth()->user()->id)->where('status', 'open')->first();
+        if (empty($register)) {
+            return;
+        }
+
+        $after = $this->paymentTotalsByMethod($transaction->id);
+        $rows = [];
+        foreach (array_unique(array_merge(array_keys($before), array_keys($after))) as $method) {
+            $diff = round(($after[$method] ?? 0) - ($before[$method] ?? 0), 4);
+            if ($transaction->type == 'sell_return') {
+                $diff = -$diff;   // money paid on a return goes out
+            }
+            if ($diff == 0) {
+                continue;
+            }
+            $rows[] = new CashRegisterTransaction([
+                'amount' => abs($diff),
+                'pay_method' => $method,
+                'type' => $diff > 0 ? 'credit' : 'debit',
+                'transaction_type' => $diff > 0 ? 'sell' : 'refund',
+                'transaction_id' => $transaction->id,
+            ]);
+        }
+        if (! empty($rows)) {
+            $register->cash_register_transactions()->saveMany($rows);
+        }
+    }
+
+    /**
      * Refunds all payments of a sell
      *
      * @param object/int $transaction

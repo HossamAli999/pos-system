@@ -26,6 +26,11 @@ class TransactionPaymentController extends Controller
      * @param  TransactionUtil  $transactionUtil
      * @return void
      */
+    private function cashRegisterUtil(): \App\Utils\CashRegisterUtil
+    {
+        return app(\App\Utils\CashRegisterUtil::class);
+    }
+
     public function __construct(TransactionUtil $transactionUtil, ModuleUtil $moduleUtil)
     {
         $this->transactionUtil = $transactionUtil;
@@ -89,6 +94,8 @@ class TransactionPaymentController extends Controller
                 $inputs['business_id'] = $request->session()->get('business.id');
                 $inputs['document'] = $this->transactionUtil->uploadFile($request, 'document', 'documents');
 
+                $register_before = $this->cashRegisterUtil()->paymentTotalsByMethod($transaction->id);
+
                 //Pay from advance balance
                 $payment_amount = $inputs['amount'];
                 $contact_balance = ! empty($transaction->contact) ? $transaction->contact->balance : 0;
@@ -110,6 +117,7 @@ class TransactionPaymentController extends Controller
                 //update payment status
                 $payment_status = $this->transactionUtil->updatePaymentStatus($transaction_id, $transaction->final_total);
                 $transaction->payment_status = $payment_status;
+                $this->cashRegisterUtil()->recordPaymentChange($transaction, $register_before);
 
                 $this->transactionUtil->activityLog($transaction, 'payment_edited', $transaction_before);
 
@@ -263,7 +271,9 @@ class TransactionPaymentController extends Controller
 
             DB::beginTransaction();
 
+            $register_before = $this->cashRegisterUtil()->paymentTotalsByMethod($transaction->id);
             $payment->update($inputs);
+            $this->cashRegisterUtil()->recordPaymentChange($transaction, $register_before);
 
             //update payment status
             $payment_status = $this->transactionUtil->updatePaymentStatus($payment->transaction_id);
@@ -310,7 +320,12 @@ class TransactionPaymentController extends Controller
                 DB::beginTransaction();
 
                 if (! empty($payment->transaction_id)) {
+                    $register_before = $this->cashRegisterUtil()->paymentTotalsByMethod($payment->transaction_id);
                     TransactionPayment::deletePayment($payment);
+                    $paid_transaction = Transaction::where('business_id', $payment->business_id)->find($payment->transaction_id);
+                    if (! empty($paid_transaction)) {
+                        $this->cashRegisterUtil()->recordPaymentChange($paid_transaction, $register_before);
+                    }
                 } else { //advance payment
                     $adjusted_payments = TransactionPayment::where('parent_id',
                                                 $payment->id)

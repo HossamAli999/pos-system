@@ -63,47 +63,14 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
   int get _count => _filters.values.where((v) => v != null && '$v'.isNotEmpty).length + (_dates == null ? 0 : 1);
 
   Future<void> _openFilters() async {
-    final draft = {..._filters};
-    var dates = _dates;
-    final fmt = ref.read(fmtProvider);
-    final ok = await formSheet<bool>(context, title: context.tr('filters'), children: (c, setState) => [
-          if (_info?['has_dates'] == true)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.date_range_outlined, size: 18),
-                label: Text(dates == null ? context.tr('choose_dates') : ltr('${fmt.date(dates!.start)} – ${fmt.date(dates!.end)}')),
-                onPressed: () async {
-                  final d = await showDateRangePicker(context: c, firstDate: DateTime(2000), lastDate: DateTime(2100), initialDateRange: dates);
-                  if (d != null) setState(() => dates = d);
-                },
-              ),
-            ),
-          RecordFields(fields: _fields, values: draft, onChanged: () => setState(() {})),
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                onPressed: () => setState(() {
-                  draft.clear();
-                  dates = null;
-                }),
-                child: Text(context.tr('clear')),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(child: SaveButton(busy: false, label: context.tr('apply'), onPressed: () => Navigator.pop(c, true))),
-          ]),
-        ]);
-    if (ok == true) {
-      setState(() {
-        _filters
-          ..clear()
-          ..addAll(draft);
-        _dates = dates;
-      });
-    }
+    final res = await openFilters(context, ref, fields: _fields, values: _filters, hasDates: _info?['has_dates'] == true, dates: _dates);
+    if (res == null || !mounted) return;
+    setState(() {
+      _filters
+        ..clear()
+        ..addAll(res.$1);
+      _dates = res.$2;
+    });
   }
 
   @override
@@ -168,6 +135,50 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
       ]),
     );
   }
+}
+
+/// The filter sheet; what was chosen, or null when it was closed.
+Future<(Json, DateTimeRange?)?> openFilters(
+  BuildContext context,
+  WidgetRef ref, {
+  required List<Json> fields,
+  required Json values,
+  bool hasDates = false,
+  DateTimeRange? dates,
+}) async {
+  final draft = {...values};
+  final fmt = ref.read(fmtProvider);
+  final ok = await formSheet<bool>(context, title: context.tr('filters'), children: (c, setState) => [
+        if (hasDates)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.date_range_outlined, size: 18),
+              label: Text(dates == null ? context.tr('choose_dates') : ltr('${fmt.date(dates!.start)} – ${fmt.date(dates!.end)}')),
+              onPressed: () async {
+                final d = await showDateRangePicker(context: c, firstDate: DateTime(2000), lastDate: DateTime(2100), initialDateRange: dates);
+                if (d != null) setState(() => dates = d);
+              },
+            ),
+          ),
+        RecordFields(fields: fields, values: draft, onChanged: () => setState(() {})),
+        const SizedBox(height: 16),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: () => setState(() {
+                draft.clear();
+                dates = null;
+              }),
+              child: Text(context.tr('clear')),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: SaveButton(busy: false, label: context.tr('apply'), onPressed: () => Navigator.pop(c, true))),
+        ]),
+      ]);
+  return ok == true ? (draft, dates) : null;
 }
 
 class RecordTile extends ConsumerWidget {

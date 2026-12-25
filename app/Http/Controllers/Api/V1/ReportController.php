@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Api\Records\Module;
+use App\Api\Reports\Reports;
+use App\Api\Reports\Row;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
 use Illuminate\Http\Request;
@@ -9,8 +12,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The reports the app shows natively, worked out by the same Util methods as
- * the portal's report pages (which keep to the user's locations). Every
- * other report opens as the portal page.
+ * the portal's report pages (which keep to the user's locations): a few
+ * with a screen of their own, the rest described in App\Api\Reports\Reports.
  */
 class ReportController extends ApiController
 {
@@ -30,6 +33,80 @@ class ReportController extends ApiController
         }
 
         return [$start, $end, $location_id];
+    }
+
+    /** The reports this user may open. */
+    public function index(Reports $reports)
+    {
+        return response()->json(['data' => collect($reports->all())->map(fn ($r, $key) => [
+            'key' => $key, 'title' => trim($r['title']), 'group' => $r['group'], 'icon' => $r['icon'],
+        ])->values()]);
+    }
+
+    /** One report: its filters, figures and rows. */
+    public function show(Request $request, Reports $reports, RecordController $records, string $key)
+    {
+        $report = $reports->all()[$key] ?? abort(403, 'Unauthorized action.');
+        $fields = array_map(fn ($x) => Module::fill($x), array_values(array_filter($report['filters']())));
+        $f = [];
+        foreach ($fields as $field) {
+            $value = $request->input($field['key'], $field['value']);
+            $value = $value === '' || is_array($value) ? null : $value;
+            if ($field['type'] === 'select' && $value !== null && ! collect($field['options'])->contains(fn ($o) => (string) $o['id'] === (string) $value)) {
+                $value = $field['value'];
+            }
+            $f[$field['key']] = $value;
+        }
+        if (! empty($f['location_id'])) {
+            $this->assertLocation($f['location_id']);
+        }
+        $dates = $report['dates'] ?? 'range';
+        [$f['start_date'], $f['end_date']] = $dates ? $this->period($request) : [null, null];
+        $f['q'] = trim((string) $request->input('q'));
+
+        $page = max(1, (int) $request->input('page', 1));
+        $rows = $totals = [];
+        $meta = ['current_page' => 1, 'last_page' => 1, 'total' => 0];
+        $table = isset($report['table']) ? $report['table']($f) : null;
+        if ($table && isset($table['query'])) {
+            $found = $table['query']->paginate(50, ['*'], 'page', $page);
+            $rows = collect($found->items())->map($table['row'])->all();
+            $meta = ['current_page' => $found->currentPage(), 'last_page' => $found->lastPage(), 'total' => $found->total()];
+        } elseif ($table) {
+            $length = $table['length'] ?? 200;
+            $search = $table['search'] ?? array_keys(array_filter($table['cols']));
+            $columns = $order = [];
+            foreach ($table['cols'] as $data => $name) {
+                $columns[] = ['data' => $data, 'name' => $name ?? $data, 'searchable' => in_array($data, $search) ? 'true' : 'false', 'orderable' => $name ? 'true' : 'false', 'search' => ['value' => '', 'regex' => 'false']];
+            }
+            $at = array_search($table['order'][0], array_keys($table['cols']));
+            $answer = $reports->ask($table['call'], ($table['form'] ?? []) + ['draw' => 1, 'start' => ($page - 1) * $length, 'length' => $length, 'columns' => $columns,
+                'order' => [['column' => $at, 'dir' => $table['order'][1]]], 'search' => ['value' => $f['q'], 'regex' => 'false']] + $f, $table['args'] ?? []);
+            $cells = array_map(fn ($r) => new Row($r), $answer['data'] ?? []);
+            $rows = array_map($table['row'], $cells);
+            $total = (int) ($answer['recordsFiltered'] ?? 0);
+            $meta = ['current_page' => $page, 'last_page' => max(1, (int) ceil($total / $length)), 'total' => $total];
+            // a total of one page would mislead, so only when every row is here
+            if ($total > 0 && $total <= $length) {
+                foreach ($table['totals'] ?? [] as $column => $label) {
+                    $totals[] = [$label, collect($cells)->sum(fn ($r) => $r->number($column)), 'money'];
+                }
+            }
+        }
+        // "2 Pc(s) × $ 12.50" and dates keep their order inside an Arabic line
+        $ltr = fn ($text) => $text === null || preg_match('/\p{Arabic}/u', (string) $text) ? $text : "\u{2066}".$text."\u{2069}";
+        $line = fn ($l) => ['label' => rtrim(trim($l[0]), ':'), 'value' => ($l[2] ?? 'text') === 'text' ? $ltr($l[1]) : (float) $l[1], 'type' => $l[2] ?? 'text'];
+        $first = $page === 1;
+
+        return response()->json([
+            'report' => ['key' => $key, 'title' => trim($report['title']), 'icon' => $report['icon'], 'dates' => $dates ?: null, 'start_date' => $f['start_date'], 'end_date' => $f['end_date'],
+                'filters' => array_map(fn ($x) => $records->sent($x), $fields), 'has_rows' => (bool) $table, 'partial' => $meta['last_page'] > 1 && ! empty($table['totals'])],
+            'summary' => array_map($line, [...($first && isset($report['summary']) ? $report['summary']($f) : []), ...$totals]),
+            'sections' => $first && isset($report['sections']) ? array_values(array_filter($report['sections']($f), fn ($s) => ! empty($s['rows']) || ! empty($s['lines']))) : [],
+            'data' => array_map(fn ($r) => ['subtitle' => implode("\n", array_map($ltr, array_filter((array) ($r['subtitle'] ?? [])))),
+                'cells' => array_values(array_map($line, array_filter($r['cells'] ?? [], fn ($c) => $c[1] !== null && $c[1] !== '')))] + $r, $rows),
+            'meta' => $meta,
+        ]);
     }
 
     public function profitLoss(Request $request)

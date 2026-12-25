@@ -1717,4 +1717,5 @@ return [
     'discount_products_help' => 'Leave empty to choose by brand or category instead',
     'shipping' => 'Shipping',
     'subscription_stopped' => 'Stopped',
+    'commission_percentage' => 'Commission percentage',
 ];

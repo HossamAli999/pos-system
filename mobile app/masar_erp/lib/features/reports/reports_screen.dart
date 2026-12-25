@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/motion.dart';
 import '../home/home_screen.dart';
+import '../records/record_data.dart';
 
 typedef _Query = ({Period period, int? location});
 
@@ -42,7 +43,7 @@ final _expensesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>
 });
 
 /// Profit and loss, best sellers and expenses by category for a period, and
-/// the way to the stock report; the other reports open on the portal.
+/// the way to every other report.
 class ReportsScreen extends ConsumerWidget {
   const ReportsScreen({super.key});
 
@@ -100,19 +101,41 @@ class ReportsScreen extends ConsumerWidget {
                 onTap: () => context.push('/reports/stock'),
               ),
             ),
-          Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: ListTile(
-              leading: const Icon(Icons.open_in_new, color: Brand.brand600),
-              title: Text(context.tr('more_reports')),
-              subtitle: Text(context.tr('more_reports_hint')),
-              onTap: () => context.go('/menu'),
-            ),
-          ),
+          const _AllReports(),
         ]),
       ),
     );
   }
+}
+
+final _listProvider = FutureProvider.autoDispose<List<Json>>((ref) async => rowsOf((await ref.watch(apiProvider).get('/reports'))['data']));
+
+/// Every report the user may open, under what it is about.
+class _AllReports extends ConsumerWidget {
+  const _AllReports();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AsyncBody(
+        value: ref.watch(_listProvider),
+        onRetry: () => ref.invalidate(_listProvider),
+        data: (all) => Column(children: [
+          for (final g in ['money', 'goods', 'people', 'books'])
+            if (all.any((r) => r['group'] == g))
+              Section(
+                title: context.tr('reports_$g'),
+                child: Column(children: [
+                  for (final r in all.where((r) => r['group'] == g))
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(recordIcon(r['icon'] as String?), color: Brand.tone(context, Brand.brand600)),
+                      title: Text('${r['title']}'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/report/${r['key']}'),
+                    ),
+                ]),
+              ),
+        ]),
+      );
 }
 
 class _ProfitLoss extends ConsumerWidget {

@@ -31,6 +31,7 @@ class PagedList<T> extends StatefulWidget {
     this.empty,
     this.cards = true,
     this.grid,
+    this.header,
     this.padding = const EdgeInsets.fromLTRB(12, 4, 12, 88),
   });
 
@@ -42,6 +43,8 @@ class PagedList<T> extends StatefulWidget {
   final bool cards;
   /// Lay the items out as a grid; they bring their own card.
   final SliverGridDelegate? grid;
+  /// Above the first row, and shown also when there are none.
+  final Widget? header;
   final EdgeInsets padding;
 
   @override
@@ -133,10 +136,14 @@ class _PagedListState<T> extends State<PagedList<T>> {
     if (_items.isEmpty && _loading) return SkeletonList(padding: widget.padding.copyWith(bottom: 0));
     if (_items.isEmpty && _error != null) return ErrorView(error: _error!, onRetry: () => _load(reset: true));
 
+    final head = widget.header == null ? 0 : 1;
     return RefreshIndicator(
       onRefresh: () => _load(reset: true),
       child: _items.isEmpty
-          ? ListView(children: [const SizedBox(height: 80), widget.empty ?? const EmptyState()])
+          ? ListView(
+              padding: widget.header == null ? null : widget.padding,
+              children: [widget.header ?? const SizedBox(height: 80), widget.empty ?? const EmptyState()],
+            )
           : NotificationListener<ScrollNotification>(
               onNotification: (n) {
                 if (n.metrics.pixels > n.metrics.maxScrollExtent - 400) _load();
@@ -144,9 +151,11 @@ class _PagedListState<T> extends State<PagedList<T>> {
               },
               child: widget.grid != null ? _grid() : ListView.separated(
                 padding: widget.cards ? widget.padding : widget.padding.copyWith(left: 0, right: 0),
-                itemCount: _items.length + (_page < _lastPage ? 1 : 0),
+                itemCount: head + _items.length + (_page < _lastPage ? 1 : 0),
                 separatorBuilder: (_, _) => widget.cards ? const SizedBox(height: 8) : const Divider(height: 1),
-                itemBuilder: (context, i) {
+                itemBuilder: (context, n) {
+                  if (n < head) return widget.header!;
+                  final i = n - head;
                   if (i >= _items.length) {
                     if (!_loading && _error == null) WidgetsBinding.instance.addPostFrameCallback((_) => _load());
                     return Padding(

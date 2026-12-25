@@ -12,6 +12,7 @@ import '../features/hr/leave_screen.dart';
 import '../features/projects/project_screen.dart';
 import '../features/projects/projects_screen.dart';
 import '../features/accounts/accounts_screen.dart';
+import '../features/reports/report_screen.dart';
 import '../features/reports/reports_screen.dart';
 import '../features/reports/stock_report_screen.dart';
 import '../features/inventory/purchases_screen.dart';
@@ -84,6 +85,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => RecordScreen(key: ValueKey(s.uri), module: s.pathParameters['module']!, id: int.parse(s.pathParameters['id']!)),
       ),
       GoRoute(path: '/reports', builder: (_, _) => const ReportsScreen()),
+      GoRoute(path: '/report/:key', builder: (_, s) => ReportScreen(key: ValueKey(s.uri.path), report: s.pathParameters['key']!)),
       GoRoute(path: '/reports/stock', builder: (_, _) => const StockReportScreen()),
       GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen()),
       GoRoute(path: '/attendance', builder: (_, _) => const AttendanceScreen()),

@@ -15,9 +15,9 @@ return [
 
     'payment_dues' => "Pending payment for purchases. <br/><small class='text-muted'>Based on supplier's pay term. <br/> Showing payments to be paid in 7 days or less.</small>",
 
-    'input_tax' => 'Total tax collected for sales within the selected time period.',
+    'input_tax' => 'Total tax paid on purchases within the selected time period.',
 
-    'output_tax' => 'Total tax paid towards purchases for the selected time period.',
+    'output_tax' => 'Total tax collected on sales within the selected time period.',
 
     'tax_overall' => 'Difference between total tax collected and total tax paid within the selected time period.',
 

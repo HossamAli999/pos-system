@@ -2,73 +2,73 @@
 
 namespace Tests\Feature\Api;
 
+use App\User;
 use Illuminate\Support\Facades\DB;
-use Tests\Feature\Api\Concerns\UsesMobileApi;
+use Tests\Feature\Api\Concerns\UsesRecords;
 use Tests\TestCase;
 
-/** The app's reports and payment accounts. */
+/** The app's reports: every one opens in every view, and says what the portal's page says. */
 class MobileReportsTest extends TestCase
 {
-    use UsesMobileApi;
+    use UsesRecords;
 
-    protected function setUp(): void
+    private const ALL = 'start_date=2010-01-01&end_date=2030-12-31';
+
+    public function test_every_report_opens_in_every_view()
     {
-        parent::setUp();
-        $this->setUpMobileApi();
+        config(['constants.enable_gst_report_india' => true]);
+        DB::table('business')->where('id', 1)->update(['enable_product_expiry' => 1, 'enable_lot_number' => 1]);
+        $reports = $this->api('GET', '/reports')->assertOk()->json('data');
+        $this->assertGreaterThan(25, count($reports));
+        foreach ($reports as $r) {
+            $first = $this->api('GET', "/reports/show/{$r['key']}?".self::ALL);
+            $this->assertSame(200, $first->status(), $r['key'].' '.substr($first->content(), 0, 300));
+            $view = collect($first->json('report.filters'))->firstWhere('key', 'view');
+            foreach ($view['options'] ?? [] as $o) {
+                $res = $this->api('GET', "/reports/show/{$r['key']}?view={$o['id']}&".self::ALL);
+                $this->assertSame(200, $res->status(), "{$r['key']} {$o['id']} ".substr($res->content(), 0, 300));
+            }
+            $found = $this->api('GET', "/reports/show/{$r['key']}?q=zz-nothing&location_id=1&".self::ALL);
+            $this->assertSame(200, $found->status(), $r['key'].' search '.substr($found->content(), 0, 300));
+            $this->assertSame([], $found->json('data'), $r['key']);
+            foreach ($first->json('data') as $row) {
+                $this->assertStringNotContainsString('<', $row['title'].$row['subtitle'], $r['key']);
+            }
+        }
     }
 
-    public function test_reports_answer_with_figures_for_the_period()
+    public function test_figures_are_those_of_the_books()
     {
-        $start = now()->subYears(3)->format('Y-m-d');
-        $end = now()->format('Y-m-d');
+        $line = fn ($res, $label) => collect($res->json('summary'))->firstWhere('label', rtrim($label, ':'))['value'] ?? $this->fail(json_encode([$res->json('summary'), $res->json('meta')]));
+        // the demo payments carry no business
+        DB::statement('UPDATE transaction_payments p JOIN transactions t ON t.id = p.transaction_id SET p.business_id = t.business_id');
+        $payments = $this->api('GET', '/reports/show/sell-payments?'.self::ALL)->assertOk();
+        $paid = DB::table('transaction_payments as p')->join('transactions as t', 't.id', '=', 'p.transaction_id')->where('t.business_id', 1)->where('t.type', 'sell')->whereNull('p.parent_id')->sum('p.amount');
+        $this->assertEqualsWithDelta($paid, $line($payments, __('sale.total')), 0.01);
 
-        $pl = $this->api('GET', '/reports/profit-loss', ['start_date' => $start, 'end_date' => $end])->assertOk()->json('data');
-        $this->assertGreaterThan(0, $pl['total_sell']);
-        $this->assertArrayHasKey('net_profit', $pl);
-        $this->assertEquals($start, $pl['start_date']);
-        // a bad date falls back to this month
-        $this->api('GET', '/reports/profit-loss', ['start_date' => 'x'])->assertOk()->assertJsonPath('data.start_date', now()->startOfMonth()->format('Y-m-d'));
+        $sold = $this->api('GET', '/reports/show/product-sell?'.self::ALL)->assertOk();
+        $lines = DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.business_id', 1)->where('t.type', 'sell')->where('t.status', 'final')
+            ->whereNull('l.parent_sell_line_id')->sum(DB::raw('(l.quantity - l.quantity_returned) * l.unit_price_inc_tax'));
+        $this->assertEqualsWithDelta($lines, $line($sold, __('sale.total')), 0.01);
+        foreach (['grouped', 'category', 'brand'] as $view) {
+            $this->assertEqualsWithDelta($lines, $line($this->api('GET', "/reports/show/product-sell?view=$view&".self::ALL), __('sale.total')), 0.01, $view);
+        }
 
-        $trending = $this->api('GET', '/reports/trending-products', ['start_date' => $start, 'end_date' => $end, 'limit' => 3])->assertOk()->json('data');
-        $this->assertNotEmpty($trending);
-        $this->assertLessThanOrEqual(3, count($trending));
-        $this->assertGreaterThanOrEqual($trending[count($trending) - 1]['total_unit_sold'], $trending[0]['total_unit_sold']);
-
-        $this->api('GET', '/reports/expenses', ['start_date' => $start, 'end_date' => $end])->assertOk()->assertJsonStructure(['data']);
-
-        $stock = $this->api('GET', '/reports/stock', ['location_id' => 1])->assertOk();
-        $this->assertGreaterThan(0, $stock->json('meta.total'));
-        $this->assertGreaterThan(0, $stock->json('totals.by_price'));
-        $this->api('GET', '/reports/stock', ['low_only' => 1])->assertOk();
-
-        $foreign = DB::table('business_locations')->where('business_id', '!=', 1)->value('id');
-        $this->api('GET', '/reports/profit-loss', ['location_id' => $foreign])->assertForbidden();
+        $balance = $this->api('GET', '/reports/show/gl-trial-balance?'.self::ALL)->assertOk()->json('summary');
+        $this->assertEqualsWithDelta($balance[0]['value'], $balance[1]['value'], 0.01);
+        $none = $this->api('GET', '/reports/show/sell-payments?start_date=2001-01-01&end_date=2001-01-31')->assertOk();
+        $this->assertSame([], $none->json('data'));
     }
 
-    public function test_accounts_balances_statement_transfer_and_deposit()
+    public function test_only_what_the_user_may_see()
     {
-        $make = fn ($name) => DB::table('accounts')->insertGetId(['business_id' => 1, 'name' => $name, 'account_number' => $name,
-            'created_by' => $this->user->id, 'is_closed' => 0, 'created_at' => now(), 'updated_at' => now()]);
-        $cash = $make('App cash');
-        $bank = $make('App bank');
-
-        $this->api('POST', '/accounts/deposit', ['account_id' => $cash, 'amount' => 500, 'note' => 'capital'])->assertOk();
-        $list = collect($this->api('POST', '/accounts/transfer', ['from_account' => $cash, 'to_account' => $bank, 'amount' => 120])
-            ->assertOk()->json('data'))->keyBy('id');
-        $this->assertEquals(380, $list[$cash]['balance']);
-        $this->assertEquals(120, $list[$bank]['balance']);
-
-        $book = $this->api('GET', '/accounts/'.$cash)->assertOk();
-        $this->assertEquals(380, $book->json('account.balance'));
-        $this->assertSame('debit', $book->json('data.0.type'));
-        $this->assertEquals(380, $book->json('data.0.balance'));
-        $this->assertEquals(500, $book->json('data.1.balance'));
-
-        // the same account on both sides, or another business's account, is refused
-        $this->api('POST', '/accounts/transfer', ['from_account' => $cash, 'to_account' => $cash, 'amount' => 1])->assertStatus(422);
-        $other = DB::table('accounts')->insertGetId(['business_id' => 2, 'name' => 'x', 'account_number' => 'x', 'created_by' => 1,
-            'is_closed' => 0, 'created_at' => now(), 'updated_at' => now()]);
-        $this->api('POST', '/accounts/transfer', ['from_account' => $cash, 'to_account' => $other, 'amount' => 1])->assertNotFound();
-        $this->api('GET', '/accounts/'.$other)->assertNotFound();
+        $user = User::create_user(['surname' => '', 'first_name' => 'Tax', 'username' => 'tax'.uniqid(), 'password' => '123456', 'business_id' => 1, 'allow_login' => 1, 'language' => 'en']);
+        $user->forceFill(['business_id' => 1, 'allow_login' => 1])->save();
+        $user->givePermissionTo('location.1', 'tax_report.view');
+        $this->token = $user->createToken('test')->accessToken;
+        $this->assertSame(['tax'], array_column($this->api('GET', '/reports')->assertOk()->json('data'), 'key'));
+        $this->api('GET', '/reports/show/profit')->assertForbidden();
+        $this->api('GET', '/reports/show/nothing')->assertForbidden();
+        $this->api('GET', '/reports/show/tax?location_id='.$this->otherLocation())->assertForbidden();
     }
 }

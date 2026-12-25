@@ -45,6 +45,9 @@ class Registry
             }
         }
 
-        return null;
+        static $reports;
+        $reports ??= collect(app(\App\Api\Reports\Reports::class)->all())->whereNotNull('path')->map(fn ($r, $key) => [$r['path'], '/report/'.$key])->pluck(1, 0);
+
+        return $reports[$path] ?? null;
     }
 }

@@ -68,6 +68,8 @@ Route::prefix('v1')
         Route::get('reports/trending-products', [$v1.'ReportController', 'trendingProducts']);
         Route::get('reports/expenses', [$v1.'ReportController', 'expenses']);
         Route::get('reports/stock', [$v1.'ReportController', 'stock']);
+        Route::get('reports', [$v1.'ReportController', 'index']);
+        Route::get('reports/show/{key}', [$v1.'ReportController', 'show']);
 
         Route::get('accounts', [$v1.'AccountController', 'index']);
         Route::get('accounts/{id}', [$v1.'AccountController', 'show']);

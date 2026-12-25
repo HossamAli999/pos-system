@@ -133,6 +133,19 @@ class RecordController extends ApiController
 
     // ---- helpers
 
+    /** Asks a portal controller as its page would, and returns its data: an ajax answer, or what the view was given. */
+    public function asPortal(array $form, callable $call, bool $ajax): array
+    {
+        app()->forgetInstance('datatables.request');
+        try {
+            $response = $this->portal(request(), '/reports', $form, $call, $ajax)['response'];
+        } finally {
+            app()->forgetInstance('datatables.request');
+        }
+
+        return $response instanceof \Illuminate\Http\JsonResponse ? $response->getData(true) : ($response instanceof \Illuminate\Contracts\View\View ? $response->getData() : ($response instanceof \Illuminate\Contracts\Support\Arrayable ? $response->toArray() : (array) $response));
+    }
+
     private function module(string $key, string $ability = 'view'): Module
     {
         $module = Registry::all($this)[$key] ?? null;
@@ -177,7 +190,7 @@ class RecordController extends ApiController
     }
 
     /** A field, filter or action without the parts only the server uses. */
-    private function sent(array $f): array
+    public function sent(array $f): array
     {
         unset($f['column'], $f['apply'], $f['form'], $f['call'], $f['display']);
 

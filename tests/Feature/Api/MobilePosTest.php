@@ -106,4 +106,26 @@ class MobilePosTest extends TestCase
         $this->api('GET', '/pos/products', ['location_id' => $foreign_location])->assertForbidden();
         $this->api('POST', '/pos/sales', ['location_id' => 1, 'contact_id' => $walk_in, 'status' => 'final', 'lines' => []])->assertStatus(422);
     }
+
+    public function test_a_discounted_line_is_saved_as_the_portal_pos_saves_it()
+    {
+        $v = $this->stockedVariation();
+        $tax = DB::table('tax_rates')->insertGetId(['business_id' => 1, 'name' => 'VAT 14', 'amount' => 14, 'is_tax_group' => 0,
+            'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('products')->where('id', $v->product_id)->update(['tax' => $tax]);
+        $customer = DB::table('contacts')->where('business_id', 1)->where('type', 'customer')->value('id');
+        $this->api('POST', '/cash-register/open', ['location_id' => 1, 'amount' => 0])->assertOk();
+
+        foreach ([['fixed', 14], ['percentage', 12.28070175]] as [$type, $amount]) {
+            $id = $this->api('POST', '/pos/sales', ['location_id' => 1, 'contact_id' => $customer, 'status' => 'final', 'payments' => [],
+                'lines' => [['variation_id' => $v->id, 'quantity' => 1, 'unit_price_inc_tax' => 114, 'discount_type' => $type, 'discount_amount' => $amount]],
+            ])->assertOk()->json('data.id');
+            $line = DB::table('transaction_sell_lines')->where('transaction_id', $id)->first();
+            $this->assertEqualsWithDelta(100, DB::table('transactions')->where('id', $id)->value('final_total'), 0.01, $type);
+            $this->assertEqualsWithDelta(100, $line->unit_price_before_discount, 0.01, $type);
+            $this->assertEqualsWithDelta(87.72, $line->unit_price, 0.01, $type);
+            $this->assertEqualsWithDelta(100, $line->unit_price_inc_tax, 0.01, $type);
+            $this->assertEqualsWithDelta(12.28, $line->item_tax, 0.01, $type);
+        }
+    }
 }

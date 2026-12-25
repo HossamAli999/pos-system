@@ -98,6 +98,12 @@ void main() {
       expect(nativeRouteFor('/stock-adjustments'), '/stock-adjustments');
       expect(nativeRouteFor('/expenses'), '/expenses');
       expect(nativeRouteFor('/purchases/create'), isNull);
+      expect(nativeRouteFor('/hr/attendance'), '/attendance');
+      expect(nativeRouteFor('/hr/leave-requests'), '/leave');
+      expect(nativeRouteFor('/my-approvals'), '/approvals');
+      expect(nativeRouteFor('/crm/leads/board'), '/leads');
+      expect(nativeRouteFor('/crm/my-tasks'), '/follow-ups');
+      expect(nativeRouteFor('/projects'), '/projects');
     });
 
     test('Font Awesome icons map to Material icons', () {

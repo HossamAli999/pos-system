@@ -50,11 +50,16 @@ class ApiController extends Controller
      */
     protected function portal(Request $request, string $uri, array $form, callable $call, bool $ajax = false): array
     {
-        // as the web middleware leaves a posted form: trimmed, and empty fields null
-        array_walk_recursive($form, function (&$value) {
+        // as the web middleware leaves a posted form: trimmed, and empty fields null;
+        // numbers as the user would type them, in the business's own format
+        // (the forms read 12.5 as 125 where the dot separates thousands)
+        $decimal = session('currency')['decimal_separator'] ?? '.';
+        array_walk_recursive($form, function (&$value) use ($decimal) {
             if (is_string($value)) {
                 $value = trim($value);
                 $value = $value === '' ? null : $value;
+            } elseif (is_float($value) && $decimal !== '.') {
+                $value = rtrim(rtrim(number_format($value, 8, $decimal, ''), '0'), $decimal);
             }
         });
         $sub = Request::create($uri, 'POST', $form);

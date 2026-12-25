@@ -210,7 +210,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   if (r['contact'] != null) '${r['contact']}',
                   if ((r['note'] ?? '').toString().isNotEmpty) '${r['note']}',
                 ].join('  ·  ')),
-                trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                trailing: TileEnd(children: [
                   Text('${credit ? '+' : '−'}${fmt.money(toDouble(r['amount']))}',
                       style: TextStyle(fontWeight: FontWeight.w800, color: credit ? Brand.tone(context, Brand.success) : Brand.tone(context, Brand.danger))),
                   Text(fmt.money(toDouble(r['balance'])), style: Theme.of(context).textTheme.bodySmall),

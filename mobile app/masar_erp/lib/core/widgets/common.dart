@@ -106,6 +106,21 @@ class AsyncBody<T> extends StatelessWidget {
   }
 }
 
+/// An amount over its status at the end of a [ListTile]. A tile gives its
+/// trailing widget a fixed height and cuts off the rest, so with large text
+/// this shrinks a little instead.
+class TileEnd extends StatelessWidget {
+  const TileEnd({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerEnd,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: children),
+      );
+}
+
 /// A coloured label for a payment or order status.
 class StatusChip extends StatelessWidget {
   const StatusChip(this.status, {super.key, this.label});
@@ -115,9 +130,9 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (status) {
-      'paid' || 'final' || 'received' || 'completed' => Brand.success,
-      'due' || 'overdue' || 'cancelled' => Brand.danger,
-      'partial' || 'pending' || 'ordered' => Brand.warning,
+      'paid' || 'final' || 'received' || 'completed' || 'approved' || 'won' || 'done' || 'present' || 'active' => Brand.success,
+      'due' || 'overdue' || 'cancelled' || 'rejected' || 'lost' || 'absent' => Brand.danger,
+      'partial' || 'pending' || 'ordered' || 'late' || 'half_day' || 'on_hold' || 'in_progress' || 'open' => Brand.warning,
       _ => Theme.of(context).colorScheme.onSurfaceVariant,
     };
     final text = label ?? (const ['paid', 'due', 'partial', 'final', 'draft', 'quotation'].contains(status) ? context.tr(status) : status);

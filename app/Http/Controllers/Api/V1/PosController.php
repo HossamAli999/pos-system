@@ -42,7 +42,8 @@ class PosController extends ApiController
         $this->requireAny(['sell.create']);
         $request->validate(['location_id' => 'required|integer', 'amount' => 'nullable|numeric|min:0']);
 
-        app(CashRegisterController::class)->store($request);
+        $this->portal($request, '/cash-register', ['location_id' => $request->input('location_id'), 'amount' => (float) $request->input('amount', 0)],
+            fn ($sub) => app(CashRegisterController::class)->store($sub));
         $data = $this->registerData();
         if (empty($data)) {
             return response()->json(['message' => session('status.msg') ?: __('cash_register.error_location')], 422);
@@ -63,8 +64,13 @@ class PosController extends ApiController
         if (empty($this->registerData())) {
             return response()->json(['message' => __('cash_register.no_open_register')], 422);
         }
-        $request->merge(['user_id' => auth()->id()]);
-        app(CashRegisterController::class)->postCloseRegister($request);
+        $this->portal($request, '/cash-register/close-register', [
+            'user_id' => auth()->id(),
+            'closing_amount' => (float) $request->input('closing_amount'),
+            'total_card_slips' => $request->input('total_card_slips'),
+            'total_cheques' => $request->input('total_cheques'),
+            'closing_note' => $request->input('closing_note'),
+        ], fn ($sub) => app(CashRegisterController::class)->postCloseRegister($sub));
 
         return response()->json(['data' => $this->registerData(), 'message' => session('status.msg')]);
     }
@@ -210,6 +216,13 @@ class PosController extends ApiController
             $d_amount = (float) ($line['discount_amount'] ?? 0);
             $line_price = $d_type == 'percentage' ? $inc * (1 - $d_amount / 100) : $inc - $d_amount;
             $lines_total += $line_price * $qty;
+            // As the POS row sends it: the price and its tax after the line's
+            // discount, and a fixed discount as an amount off the price before
+            // tax (the app takes it off the price the customer sees).
+            $line_exc = $rate ? $line_price / (1 + $rate / 100) : $line_price;
+            if ($d_type == 'fixed' && $rate) {
+                $d_amount = $d_amount / (1 + $rate / 100);
+            }
 
             $products[$i + 1] = [
                 'product_type' => $v->product_type,
@@ -218,10 +231,10 @@ class PosController extends ApiController
                 'enable_stock' => $v->enable_stock,
                 'quantity' => $qty,
                 'unit_price' => $exc,
-                'unit_price_inc_tax' => $inc,
+                'unit_price_inc_tax' => $line_price,
                 'line_discount_type' => $d_type,
                 'line_discount_amount' => $d_amount,
-                'item_tax' => $inc - $exc,
+                'item_tax' => $line_price - $line_exc,
                 'tax_id' => $v->tax_id,
                 'product_unit_id' => $v->unit_id,
                 'sub_unit_id' => $v->unit_id,

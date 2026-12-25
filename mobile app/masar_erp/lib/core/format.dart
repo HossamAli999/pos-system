@@ -45,11 +45,9 @@ class Fmt {
 
   String date(DateTime? d) => d == null ? '' : DateFormat(_datePattern).format(d);
 
-  String dateTime(DateTime? d) {
-    if (d == null) return '';
-    final time = business.timeFormat == 12 ? DateFormat('hh:mm a') : DateFormat('HH:mm');
-    return '${date(d)} ${time.format(d)}';
-  }
+  String time(DateTime? d) => d == null ? '' : (business.timeFormat == 12 ? DateFormat('hh:mm a') : DateFormat('HH:mm')).format(d);
+
+  String dateTime(DateTime? d) => d == null ? '' : '${date(d)} ${time(d)}';
 
   /// API dates (Y-m-d or Y-m-d H:i:s) to DateTime.
   static DateTime? parse(dynamic s) => s == null ? null : DateTime.tryParse('$s'.replaceFirst(' ', 'T'));

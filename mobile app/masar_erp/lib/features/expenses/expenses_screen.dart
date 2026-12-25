@@ -31,7 +31,7 @@ class ExpensesScreen extends ConsumerWidget {
           '${e['ref_no']}  ·  ${fmt.date(Fmt.parse(e['transaction_date']))}',
           if ((e['additional_notes'] ?? '').toString().isNotEmpty) '${e['additional_notes']}',
         ].join('\n'), maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+        trailing: TileEnd(children: [
           Text(fmt.money(toDouble(e['final_total'])), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           StatusChip('${e['payment_status']}'),

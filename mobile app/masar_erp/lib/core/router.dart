@@ -3,6 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/splash_screen.dart';
+import '../features/approvals/approvals_screen.dart';
+import '../features/crm/follow_ups_screen.dart';
+import '../features/crm/lead_screen.dart';
+import '../features/crm/leads_screen.dart';
+import '../features/hr/attendance_screen.dart';
+import '../features/hr/leave_screen.dart';
+import '../features/projects/project_screen.dart';
+import '../features/projects/projects_screen.dart';
 import '../features/accounts/accounts_screen.dart';
 import '../features/reports/reports_screen.dart';
 import '../features/reports/stock_report_screen.dart';
@@ -72,6 +80,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/reports', builder: (_, _) => const ReportsScreen()),
       GoRoute(path: '/reports/stock', builder: (_, _) => const StockReportScreen()),
       GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen()),
+      GoRoute(path: '/attendance', builder: (_, _) => const AttendanceScreen()),
+      GoRoute(path: '/leave', builder: (_, _) => const LeaveScreen()),
+      GoRoute(path: '/approvals', builder: (_, _) => const ApprovalsScreen()),
+      GoRoute(path: '/leads', builder: (_, _) => const LeadsScreen()),
+      GoRoute(path: '/lead/:id', builder: (_, s) => LeadScreen(id: int.parse(s.pathParameters['id']!))),
+      GoRoute(path: '/follow-ups', builder: (_, _) => const FollowUpsScreen()),
+      GoRoute(path: '/projects', builder: (_, _) => const ProjectsScreen()),
+      GoRoute(path: '/projects/:id', builder: (_, s) => ProjectScreen(id: int.parse(s.pathParameters['id']!))),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(
         path: '/portal',

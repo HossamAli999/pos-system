@@ -38,6 +38,19 @@ String? nativeRouteFor(String path) {
       return '/reports/stock';
     case '/account/account':
       return '/accounts';
+    case '/my-approvals':
+      return '/approvals';
+    case '/hr/attendance':
+      return '/attendance';
+    case '/hr/leave-requests':
+      return '/leave';
+    case '/crm/leads':
+    case '/crm/leads/board':
+      return '/leads';
+    case '/crm/my-tasks':
+      return '/follow-ups';
+    case '/projects':
+      return '/projects';
   }
   return null;
 }

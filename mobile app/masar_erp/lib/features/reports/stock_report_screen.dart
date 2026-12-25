@@ -89,7 +89,7 @@ class _StockReportScreenState extends ConsumerState<StockReportScreen> {
                   if (r['sku'] != null) '${r['sku']}',
                   if (alert != null) '${context.tr('alert_quantity')}: ${fmt.qty(alert)}',
                 ].join('  ·  ')),
-                trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                trailing: TileEnd(children: [
                   Text('${fmt.qty(qty)} ${r['unit'] ?? ''}',
                       style: TextStyle(fontWeight: FontWeight.w800, color: low ? Brand.tone(context, Brand.danger) : null)),
                   Text(fmt.money(toDouble(r['value_by_price'])), style: Theme.of(context).textTheme.bodySmall),

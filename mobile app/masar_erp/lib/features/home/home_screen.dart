@@ -11,6 +11,8 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/motion.dart';
+import '../approvals/approvals_screen.dart';
+import '../hr/hr_data.dart';
 
 enum Period { today, week, month, year }
 
@@ -54,7 +56,11 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(dashboardProvider),
+        onRefresh: () async {
+          ref.invalidate(dashboardProvider);
+          ref.invalidate(hrMeProvider);
+          ref.invalidate(approvalsProvider);
+        },
         child: CustomScrollView(slivers: [
           SliverToBoxAdapter(
             child: SafeArea(
@@ -97,6 +103,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
               ],
+              const _MyDay(),
               const SizedBox(height: 18),
               _Heading(context.tr('quick_actions')),
               if (me.can('sell.create')) ...[const FadeSlideIn(index: 2, child: _NewSale()), const SizedBox(height: 14)],
@@ -320,6 +327,70 @@ class _SparkPainter extends CustomPainter {
   bool shouldRepaint(_SparkPainter old) => old.t != t || old.values != values;
 }
 
+/// What is the user's own to do today: clock in or out if they are an
+/// employee, and decide what waits for them. Nothing shows when there is none.
+class _MyDay extends ConsumerWidget {
+  const _MyDay();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fmt = ref.watch(fmtProvider);
+    final hr = ref.watch(meProvider).business.enabledModules.contains('hr') ? ref.watch(hrMeProvider).value : null;
+    final waiting = ref.watch(approvalsProvider).value?.length ?? 0;
+    return Column(children: [
+      if (hr != null && hr.isEmployee)
+        _DayCard(
+          icon: hr.finished ? Icons.task_alt : Icons.fingerprint,
+          title: context.tr(hr.finished ? 'day_done' : hr.working ? 'attendance' : 'not_clocked_in'),
+          subtitle: hr.clockIn == null
+              ? null
+              : hr.working
+                  ? context.tr('clocked_in_at', {'time': fmt.time(hr.clockIn)})
+                  : '${fmt.time(hr.clockIn)} – ${fmt.time(hr.clockOut)}',
+          trailing: hr.finished
+              ? const Icon(Icons.chevron_right)
+              : hr.working
+                  ? OutlinedButton(onPressed: () => punch(context, ref, out: true), child: Text(context.tr('clock_out')))
+                  : FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(64, 42)), onPressed: () => punch(context, ref, out: false), child: Text(context.tr('clock_in'))),
+          onTap: () => context.push('/attendance'),
+        ),
+      if (waiting > 0)
+        _DayCard(
+          icon: Icons.rule,
+          title: waiting == 1 ? context.tr('approvals_waiting_one') : context.tr('approvals_waiting', {'n': waiting}),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/approvals'),
+        ),
+    ]);
+  }
+}
+
+class _DayCard extends StatelessWidget {
+  const _DayCard({required this.icon, required this.title, this.subtitle, required this.trailing, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget trailing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: FadeSlideIn(
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              onTap: onTap,
+              leading: CircleAvatar(backgroundColor: Brand.tint(context), child: Icon(icon, color: Theme.of(context).colorScheme.primary)),
+              title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: subtitle == null ? null : Text(subtitle!),
+              trailing: trailing,
+            ),
+          ),
+        ),
+      );
+}
+
 /// The thing done most, across the full width.
 class _NewSale extends StatelessWidget {
   const _NewSale();
@@ -346,6 +417,7 @@ class _QuickActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(meProvider);
+    final modules = me.business.enabledModules;
     const sales = Color(0xFFC84B16), people = Color(0xFF2F6FAD), stock = Color(0xFF2E7D4F), money = Color(0xFF8A5A00), numbers = Color(0xFF6B4FA0);
     final actions = <(IconData, String, String, Color)>[
       if (me.can('sell.create')) (Icons.account_balance_wallet_outlined, context.tr('register'), '/register', sales),
@@ -357,6 +429,10 @@ class _QuickActions extends ConsumerWidget {
       if (me.can('account.access')) (Icons.account_balance_outlined, context.tr('payment_accounts'), '/accounts', money),
       if (me.canAny(['profit_loss_report.view', 'trending_product_report.view', 'expense_report.view', 'stock_report.view']))
         (Icons.insights_outlined, context.tr('reports'), '/reports', numbers),
+      if (modules.contains('crm') && me.canAny(['crm_lead.view_all', 'crm_lead.view_own'])) (Icons.filter_alt_outlined, context.tr('leads'), '/leads', people),
+      if (modules.contains('projects') && me.canAny(['project.view_all', 'project.view_own'])) (Icons.folder_open_outlined, context.tr('projects'), '/projects', numbers),
+      if (modules.contains('hr') && me.can('attendance.view')) (Icons.schedule, context.tr('attendance'), '/attendance', stock),
+      if (modules.contains('hr') && me.canAny(['leave_request.view_all', 'leave_request.view_own'])) (Icons.beach_access_outlined, context.tr('leave'), '/leave', stock),
     ];
     final dark = Theme.of(context).brightness == Brightness.dark;
     return GridView.count(

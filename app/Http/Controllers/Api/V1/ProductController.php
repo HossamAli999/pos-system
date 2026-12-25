@@ -181,6 +181,7 @@ class ProductController extends ApiController
         $locations = $d['locations'] ?? ($product ? $product->product_locations->pluck('id')->all()
             : array_keys(\App\BusinessLocation::forDropdown($this->businessId())->toArray()));
 
+        $alert = $pick('alert_quantity', $product->alert_quantity ?? null);
         $form = [
             'name' => $pick('name', $product->name ?? ''), 'type' => 'single',
             'unit_id' => $pick('unit_id', $product->unit_id ?? null),
@@ -190,7 +191,7 @@ class ProductController extends ApiController
             'tax' => $tax_id ?: '', 'tax_type' => $tax_type,
             'barcode_type' => $product->barcode_type ?? 'C128',
             'sku' => $pick('sku', $product->sku ?? '') ?? '',
-            'alert_quantity' => $pick('alert_quantity', $product->alert_quantity ?? null),
+            'alert_quantity' => $alert === null ? null : (float) $alert,
             'enable_stock' => (int) $pick('enable_stock', $product->enable_stock ?? 1),
             'not_for_selling' => (int) $pick('not_for_selling', $product->not_for_selling ?? 0),
             'product_locations' => $locations,

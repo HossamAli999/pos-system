@@ -74,6 +74,41 @@ Route::prefix('v1')
         Route::get('expenses', [$v1.'ExpenseController', 'index']);
         Route::post('expenses', [$v1.'ExpenseController', 'store']);
 
+        Route::get('hr/me', [$v1.'HrController', 'me']);
+        Route::post('hr/clock-in', [$v1.'HrController', 'clockIn']);
+        Route::post('hr/clock-out', [$v1.'HrController', 'clockOut']);
+        Route::get('hr/attendance', [$v1.'HrController', 'attendance']);
+        Route::get('hr/leave-form', [$v1.'HrController', 'leaveForm']);
+        Route::get('hr/leave-requests', [$v1.'HrController', 'leaveRequests']);
+        Route::post('hr/leave-requests', [$v1.'HrController', 'storeLeave']);
+        Route::post('hr/leave-requests/{id}/decide', [$v1.'HrController', 'decideLeave']);
+        Route::post('hr/leave-requests/{id}/cancel', [$v1.'HrController', 'cancelLeave']);
+
+        Route::get('approvals', [$v1.'ApprovalController', 'index']);
+        Route::post('approvals/{id}/decide', [$v1.'ApprovalController', 'decide']);
+
+        Route::get('crm/board', [$v1.'CrmController', 'board']);
+        Route::get('crm/leads', [$v1.'CrmController', 'leads']);
+        Route::post('crm/leads', [$v1.'CrmController', 'storeLead']);
+        Route::get('crm/leads/{id}', [$v1.'CrmController', 'lead']);
+        Route::put('crm/leads/{id}', [$v1.'CrmController', 'updateLead']);
+        Route::post('crm/leads/{id}/stage', [$v1.'CrmController', 'moveLead']);
+        Route::post('crm/leads/{id}/convert-to-customer', [$v1.'CrmController', 'convertToCustomer']);
+        Route::post('crm/leads/{id}/convert-to-quotation', [$v1.'CrmController', 'convertToQuotation']);
+        Route::get('crm/my-tasks', [$v1.'CrmController', 'myTasks']);
+        Route::post('crm/activities', [$v1.'CrmController', 'storeActivity']);
+        Route::post('crm/activities/{id}/complete', [$v1.'CrmController', 'completeActivity']);
+
+        Route::get('projects', [$v1.'ProjectController', 'index']);
+        Route::post('projects', [$v1.'ProjectController', 'store']);
+        Route::get('projects/{id}', [$v1.'ProjectController', 'show']);
+        Route::put('projects/{id}', [$v1.'ProjectController', 'update']);
+        Route::post('projects/{id}/tasks', [$v1.'ProjectController', 'storeTask']);
+        Route::post('project-tasks/{id}/status', [$v1.'ProjectController', 'moveTask']);
+        Route::post('project-tasks/{id}/comments', [$v1.'ProjectController', 'commentTask']);
+        Route::post('project-tasks/{id}/time', [$v1.'ProjectController', 'logTime']);
+        Route::delete('project-tasks/{id}', [$v1.'ProjectController', 'destroyTask']);
+
         Route::get('contacts', [$v1.'ContactController', 'index']);
         Route::post('contacts', [$v1.'ContactController', 'store']);
         Route::get('contacts/{id}', [$v1.'ContactController', 'show']);

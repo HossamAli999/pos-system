@@ -28,7 +28,7 @@ class TransfersScreen extends ConsumerWidget {
         title: Text('${t['ref_no']}', style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text('${t['from_location']}  ←  ${t['to_location']}\n${fmt.date(Fmt.parse(t['transaction_date']))}'),
         isThreeLine: true,
-        trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+        trailing: TileEnd(children: [
           Text(fmt.money(toDouble(t['final_total'])), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           StatusChip('${t['status']}', label: context.tr('${t['status']}')),
@@ -58,7 +58,7 @@ class AdjustmentsScreen extends ConsumerWidget {
           '${t['location'] ?? ''}  ·  ${fmt.date(Fmt.parse(t['transaction_date']))}',
           if ((t['additional_notes'] ?? '').toString().isNotEmpty) '${t['additional_notes']}',
         ].join('\n')),
-        trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+        trailing: TileEnd(children: [
           Text(fmt.money(toDouble(t['final_total'])), style: const TextStyle(fontWeight: FontWeight.w700)),
           Text(context.tr('${t['adjustment_type']}'), style: Theme.of(context).textTheme.bodySmall),
         ]),

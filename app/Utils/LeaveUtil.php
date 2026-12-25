@@ -23,18 +23,60 @@ class LeaveUtil extends Util
             ->first();
 
         if (empty($balance)) {
-            $leave_type = LeaveType::findOrFail($leave_type_id);
-            $balance = EmployeeLeaveBalance::create([
-                'employee_id' => $employee_id,
-                'leave_type_id' => $leave_type_id,
-                'year' => $year,
-                'allocated_days' => $leave_type->days_allowed_per_year,
-                'used_days' => 0,
-                'carried_forward_days' => $this->carriedForwardDays($employee_id, $leave_type, $year),
-            ]);
+            $balance = $this->newBalance($employee_id, LeaveType::findOrFail($leave_type_id), $year);
+            $balance->save();
         }
 
         return $balance;
+    }
+
+    private function newBalance($employee_id, LeaveType $leave_type, $year)
+    {
+        return new EmployeeLeaveBalance([
+            'employee_id' => $employee_id,
+            'leave_type_id' => $leave_type->id,
+            'year' => $year,
+            'allocated_days' => $leave_type->days_allowed_per_year,
+            'used_days' => 0,
+            'carried_forward_days' => $this->carriedForwardDays($employee_id, $leave_type, $year),
+        ]);
+    }
+
+    /**
+     * An employee's days of each leave type for a year, to show them: what
+     * they were given, used, are waiting on and have left ('left' is null for
+     * a type with no yearly limit). Nothing is saved.
+     */
+    public function balancesFor($employee_id, $business_id, $year)
+    {
+        $saved = EmployeeLeaveBalance::where('employee_id', $employee_id)->where('year', $year)->get()->keyBy('leave_type_id');
+
+        return LeaveType::where('business_id', $business_id)->orderBy('name')->get()->map(function ($type) use ($saved, $employee_id, $year) {
+            $balance = $saved[$type->id] ?? $this->newBalance($employee_id, $type, $year);
+            $pending = $this->pendingDays($employee_id, $type->id, $year);
+            $total = $balance->allocated_days + $balance->carried_forward_days;
+
+            return [
+                'leave_type_id' => $type->id,
+                'name' => $type->name,
+                'is_paid' => (bool) $type->is_paid,
+                'total' => (float) $total,
+                'used' => (float) $balance->used_days,
+                'pending' => (float) $pending,
+                'left' => empty((float) $type->days_allowed_per_year) ? null : max(0, (float) ($total - $balance->used_days - $pending)),
+            ];
+        });
+    }
+
+    /** Days of this type the employee has asked for in the year that are still waiting for a decision. */
+    private function pendingDays($employee_id, $leave_type_id, $year, $except_request_id = null)
+    {
+        return LeaveRequest::where('employee_id', $employee_id)->where('leave_type_id', $leave_type_id)
+            ->where('status', 'pending')
+            ->when($except_request_id, fn ($q) => $q->where('id', '!=', $except_request_id))
+            ->whereYear('start_date', '<=', $year)->whereYear('end_date', '>=', $year)
+            ->get()
+            ->sum(fn ($r) => $this->daysByYear($r->start_date, $r->end_date)[$year] ?? 0);
     }
 
     /**
@@ -160,15 +202,7 @@ class LeaveUtil extends Util
 
         foreach ($this->daysByYear($start, $end) as $year => $days) {
             $balance = $this->getOrCreateBalance($employee_id, $leave_type_id, $year);
-            $pending = 0;
-            LeaveRequest::where('employee_id', $employee_id)->where('leave_type_id', $leave_type_id)
-                ->where('status', 'pending')
-                ->when($except_request_id, fn ($q) => $q->where('id', '!=', $except_request_id))
-                ->whereYear('start_date', '<=', $year)->whereYear('end_date', '>=', $year)
-                ->get()
-                ->each(function ($r) use (&$pending, $year) {
-                    $pending += $this->daysByYear($r->start_date, $r->end_date)[$year] ?? 0;
-                });
+            $pending = $this->pendingDays($employee_id, $leave_type_id, $year, $except_request_id);
 
             $left = $balance->allocated_days + $balance->carried_forward_days - $balance->used_days - $pending;
             if ($days > $left + 0.0001) {

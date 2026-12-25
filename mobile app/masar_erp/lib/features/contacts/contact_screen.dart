@@ -10,15 +10,17 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/paged_list.dart';
+import '../../core/widgets/record_list.dart';
 import '../inventory/purchases_screen.dart';
+import 'contact_form.dart';
 
 final contactProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, int>((ref, id) async {
   final res = await ref.watch(apiProvider).get('/contacts/$id');
   return res['data'] as Map<String, dynamic>;
 });
 
-/// A contact: details, what they owe or are owed, their sales, and the full
-/// ledger on the portal.
+/// A contact: details, what they owe or are owed, their sales or purchases,
+/// and the way to their ledger.
 class ContactScreen extends ConsumerWidget {
   const ContactScreen({super.key, required this.id});
   final int id;
@@ -37,8 +39,16 @@ class ContactScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.menu_book_outlined),
             tooltip: context.tr('ledger'),
-            onPressed: () => context.push('/portal?path=${Uri.encodeQueryComponent('/contacts/$id?view=ledger')}'),
+            onPressed: () => context.push('/contact/$id/ledger'),
           ),
+          if (value.value?['can_edit'] == true)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: context.tr('edit_contact'),
+              onPressed: () async {
+                if (await openForm(context, ContactForm(type: '${value.value!['type']}', contact: value.value)) == true) ref.invalidate(contactProvider(id));
+              },
+            ),
         ],
       ),
       body: AsyncBody(
@@ -63,6 +73,7 @@ class ContactScreen extends ConsumerWidget {
                           ]),
                         if ((c['email'] ?? '') != '') InfoRow(context.tr('email'), '${c['email']}'),
                         if ((c['contact_id'] ?? '') != '') InfoRow(context.tr('contact_code'), '${c['contact_id']}'),
+                        if (c['credit_limit'] != null) InfoRow(context.tr('credit_limit'), fmt.money(toDouble(c['credit_limit']))),
                         if ((c['tax_number'] ?? '') != '') InfoRow(context.tr('tax_number'), '${c['tax_number']}'),
                         if ((c['address_line_1'] ?? '') != '' || (c['city'] ?? '') != '')
                           InfoRow(context.tr('address'), [c['address_line_1'], c['city']].where((e) => (e ?? '') != '').join('، ')),
@@ -101,10 +112,10 @@ class ContactScreen extends ConsumerWidget {
                             },
                           ),
                     ]),
-                    if (isCustomer)
+                    if (isCustomer || me.canAny(['purchase.view', 'purchase.create', 'view_own_purchase']))
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
-                        child: Align(alignment: AlignmentDirectional.centerStart, child: Text(context.tr('sales'), style: Theme.of(context).textTheme.titleMedium)),
+                        child: Align(alignment: AlignmentDirectional.centerStart, child: Text(context.tr(isCustomer ? 'sales' : 'purchases'), style: Theme.of(context).textTheme.titleMedium)),
                       ),
                   ]),
                 ),
@@ -125,7 +136,18 @@ class ContactScreen extends ConsumerWidget {
                       onTap: () => context.push('/sales/${s['id']}'),
                     ),
                   )
-                : const SizedBox.shrink(),
+                : !me.canAny(['purchase.view', 'purchase.create', 'view_own_purchase'])
+                ? const SizedBox.shrink()
+                : PagedList<Map<String, dynamic>>(
+                    fetch: (page) async => PageResult.fromJson(await api.get('/purchases', query: {'contact_id': id, 'page': page}), (j) => j),
+                    empty: EmptyState(icon: Icons.shopping_cart_outlined, message: context.tr('no_results')),
+                    itemBuilder: (context, p) => ListTile(
+                      title: Text('${p['ref_no']}'),
+                      subtitle: Text(fmt.dateTime(Fmt.parse(p['transaction_date']))),
+                      trailing: TileEnd(children: [Text(fmt.money(toDouble(p['final_total']))), const SizedBox(height: 4), StatusChip('${p['payment_status']}')]),
+                      onTap: () => context.push('/purchases/${p['id']}'),
+                    ),
+                  ),
           );
         },
       ),

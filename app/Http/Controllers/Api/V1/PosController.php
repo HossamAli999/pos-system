@@ -135,6 +135,20 @@ class PosController extends ApiController
                 $w->where('p.name', 'like', "%{$q}%")->orWhere('p.sku', 'like', "%{$q}%")->orWhere('variations.sub_sku', 'like', "%{$q}%");
             });
         }
+        $scanned = 1.0;
+        if ($request->filled('code')) {
+            $code = $request->input('code');
+            $label = null;
+            if (! (clone $query)->where($this->exactCode($code))->exists() && ! empty(session('business.weighing_scale_setting')['product_sku_length'])) {
+                $label = app(\App\Utils\ProductUtil::class)->parseWeighingBarcode($code);
+            }
+            if (! empty($label['success'])) {
+                $query->where('variations.id', $label['variation_id']);
+                $scanned = (float) $label['qty'];
+            } else {
+                $query->where($this->exactCode($code));
+            }
+        }
         if ($category = $request->input('category_id')) {
             $query->where(fn ($w) => $w->where('p.category_id', $category)->orWhere('p.sub_category_id', $category));
         }
@@ -160,6 +174,8 @@ class PosController extends ApiController
             'tax_rate' => (float) ($v->tax_rate ?? 0),
             'enable_stock' => (bool) $v->enable_stock,
             'qty_available' => $v->enable_stock ? (float) $v->qty_available : null,
+            // the weight on a scale's label; one for any other barcode
+            'scanned_quantity' => $scanned,
         ]);
     }
 

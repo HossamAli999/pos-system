@@ -6,12 +6,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/session.dart';
 import '../../core/format.dart';
 import '../../core/l10n/strings.dart';
+import '../../core/lookups.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/paged_list.dart';
+import '../../core/widgets/scan.dart';
 
 /// A product line for a purchase, transfer or adjustment.
 class StockItem {
+  const StockItem({required this.variationId, required this.name, this.sku, this.unit, this.purchasePrice = 0, this.taxRate = 0, this.qtyAvailable});
+
   StockItem.fromJson(Map<String, dynamic> j)
       : variationId = j['variation_id'] as int,
         name = '${j['name']}',
@@ -52,11 +56,34 @@ class _Picker extends ConsumerStatefulWidget {
 class _PickerState extends ConsumerState<_Picker> {
   String _q = '';
   Timer? _t;
+  final _search = TextEditingController();
 
   @override
   void dispose() {
     _t?.cancel();
+    _search.dispose();
     super.dispose();
+  }
+
+  /// Picks the product with this barcode; when there is none, searches for it.
+  Future<void> _code(String code) async {
+    try {
+      final res = await ref.read(apiProvider).get('/inventory/variations', query: {
+        'location_id': widget.locationId,
+        'code': code,
+        if (widget.stockOnly) 'stock_only': 1,
+      });
+      final found = listOf(res, 'data');
+      if (!mounted) return;
+      if (found.length == 1) {
+        Navigator.pop(context, StockItem.fromJson(found.first));
+        return;
+      }
+      _search.text = code;
+      setState(() => _q = code);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
   }
 
   @override
@@ -67,8 +94,16 @@ class _PickerState extends ConsumerState<_Picker> {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
         child: TextField(
+          controller: _search,
           autofocus: true,
-          decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: context.tr('search_products')),
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: context.tr('search_products'),
+            suffixIcon: ScanIcon(onCode: _code),
+          ),
+          onSubmitted: (v) {
+            if (v.trim().isNotEmpty) _code(v.trim());
+          },
           onChanged: (v) {
             _t?.cancel();
             _t = Timer(const Duration(milliseconds: 350), () => setState(() => _q = v.trim()));

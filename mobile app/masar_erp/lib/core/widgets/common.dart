@@ -18,14 +18,14 @@ String errorText(BuildContext context, Object error) {
 
 void showError(BuildContext context, Object error) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    content: Text(errorText(context, error)),
+    content: Text(errorText(context, error), style: const TextStyle(color: Colors.white)),
     backgroundColor: Brand.danger,
     behavior: SnackBarBehavior.floating,
   ));
 }
 
 void showDone(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message, style: const TextStyle(color: Colors.white)), behavior: SnackBarBehavior.floating));
 }
 
 class ErrorView extends StatelessWidget {

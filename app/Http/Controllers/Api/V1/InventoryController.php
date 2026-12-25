@@ -39,6 +39,9 @@ class InventoryController extends ApiController
         if ($request->boolean('stock_only')) {
             $query->where('p.enable_stock', 1);
         }
+        if ($request->filled('code')) {
+            $query->where($this->exactCode($request->input('code')));
+        }
         if ($q = trim((string) $request->input('q'))) {
             $query->where(fn ($w) => $w->where('p.name', 'like', "%{$q}%")->orWhere('p.sku', 'like', "%{$q}%")->orWhere('variations.sub_sku', 'like', "%{$q}%"));
         }
@@ -96,22 +99,64 @@ class InventoryController extends ApiController
         if (! auth()->user()->can('purchase.view')) {
             $query->where('created_by', auth()->id());
         }
-        $t = $query->with(['contact:id,name,supplier_business_name,mobile', 'location:id,name', 'payment_lines',
-            'purchase_lines.product:id,name,type', 'purchase_lines.variations.product_variation'])->findOrFail($id);
+
+        return $this->purchaseAnswer($query->findOrFail($id));
+    }
+
+    /** A purchase in full. Quantities and prices are in the unit each line was bought in. */
+    private function purchaseAnswer(Transaction $t)
+    {
+        $t->load(['contact:id,name,supplier_business_name,mobile', 'location:id,name', 'payment_lines', 'return_parent',
+            'purchase_lines.product:id,name,type,enable_stock,unit_id', 'purchase_lines.product.unit', 'purchase_lines.sub_unit',
+            'purchase_lines.variations.product_variation']);
+        $taxes = TaxRate::where('business_id', $this->businessId())->pluck('amount', 'id');
+        $stock = \DB::table('variation_location_details')->where('location_id', $t->location_id)
+            ->whereIn('variation_id', $t->purchase_lines->pluck('variation_id'))->pluck('qty_available', 'variation_id');
 
         $row = $this->row($t);
-        $row['lines'] = $t->purchase_lines->map(fn ($l) => [
-            'name' => $this->lineName($l),
-            'quantity' => (float) $l->quantity,
-            'purchase_price' => (float) $l->purchase_price,
-            'purchase_price_inc_tax' => (float) $l->purchase_price_inc_tax,
-            'quantity_returned' => (float) $l->quantity_returned,
-        ])->values();
+        $row['lines'] = $t->purchase_lines->map(function ($l) use ($taxes, $stock) {
+            $unit = $this->unitsIn($l);
+            $returnable = (float) $l->quantity;
+            if ($l->product->enable_stock ?? false) {
+                $returnable = min($returnable, (float) $l->quantity_returned + max((float) ($stock[$l->variation_id] ?? 0), 0));
+            }
+
+            return [
+                'id' => $l->id,
+                'variation_id' => $l->variation_id,
+                'name' => $this->lineName($l),
+                'unit' => $l->sub_unit->short_name ?? ($l->product->unit->short_name ?? null),
+                'quantity' => (float) $l->quantity / $unit,
+                'price_before_discount' => (float) $l->pp_without_discount * $unit,
+                'discount_percent' => (float) $l->discount_percent,
+                'tax_rate' => (float) ($taxes[$l->tax_id] ?? 0),
+                'purchase_price' => (float) $l->purchase_price * $unit,
+                'purchase_price_inc_tax' => (float) $l->purchase_price_inc_tax * $unit,
+                'quantity_returned' => (float) $l->quantity_returned / $unit,
+                // the most that may be returned in all: bought, and still in stock
+                'returnable' => $returnable / $unit,
+            ];
+        })->values();
         $row['payments'] = $this->payments($t);
         $row['shipping_charges'] = (float) $t->shipping_charges;
+        $row['additional_expenses'] = $this->additionalExpenses($t);
         $row['discount_type'] = $t->discount_type;
         $row['discount_amount'] = (float) $t->discount_amount;
+        $row['tax_amount'] = (float) $t->tax_amount;
+        $row['tax_rate'] = (float) ($taxes[$t->tax_id] ?? 0);
         $row['additional_notes'] = $t->additional_notes;
+        $row['return'] = $t->return_parent ? [
+            'ref_no' => $t->return_parent->ref_no, 'final_total' => (float) $t->return_parent->final_total,
+            'transaction_date' => (string) $t->return_parent->transaction_date,
+        ] : null;
+
+        $user = auth()->user();
+        $row['can_edit'] = $user->can('purchase.update');
+        $row['edit_blocked'] = $this->editBlocked($t);
+        // bought in another currency: its form, with the exchange rate, is on the portal
+        $row['edit_in_portal'] = $this->inOtherCurrency($t);
+        $row['can_return'] = $user->can('purchase.update') && $t->status == 'received';
+        $row['can_delete'] = $user->can('purchase.delete');
 
         return response()->json(['data' => $row]);
     }
@@ -119,8 +164,105 @@ class InventoryController extends ApiController
     public function storePurchase(Request $request)
     {
         $this->requireAny(['purchase.create']);
-        $request->validate([
+        $request->validate($this->purchaseRules() + [
             'location_id' => 'required|integer',
+            'payment' => 'nullable|array',
+            'payment.amount' => 'nullable|numeric|min:0',
+            'payment.method' => 'nullable|string',
+            'payment.account_id' => 'nullable|integer',
+            'ref_no' => 'nullable|string|max:191',
+        ]);
+        $pay = (array) $request->input('payment', []);
+        $form = $this->purchaseForm($request) + [
+            'ref_no' => (string) $request->input('ref_no', ''), 'transaction_date' => $this->formDate(),
+            'location_id' => $request->input('location_id'), 'tax_id' => '',
+            'payment' => [['amount' => (float) ($pay['amount'] ?? 0), 'method' => $pay['method'] ?? 'cash',
+                'account_id' => $pay['account_id'] ?? null, 'paid_on' => $this->formDate(), 'note' => '']],
+        ];
+
+        return $this->saveThrough($request, '/purchases', $form, 'purchase',
+            fn ($sub) => app(PurchaseController::class)->store($sub), fn ($id) => $this->purchaseAnswer(Transaction::findOrFail($id)));
+    }
+
+    /** Changes a purchase. What the app does not show (dates, lots, order tax, extra expenses…) is kept as it is. */
+    public function updatePurchase(Request $request, $id)
+    {
+        $this->requireAny(['purchase.update']);
+        $request->validate($this->purchaseRules() + ['lines.*.id' => 'nullable|integer|distinct']);
+        $t = $this->ownPurchase($id);
+        if ($blocked = $this->editBlocked($t)) {
+            return $this->refused(['msg' => $blocked]);
+        }
+        if ($this->inOtherCurrency($t)) {
+            return $this->refused(['msg' => __('lang_v1.purchase_edit_on_portal')]);
+        }
+
+        $form = $this->purchaseForm($request, $t) + [
+            'ref_no' => $t->ref_no, 'transaction_date' => $this->formDate($t->transaction_date), 'tax_id' => $t->tax_id,
+            'pay_term_number' => $t->pay_term_number, 'pay_term_type' => $t->pay_term_type, 'shipping_details' => $t->shipping_details,
+        ];
+        foreach (['custom_field_1', 'custom_field_2', 'custom_field_3', 'custom_field_4', 'shipping_custom_field_1', 'shipping_custom_field_2',
+            'shipping_custom_field_3', 'shipping_custom_field_4', 'shipping_custom_field_5', ] as $field) {
+            $form[$field] = $t->$field;
+        }
+        foreach (range(1, 4) as $i) {
+            $form['additional_expense_key_'.$i] = $t->{'additional_expense_key_'.$i};
+            $form['additional_expense_value_'.$i] = (float) $t->{'additional_expense_value_'.$i};
+        }
+
+        $result = $this->portal($request, '/purchases/'.$t->id, $form, fn ($sub) => app(PurchaseController::class)->update($sub, $t->id));
+        if (! $result['success']) {
+            return $this->refused($result);
+        }
+
+        return $this->purchaseAnswer($t->fresh());
+    }
+
+    public function deletePurchase(Request $request, $id)
+    {
+        $this->requireAny(['purchase.delete']);
+        $t = $this->ownPurchase($id);
+        $result = $this->portal($request, '/purchases/'.$t->id, [], fn () => app(PurchaseController::class)->destroy($t->id), true);
+
+        return $result['success'] ? response()->json(['message' => $result['msg']]) : $this->refused($result);
+    }
+
+    /**
+     * What has been returned of a purchase, line by line: the total so far,
+     * not what to add to it, as on the portal's return form.
+     */
+    public function returnPurchase(Request $request, $id)
+    {
+        $this->requireAny(['purchase.update']);
+        $request->validate(['lines' => 'required|array|min:1', 'lines.*.id' => 'required|integer|distinct', 'lines.*.quantity' => 'required|numeric|min:0']);
+        $t = $this->ownPurchase($id);
+        if ($t->status != 'received') {
+            return $this->refused(['msg' => __('lang_v1.return_only_received')]);
+        }
+        $lines = $t->purchase_lines()->get()->keyBy('id');
+        // a line left out keeps what was returned of it
+        $returns = $lines->map(fn ($l) => (float) $l->quantity_returned / $this->unitsIn($l))->all();
+        foreach ($request->input('lines') as $line) {
+            abort_unless($lines->has($line['id']), 404);
+            $returns[$line['id']] = (float) $line['quantity'];
+        }
+        $before = Transaction::where('type', 'purchase_return')->where('return_parent_id', $t->id)->first();
+        if (! $before && array_sum($returns) <= 0) {
+            return $this->refused(['msg' => __('lang_v1.error_return_no_lines')]);
+        }
+
+        $result = $this->portal($request, '/purchase-return', ['transaction_id' => $t->id, 'returns' => $returns, 'ref_no' => $before->ref_no ?? ''],
+            fn ($sub) => app(\App\Http\Controllers\PurchaseReturnController::class)->store($sub));
+        if (! $result['success']) {
+            return $this->refused($result);
+        }
+
+        return $this->purchaseAnswer($t->fresh());
+    }
+
+    private function purchaseRules(): array
+    {
+        return [
             'contact_id' => 'required|integer',
             'status' => 'required|in:received,pending,ordered',
             'lines' => 'required|array|min:1',
@@ -131,58 +273,111 @@ class InventoryController extends ApiController
             'discount_type' => 'nullable|in:fixed,percentage',
             'discount_amount' => 'nullable|numeric|min:0',
             'shipping_charges' => 'nullable|numeric|min:0',
-            'payment' => 'nullable|array',
-            'payment.amount' => 'nullable|numeric|min:0',
-            'payment.method' => 'nullable|string',
-            'payment.account_id' => 'nullable|integer',
             'additional_notes' => 'nullable|string|max:2000',
-            'ref_no' => 'nullable|string|max:191',
-        ]);
+        ];
+    }
+
+    /** The lines and totals of the portal's purchase form. [$t] is the purchase being changed. */
+    private function purchaseForm(Request $request, ?Transaction $t = null): array
+    {
         $business_id = $this->businessId();
+        $old = $t ? $t->purchase_lines()->with('sub_unit')->get()->keyBy('id') : collect();
         $variations = $this->variationsFor($request->input('lines'));
         $taxes = TaxRate::where('business_id', $business_id)->pluck('amount', 'id');
 
         $purchases = [];
         $total_before_tax = 0;
         foreach (array_values($request->input('lines')) as $line) {
+            $was = empty($line['id']) ? null : $old->get($line['id']);
+            if (! empty($line['id']) && (! $was || $was->variation_id != $line['variation_id'])) {
+                abort(404);
+            }
             $v = $variations[$line['variation_id']];
-            $rate = (float) ($taxes[$v->tax_id] ?? 0);
+            $unit = $was ? $this->unitsIn($was) : 1;
+            // a line keeps the tax it was bought with
+            $tax_id = $was ? $was->tax_id : $v->tax_id;
+            $rate = (float) ($taxes[$tax_id] ?? 0);
             $price = (float) $line['purchase_price'];
             $discount = (float) ($line['discount_percent'] ?? 0);
             $net = $price * (1 - $discount / 100);
             $tax = $net * $rate / 100;
             $qty = (float) $line['quantity'];
             $total_before_tax += ($net + $tax) * $qty;
-            $purchases[] = [
+            $row = [
                 'product_id' => $v->product_id, 'variation_id' => $v->id, 'quantity' => $qty,
-                'product_unit_id' => $v->unit_id, 'sub_unit_id' => $v->unit_id,
+                'product_unit_id' => $v->unit_id, 'sub_unit_id' => $was->sub_unit_id ?? $v->unit_id,
                 'pp_without_discount' => $price, 'discount_percent' => $discount, 'purchase_price' => $net,
-                'purchase_line_tax_id' => $rate ? $v->tax_id : '', 'item_tax' => $tax, 'purchase_price_inc_tax' => $net + $tax,
-                // the selling price stays as it is
-                'profit_percent' => (float) $v->profit_percent, 'default_sell_price' => (float) $v->default_sell_price,
+                'purchase_line_tax_id' => $was || $rate ? $tax_id : '', 'item_tax' => $tax, 'purchase_price_inc_tax' => $net + $tax,
+                // the selling price stays as it is (the form's field holds it with tax)
+                'profit_percent' => (float) $v->profit_percent, 'default_sell_price' => (float) $v->sell_price_inc_tax * $unit,
             ];
+            if ($was) {
+                $row += [
+                    'purchase_line_id' => $was->id, 'purchase_order_line_id' => $was->purchase_order_line_id, 'lot_number' => $was->lot_number,
+                    'mfg_date' => $this->formDay($was->mfg_date), 'exp_date' => $this->formDay($was->exp_date),
+                    'secondary_unit_quantity' => (float) $was->secondary_unit_quantity,
+                ];
+            }
+            $purchases[] = $row;
         }
         $discount_type = $request->input('discount_type') ?: '';
         $discount_amount = (float) $request->input('discount_amount', 0);
         $discount = $discount_type == 'percentage' ? $total_before_tax * $discount_amount / 100 : ($discount_type == 'fixed' ? $discount_amount : 0);
         $shipping = (float) $request->input('shipping_charges', 0);
-        $final_total = max($total_before_tax - $discount + $shipping, 0);
-        $pay = (array) $request->input('payment', []);
+        $order_tax = $t ? app(\App\Utils\ReturnUtil::class)->taxOn($business_id, $t->tax_id, max($total_before_tax - $discount, 0)) : 0.0;
 
-        $form = [
-            'contact_id' => $request->input('contact_id'), 'ref_no' => (string) $request->input('ref_no', ''),
-            'transaction_date' => $this->formDate(), 'status' => $request->input('status'),
-            'location_id' => $request->input('location_id'), 'exchange_rate' => 1,
+        return [
+            'contact_id' => $request->input('contact_id'), 'status' => $request->input('status'), 'exchange_rate' => 1,
             'purchases' => $purchases,
             'total_before_tax' => $total_before_tax, 'discount_type' => $discount_type, 'discount_amount' => $discount_amount,
-            'tax_id' => '', 'tax_amount' => 0, 'shipping_charges' => $shipping, 'final_total' => $final_total,
+            'tax_amount' => $order_tax, 'shipping_charges' => $shipping,
+            'final_total' => max($total_before_tax - $discount + $order_tax + $shipping + ($t ? $this->additionalExpenses($t) : 0), 0),
             'additional_notes' => (string) $request->input('additional_notes', ''),
-            'payment' => [['amount' => (float) ($pay['amount'] ?? 0), 'method' => $pay['method'] ?? 'cash',
-                'account_id' => $pay['account_id'] ?? null, 'paid_on' => $this->formDate(), 'note' => '']],
         ];
+    }
 
-        return $this->saveThrough($request, '/purchases', $form, 'purchase',
-            fn ($sub) => app(PurchaseController::class)->store($sub), fn ($id) => $this->purchase($id));
+    /** A purchase the user may open: at their locations, and their own when that is all they may see. */
+    private function ownPurchase($id): Transaction
+    {
+        $query = $this->scoped('purchase');
+        if (! auth()->user()->can('purchase.view') && auth()->user()->can('view_own_purchase')) {
+            $query->where('created_by', auth()->id());
+        }
+
+        return $query->findOrFail($id);
+    }
+
+    /** Why a purchase may no longer be changed, as the portal says it; null when it may. */
+    private function editBlocked(Transaction $t): ?string
+    {
+        $util = app(\App\Utils\TransactionUtil::class);
+        $days = session('business.transaction_edit_days');
+        if (! $util->canBeEdited($t, $days)) {
+            return __('messages.transaction_edit_not_allowed', ['days' => $days]);
+        }
+
+        return $util->isReturnExist($t->id) ? __('lang_v1.return_exist') : null;
+    }
+
+    private function inOtherCurrency(Transaction $t): bool
+    {
+        return session('business.purchase_in_diff_currency') == 1 || ! in_array((float) $t->exchange_rate, [0.0, 1.0], true);
+    }
+
+    private function additionalExpenses(Transaction $t): float
+    {
+        return (float) collect(range(1, 4))->sum(fn ($i) => (float) $t->{'additional_expense_value_'.$i});
+    }
+
+    /** How many stock units one unit of this line holds (12 when it was bought by the dozen). */
+    private function unitsIn($line): float
+    {
+        return (float) ($line->sub_unit->base_unit_multiplier ?? 1) ?: 1.0;
+    }
+
+    private function formDay($date): ?string
+    {
+        return empty($date) ? null : \Carbon::parse($date)->format(session('business.date_format'));
     }
 
     /** A payment on a purchase, through the portal's payment form. */
@@ -191,7 +386,7 @@ class InventoryController extends ApiController
         $this->requireAny(['purchase.payments']);
         $request->validate(['amount' => 'required|numeric|gt:0', 'method' => 'required|string',
             'account_id' => 'nullable|integer', 'note' => 'nullable|string|max:1000']);
-        $t = $this->scoped('purchase')->findOrFail($id);
+        $t = $this->ownPurchase($id);
         if ($t->payment_status == 'paid') {
             return response()->json(['message' => __('lang_v1.sale_already_paid')], 422);
         }
@@ -203,7 +398,7 @@ class InventoryController extends ApiController
             return $this->refused($result);
         }
 
-        return $this->purchase($t->id);
+        return $this->purchaseAnswer($t->fresh());
     }
 
     // ---------------------------------------------------------------- transfers

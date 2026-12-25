@@ -11,6 +11,8 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/paged_list.dart';
+import '../../core/widgets/record_list.dart';
+import 'contact_form.dart';
 
 /// Customers or suppliers, searchable; adding one.
 class ContactsScreen extends ConsumerStatefulWidget {
@@ -46,11 +48,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
               icon: const Icon(Icons.person_add_alt),
               label: Text(context.tr('add_contact')),
               onPressed: () async {
-                final created = await showModalBottomSheet<bool>(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) => _NewContact(type: widget.type),
-                );
+                final created = await openForm(context, ContactForm(type: widget.type));
                 if (created == true) setState(() => _reload++);
               },
             )
@@ -90,84 +88,6 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
           ),
         ),
       ]),
-    );
-  }
-}
-
-class _NewContact extends ConsumerStatefulWidget {
-  const _NewContact({required this.type});
-  final String type;
-
-  @override
-  ConsumerState<_NewContact> createState() => _NewContactState();
-}
-
-class _NewContactState extends ConsumerState<_NewContact> {
-  final _form = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _business = TextEditingController();
-  final _mobile = TextEditingController();
-  final _email = TextEditingController();
-  final _city = TextEditingController();
-  final _address = TextEditingController();
-  final _tax = TextEditingController();
-  bool _busy = false;
-
-  Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
-    setState(() => _busy = true);
-    try {
-      await ref.read(apiProvider).post('/contacts', {
-        'type': widget.type,
-        'name': _name.text.trim(),
-        if (_business.text.trim().isNotEmpty) 'supplier_business_name': _business.text.trim(),
-        'mobile': _mobile.text.trim(),
-        if (_email.text.trim().isNotEmpty) 'email': _email.text.trim(),
-        if (_city.text.trim().isNotEmpty) 'city': _city.text.trim(),
-        if (_address.text.trim().isNotEmpty) 'address_line_1': _address.text.trim(),
-        if (_tax.text.trim().isNotEmpty) 'tax_number': _tax.text.trim(),
-      });
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) showError(context, e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    String? req(String? v) => (v ?? '').trim().isEmpty ? context.tr('required') : null;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
-      child: Form(
-        key: _form,
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(context.tr('add_contact'), style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 12),
-            TextFormField(controller: _name, decoration: InputDecoration(labelText: context.tr('name')), validator: widget.type == 'customer' ? req : null),
-            if (widget.type == 'supplier') ...[
-              const SizedBox(height: 10),
-              TextFormField(controller: _business, decoration: InputDecoration(labelText: context.tr('business_name'))),
-            ],
-            const SizedBox(height: 10),
-            TextFormField(controller: _mobile, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: context.tr('mobile')), validator: req),
-            const SizedBox(height: 10),
-            TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: context.tr('email'))),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: TextFormField(controller: _city, decoration: InputDecoration(labelText: context.tr('city')))),
-              const SizedBox(width: 8),
-              Expanded(child: TextFormField(controller: _tax, decoration: InputDecoration(labelText: context.tr('tax_number')))),
-            ]),
-            const SizedBox(height: 10),
-            TextFormField(controller: _address, decoration: InputDecoration(labelText: context.tr('address'))),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: _busy ? null : _save, child: Text(context.tr('save'))),
-          ]),
-        ),
-      ),
     );
   }
 }

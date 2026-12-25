@@ -55,6 +55,9 @@ Route::prefix('v1')
         Route::get('purchases', [$v1.'InventoryController', 'purchases']);
         Route::post('purchases', [$v1.'InventoryController', 'storePurchase']);
         Route::get('purchases/{id}', [$v1.'InventoryController', 'purchase']);
+        Route::put('purchases/{id}', [$v1.'InventoryController', 'updatePurchase']);
+        Route::delete('purchases/{id}', [$v1.'InventoryController', 'deletePurchase']);
+        Route::post('purchases/{id}/return', [$v1.'InventoryController', 'returnPurchase']);
         Route::post('purchases/{id}/payments', [$v1.'InventoryController', 'payPurchase']);
         Route::get('stock-transfers', [$v1.'InventoryController', 'transfers']);
         Route::post('stock-transfers', [$v1.'InventoryController', 'storeTransfer']);
@@ -112,6 +115,8 @@ Route::prefix('v1')
         Route::get('contacts', [$v1.'ContactController', 'index']);
         Route::post('contacts', [$v1.'ContactController', 'store']);
         Route::get('contacts/{id}', [$v1.'ContactController', 'show']);
+        Route::put('contacts/{id}', [$v1.'ContactController', 'update']);
+        Route::get('contacts/{id}/ledger', [$v1.'ContactController', 'ledger']);
         Route::post('contacts/{id}/pay-due', [$v1.'ContactController', 'payDue']);
 
         Route::get('sells', [$v1.'SellController', 'index']);

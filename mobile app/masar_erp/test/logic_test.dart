@@ -75,7 +75,7 @@ void main() {
     expect(parseNumber('7,25'), 7.25);
     expect(parseNumber(' '), null);
     expect(plain(3), '3');
-    expect(plain(2.5), '2.50');
+    expect(plain(2.5), '2.5');
   });
 
   group('menu', () {

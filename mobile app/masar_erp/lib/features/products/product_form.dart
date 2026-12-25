@@ -5,6 +5,7 @@ import '../../core/auth/session.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/lookups.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/scan.dart';
 import '../pos/pos_screen.dart';
 
 /// Adds a single product, or changes one ([product] is its details from the API).
@@ -86,7 +87,7 @@ class _ProductFormState extends ConsumerState<ProductForm> {
                 child: Column(children: [
                   TextFormField(controller: _name, decoration: InputDecoration(labelText: context.tr('product_name')), validator: _required),
                   const SizedBox(height: 10),
-                  TextFormField(controller: _sku, decoration: InputDecoration(labelText: context.tr('sku'), hintText: context.tr('sku_auto'))),
+                  TextFormField(controller: _sku, decoration: InputDecoration(labelText: context.tr('sku'), hintText: context.tr('sku_auto'), suffixIcon: ScanIcon(onCode: (code) => _sku.text = code))),
                   const SizedBox(height: 10),
                   _pick(context.tr('unit'), _unit, units, (v) => setState(() => _unit = v), label: (u) => '${u['name']} (${u['short_name']})', optional: false),
                   const SizedBox(height: 10),

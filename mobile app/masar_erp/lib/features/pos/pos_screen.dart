@@ -7,12 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/session.dart';
 import '../../core/format.dart';
 import '../../core/l10n/strings.dart';
+import '../../core/lookups.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/motion_art.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/paged_list.dart';
+import '../../core/widgets/scan.dart';
 import '../register/open_register.dart';
 import 'cart.dart';
 import 'checkout_screen.dart';
@@ -49,13 +51,42 @@ class _Pos extends ConsumerStatefulWidget {
 class _PosState extends ConsumerState<_Pos> {
   String _query = '';
   Timer? _debounce;
+  final _search = TextEditingController();
 
   int get _locationId => widget.register['location_id'] as int;
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _search.dispose();
     super.dispose();
+  }
+
+  /// Puts the product with this barcode in the cart and says what it was;
+  /// null when no single product here has it.
+  Future<String?> _addCode(String code) async {
+    final res = await ref.read(apiProvider).get('/pos/products', query: {'location_id': _locationId, 'code': code, 'per_page': 2});
+    final found = listOf(res, 'data');
+    if (found.length != 1 || !mounted) return null;
+    final p = PosProduct.fromJson(found.first);
+    final qty = toDouble(found.first['scanned_quantity'] ?? 1);
+    ref.read(cartProvider.notifier).add(p, qty > 0 ? qty : 1);
+    final fmt = ref.read(fmtProvider);
+    return '${p.name}\n${qty == 1 ? '' : '${fmt.qty(qty)} × '}${fmt.money(p.price)}';
+  }
+
+  /// A barcode reader types the code and presses Enter.
+  Future<void> _submitted(String text) async {
+    final code = text.trim();
+    if (code.isEmpty) return;
+    try {
+      if (await _addCode(code) == null) return;
+      _debounce?.cancel();
+      _search.clear();
+      if (mounted) setState(() => _query = '');
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
   }
 
   @override
@@ -80,7 +111,18 @@ class _PosState extends ConsumerState<_Pos> {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
           child: TextField(
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: context.tr('search_products')),
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: context.tr('search_products'),
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.qr_code_scanner),
+                tooltip: context.tr('scan_barcode'),
+                onPressed: () => scanMany(context, onCode: _addCode, summary: const _CartSummary()),
+              ),
+            ),
+            onSubmitted: _submitted,
             onChanged: (v) {
               _debounce?.cancel();
               _debounce = Timer(const Duration(milliseconds: 350), () => setState(() => _query = v.trim()));
@@ -132,6 +174,21 @@ class _PosState extends ConsumerState<_Pos> {
             ),
       ),
     );
+  }
+}
+
+/// What is in the cart so far, under the camera.
+class _CartSummary extends ConsumerWidget {
+  const _CartSummary();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fmt = ref.watch(fmtProvider);
+    final cart = ref.watch(cartProvider);
+    return Row(children: [
+      Expanded(child: Text('${context.tr('items')}: ${fmt.qty(cart.itemCount)}')),
+      Text(fmt.money(cart.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+    ]);
   }
 }
 
@@ -239,6 +296,8 @@ double? parseNumber(String s) {
   return t.isEmpty ? null : double.tryParse(t);
 }
 
-String plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+/// A number for a field to be edited: up to four decimals, as the server keeps
+/// them, so opening and saving a form changes nothing by itself.
+String plain(double v) => v.toStringAsFixed(4).replaceFirst(RegExp(r'\.?0+$'), '');
 
 double moneyOf(dynamic v) => toDouble(v);

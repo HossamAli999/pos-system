@@ -20,6 +20,7 @@ import '../features/inventory/stock_screens.dart';
 import '../features/auth/login_screen.dart';
 import '../features/contacts/contact_screen.dart';
 import '../features/contacts/contacts_screen.dart';
+import '../features/contacts/ledger_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/menu/menu_screen.dart';
 import '../features/portal/portal_screen.dart';
@@ -72,8 +73,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(path: '/contacts/:type', builder: (_, s) => ContactsScreen(type: s.pathParameters['type']!)),
       GoRoute(path: '/contact/:id', builder: (_, s) => ContactScreen(id: int.parse(s.pathParameters['id']!))),
+      GoRoute(path: '/contact/:id/ledger', builder: (_, s) => LedgerScreen(id: int.parse(s.pathParameters['id']!))),
       GoRoute(path: '/products', builder: (_, _) => const ProductsScreen()),
       GoRoute(path: '/purchases', builder: (_, _) => const PurchasesScreen()),
+      GoRoute(path: '/purchases/:id', builder: (_, s) => PurchaseScreen(id: int.parse(s.pathParameters['id']!))),
       GoRoute(path: '/stock-transfers', builder: (_, _) => const TransfersScreen()),
       GoRoute(path: '/stock-adjustments', builder: (_, _) => const AdjustmentsScreen()),
       GoRoute(path: '/expenses', builder: (_, _) => const ExpensesScreen()),

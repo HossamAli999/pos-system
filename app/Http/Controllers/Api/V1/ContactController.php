@@ -63,6 +63,9 @@ class ContactController extends ApiController
         $data['total_purchase'] = (float) $info->total_purchase;
         $data['purchase_paid'] = (float) $info->purchase_paid;
         $data['opening_balance'] = (float) $info->opening_balance;
+        $data['credit_limit'] = $contact->credit_limit === null ? null : (float) $contact->credit_limit;
+        $data['can_edit'] = collect($contact->type == 'both' ? ['customer', 'supplier'] : [$contact->type])
+            ->contains(fn ($type) => auth()->user()->can($type.'.update'));
         // what the customer still owes us, and what we still owe the supplier
         $data['sell_due'] = (float) $info->total_invoice - (float) $info->invoice_received;
         $data['purchase_due'] = (float) $info->total_purchase - (float) $info->purchase_paid;
@@ -90,6 +93,8 @@ class ContactController extends ApiController
 
         $input = $request->only(['type', 'name', 'supplier_business_name', 'mobile', 'email', 'tax_number',
             'city', 'state', 'country', 'address_line_1', 'zip_code', 'contact_id', ]);
+        // the portal's form builds the name from its parts, so it needs one to show
+        $input['first_name'] = $input['name'] ?? null;
         $input['business_id'] = $this->businessId();
         $input['created_by'] = auth()->user()->id;
 
@@ -99,6 +104,95 @@ class ContactController extends ApiController
         }
 
         return response()->json(['data' => $this->formatContact($result['data']->fresh())], 201);
+    }
+
+    /**
+     * Changes a contact through the portal's form. That form clears what it
+     * is not sent for some fields, so those go back as they are.
+     */
+    public function update(Request $request, $id)
+    {
+        $contact = Contact::where('business_id', $this->businessId())->whereIn('type', $this->viewableTypes())->findOrFail($id);
+        $request->validate([
+            'name' => 'required_without:supplier_business_name|nullable|string|max:191',
+            'supplier_business_name' => 'nullable|string|max:191',
+            'mobile' => 'required|string|max:191',
+            'email' => 'nullable|email|max:191',
+            'credit_limit' => 'nullable|numeric|min:0',
+        ]);
+
+        $form = $request->only(['supplier_business_name', 'mobile', 'email', 'tax_number', 'city', 'state', 'country', 'address_line_1', 'zip_code']);
+        $name = trim((string) $request->input('name'));
+        $form += $name === trim((string) $contact->name) && ! empty($contact->first_name)
+            ? $contact->only(['prefix', 'first_name', 'middle_name', 'last_name'])
+            : ['prefix' => null, 'first_name' => $name, 'middle_name' => null, 'last_name' => null];
+        $credit = $request->has('credit_limit') ? $request->input('credit_limit') : $contact->credit_limit;
+        $form['credit_limit'] = $credit === null ? '' : (float) $credit;
+        $form['is_export'] = $contact->is_export;
+        $form['opening_balance'] = $this->openingBalanceDue($contact->id);
+
+        $result = $this->portal($request, '/contacts/'.$contact->id, $form,
+            fn ($sub) => app(\App\Http\Controllers\ContactController::class)->update($sub, $contact->id), true);
+        if (! $result['success']) {
+            return $this->refused($result);
+        }
+
+        return $this->show($contact->id);
+    }
+
+    /** What is left of the opening balance: the portal's form shows this and adds what was paid of it. */
+    private function openingBalanceDue($contact_id): float
+    {
+        $t = \App\Transaction::where('business_id', $this->businessId())->where('contact_id', $contact_id)->where('type', 'opening_balance')->first();
+
+        return $t ? (float) $t->final_total - (float) app(\App\Utils\TransactionUtil::class)->getTotalAmountPaid($t->id) : 0.0;
+    }
+
+    /** The contact's ledger between two dates, from the portal's own ledger. */
+    public function ledger(Request $request, $id)
+    {
+        $contact = Contact::where('business_id', $this->businessId())->whereIn('type', $this->viewableTypes())->findOrFail($id);
+        $request->validate(['start_date' => 'required|date_format:Y-m-d', 'end_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
+            'location_id' => 'nullable|integer', ]);
+        if ($request->filled('location_id')) {
+            $this->assertLocation($request->input('location_id'));
+        }
+        $ledger = app(\App\Utils\TransactionUtil::class)->getLedgerDetails($contact->id, $request->input('start_date'), $request->input('end_date'),
+            'format_1', $request->input('location_id'));
+
+        $balance = 0;
+        $rows = [];
+        foreach ($ledger['ledger'] as $i => $line) {
+            $debit = (float) ($line['debit'] ?: 0);
+            $credit = (float) ($line['credit'] ?: 0);
+            // money taken from an advance was counted when the advance was paid
+            if (($line['payment_method_key'] ?? '') != 'advance') {
+                $balance += $debit - $credit;
+            }
+            $rows[] = [
+                'date' => (string) $line['date'],
+                'kind' => $i == 0 ? 'opening' : ($line['transaction_type'] ?? 'payment'),
+                'type' => $line['type'],
+                'ref_no' => $line['ref_no'],
+                'location' => $line['location'],
+                'method' => $line['payment_method'],
+                'debit' => $debit,
+                'credit' => $credit,
+                'balance' => round($balance, 4),
+                'note' => trim(html_entity_decode(strip_tags(str_replace('<small>', ' ', (string) $line['others'])))),
+                'transaction_id' => $line['transaction_id'] ?? null,
+            ];
+        }
+
+        return response()->json(['data' => [
+            'rows' => $rows,
+            'beginning_balance' => (float) $ledger['beginning_balance'],
+            'total_invoice' => (float) $ledger['total_invoice'],
+            'total_purchase' => (float) $ledger['total_purchase'],
+            'total_paid' => (float) $ledger['total_paid'],
+            'ledger_discount' => (float) $ledger['ledger_discount'],
+            'balance_due' => (float) $ledger['balance_due'],
+        ]]);
     }
 
     /**

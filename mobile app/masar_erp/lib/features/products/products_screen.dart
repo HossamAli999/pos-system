@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/paged_list.dart';
 import '../../core/widgets/record_list.dart';
+import '../../core/widgets/scan.dart';
 import 'product_form.dart';
 
 /// Products with prices; tap for stock at each location.
@@ -25,10 +26,12 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   String _q = '';
   int _reload = 0;
   Timer? _t;
+  final _search = TextEditingController();
 
   @override
   void dispose() {
     _t?.cancel();
+    _search.dispose();
     super.dispose();
   }
 
@@ -52,7 +55,15 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
           child: TextField(
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: context.tr('search_products')),
+            controller: _search,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: context.tr('search_products'),
+              suffixIcon: ScanIcon(onCode: (code) {
+                _search.text = code;
+                setState(() => _q = code);
+              }),
+            ),
             onChanged: (v) {
               _t?.cancel();
               _t = Timer(const Duration(milliseconds: 350), () => setState(() => _q = v.trim()));

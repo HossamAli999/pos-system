@@ -2410,4 +2410,54 @@ class ProductUtil extends Util
             $vld->save();
         }
     }
+
+    /**
+     * The product and weight in a label printed by a weighing scale, read as
+     * the business's scale settings lay it out.
+     *
+     * @return array ['success' => bool, 'variation_id' => int, 'qty' => float] or ['success' => false, 'msg' => string]
+     */
+    public function parseWeighingBarcode($scale_barcode)
+    {
+        $business_id = session()->get('user.business_id');
+
+        $scale_setting = session()->get('business.weighing_scale_setting');
+
+        $error_msg = trans('messages.something_went_wrong');
+
+        //Check for prefix.
+        if ((strlen($scale_setting['label_prefix']) == 0) || \Illuminate\Support\Str::startsWith($scale_barcode, $scale_setting['label_prefix'])) {
+            $scale_barcode = substr($scale_barcode, strlen($scale_setting['label_prefix']));
+
+            //Get product sku, trim left side 0
+            $sku = ltrim(substr($scale_barcode, 0, $scale_setting['product_sku_length'] + 1), '0');
+
+            //Get quantity integer
+            $qty_int = substr($scale_barcode, $scale_setting['product_sku_length'] + 1, $scale_setting['qty_length'] + 1);
+
+            //Get quantity decimal
+            $qty_decimal = '0.'.substr($scale_barcode, $scale_setting['product_sku_length'] + $scale_setting['qty_length'] + 2, $scale_setting['qty_length_decimal'] + 1);
+
+            $qty = (float) $qty_int + (float) $qty_decimal;
+
+            //Find the variation id
+            $result = $this->filterProduct($business_id, $sku, null, false, null, [], ['sub_sku'], false, 'exact')->first();
+
+            if (! empty($result)) {
+                return ['variation_id' => $result->variation_id,
+                    'qty' => $qty,
+                    'success' => true,
+                ];
+            } else {
+                $error_msg = trans('lang_v1.sku_not_match', ['sku' => $sku]);
+            }
+        } else {
+            $error_msg = trans('lang_v1.prefix_did_not_match');
+        }
+
+        return [
+            'success' => false,
+            'msg' => $error_msg,
+        ];
+    }
 }

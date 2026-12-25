@@ -106,6 +106,24 @@ class ApiController extends Controller
         return response()->json(['message' => $result['msg'] ?: __('messages.something_went_wrong')], $status);
     }
 
+    /**
+     * Matches a scanned barcode with an SKU exactly. Some phones read a
+     * 12-digit UPC as a 13-digit EAN with a zero before it, and some the
+     * other way round, so both spellings are the same code.
+     */
+    protected function exactCode($code): callable
+    {
+        $code = trim((string) $code);
+        $codes = [$code];
+        if (ctype_digit($code) && strlen($code) == 13 && $code[0] === '0') {
+            $codes[] = substr($code, 1);
+        } elseif (ctype_digit($code) && strlen($code) == 12) {
+            $codes[] = '0'.$code;
+        }
+
+        return fn ($w) => $w->whereIn('variations.sub_sku', $codes)->orWhereIn('p.sku', $codes);
+    }
+
     /** Refuses a location of another business or one the user may not use. */
     protected function assertLocation($location_id): void
     {

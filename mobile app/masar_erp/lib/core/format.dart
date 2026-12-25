@@ -2,6 +2,9 @@ import 'package:intl/intl.dart';
 
 import 'models/me.dart';
 
+/// Keeps '3 Pc(s) × $ 350.00' reading left to right inside an Arabic line.
+String ltr(String text) => '\u2066$text\u2069';
+
 /// Numbers, money and dates in the business's own format (as the portal
 /// shows them): its thousand and decimal separators, currency symbol and
 /// where it goes, decimal places and date format.

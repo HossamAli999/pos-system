@@ -81,13 +81,13 @@ class CartController extends Notifier<Cart> {
   @override
   Cart build() => const Cart();
 
-  void add(PosProduct p) {
+  void add(PosProduct p, [double qty = 1]) {
     final lines = [...state.lines];
     final i = lines.indexWhere((l) => l.product.variationId == p.variationId);
     if (i >= 0) {
-      lines[i].quantity += 1;
+      lines[i].quantity += qty;
     } else {
-      lines.add(CartLine(product: p));
+      lines.add(CartLine(product: p, quantity: qty));
     }
     state = state.copyWith(lines: lines);
   }

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/session.dart';
@@ -8,10 +9,12 @@ import '../../core/lookups.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/fields.dart';
 import '../../core/widgets/record_list.dart';
 import '../contacts/contact_picker.dart';
 import '../pos/pos_screen.dart';
 import 'item_picker.dart';
+import 'purchase_return.dart';
 
 class PurchasesScreen extends ConsumerStatefulWidget {
   const PurchasesScreen({super.key});
@@ -83,7 +86,10 @@ class PurchaseScreen extends ConsumerWidget {
     final me = ref.watch(meProvider);
     final value = ref.watch(_purchaseProvider(id));
     return Scaffold(
-      appBar: AppBar(title: Text('${value.value?['ref_no'] ?? context.tr('purchases')}')),
+      appBar: AppBar(
+        title: Text('${value.value?['ref_no'] ?? context.tr('purchases')}'),
+        actions: [if (value.hasValue) _PurchaseMenu(purchase: value.value!, onChanged: () => ref.invalidate(_purchaseProvider(id)))],
+      ),
       body: AsyncBody(
         value: value,
         onRetry: () => ref.invalidate(_purchaseProvider(id)),
@@ -104,18 +110,29 @@ class PurchaseScreen extends ConsumerWidget {
               title: context.tr('items'),
               child: Column(children: [
                 for (final l in (p['lines'] as List).cast<Map>())
-                  InfoRow('${l['name']}\n${fmt.qty(toDouble(l['quantity']))} × ${fmt.money(toDouble(l['purchase_price_inc_tax']))}',
+                  InfoRow('${l['name']}\n${ltr('${fmt.qty(toDouble(l['quantity']))} ${l['unit'] ?? ''} × ${fmt.money(toDouble(l['purchase_price_inc_tax']))}')}'
+                          '${toDouble(l['quantity_returned']) > 0 ? '\n${context.tr('returned')}: ${fmt.qty(toDouble(l['quantity_returned']))}' : ''}',
                       fmt.money(toDouble(l['quantity']) * toDouble(l['purchase_price_inc_tax']))),
               ]),
             ),
             Section(
               child: Column(children: [
+                if (toDouble(p['discount_amount']) > 0)
+                  InfoRow(context.tr('discount'), p['discount_type'] == 'percentage' ? '${plain(toDouble(p['discount_amount']))}%' : fmt.money(toDouble(p['discount_amount']))),
+                if (toDouble(p['tax_amount']) > 0) InfoRow(context.tr('tax'), fmt.money(toDouble(p['tax_amount']))),
+                if (toDouble(p['additional_expenses']) > 0) InfoRow(context.tr('additional_expenses'), fmt.money(toDouble(p['additional_expenses']))),
                 if (toDouble(p['shipping_charges']) > 0) InfoRow(context.tr('shipping'), fmt.money(toDouble(p['shipping_charges']))),
                 InfoRow(context.tr('total'), fmt.money(toDouble(p['final_total'])), bold: true),
                 InfoRow(context.tr('paid'), fmt.money(toDouble(p['total_paid'])), valueColor: Brand.tone(context, Brand.success)),
                 if (due > 0) InfoRow(context.tr('due'), fmt.money(due), bold: true, valueColor: Brand.tone(context, Brand.danger)),
               ]),
             ),
+            if (p['return'] != null)
+              Section(
+                title: context.tr('purchase_return'),
+                child: InfoRow('${p['return']['ref_no']}\n${fmt.date(Fmt.parse(p['return']['transaction_date']))}', fmt.money(toDouble(p['return']['final_total'])), bold: true),
+              ),
+            if ('${p['additional_notes'] ?? ''}'.isNotEmpty) Section(title: context.tr('note'), child: Text('${p['additional_notes']}')),
             if (due > 0 && me.can('purchase.payments'))
               FilledButton.icon(
                 icon: const Icon(Icons.add_card),
@@ -128,6 +145,52 @@ class PurchaseScreen extends ConsumerWidget {
           ]);
         },
       ),
+    );
+  }
+}
+
+/// Editing, returning and deleting a purchase, each when the user may.
+class _PurchaseMenu extends ConsumerWidget {
+  const _PurchaseMenu({required this.purchase, required this.onChanged});
+  final Map<String, dynamic> purchase;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = purchase;
+    if (p['can_edit'] != true && p['can_return'] != true && p['can_delete'] != true) return const SizedBox.shrink();
+    return PopupMenuButton<String>(
+      onSelected: (action) async {
+        switch (action) {
+          case 'edit':
+            if (p['edit_blocked'] != null) {
+              showError(context, '${p['edit_blocked']}');
+            } else if (p['edit_in_portal'] == true) {
+              await context.push('/portal?path=${Uri.encodeQueryComponent('/purchases/${p['id']}/edit')}');
+              onChanged();
+            } else if (await openForm(context, PurchaseForm(purchase: p)) == true) {
+              onChanged();
+            }
+          case 'return':
+            if (await openForm(context, PurchaseReturnForm(purchase: p)) == true) onChanged();
+          case 'delete':
+            if (!await confirm(context, context.tr('delete_purchase_confirm', {'ref': p['ref_no']}), yes: context.tr('delete'), danger: true)) return;
+            try {
+              await ref.read(apiProvider).delete('/purchases/${p['id']}');
+              if (context.mounted) Navigator.of(context).pop();
+            } catch (e) {
+              if (context.mounted) showError(context, e);
+            }
+        }
+      },
+      itemBuilder: (_) => [
+        for (final (key, icon, label, show) in [
+          ('edit', Icons.edit_outlined, 'edit_purchase', p['can_edit'] == true),
+          ('return', Icons.assignment_return_outlined, p['return'] == null ? 'return_goods' : 'edit_return', p['can_return'] == true),
+          ('delete', Icons.delete_outline, 'delete_purchase', p['can_delete'] == true),
+        ])
+          if (show) PopupMenuItem(value: key, child: Row(children: [Icon(icon, size: 20), const SizedBox(width: 12), Text(context.tr(label))])),
+      ],
     );
   }
 }
@@ -178,7 +241,19 @@ Future<bool> payDialog(BuildContext context, WidgetRef ref,
 }
 
 class _Line {
-  _Line(this.item) : price = item.purchasePrice;
+  _Line(this.item)
+      : id = null,
+        price = item.purchasePrice;
+
+  /// A line already on the purchase, with the price, unit and tax it was bought with.
+  _Line.of(Map<String, dynamic> l)
+      : id = l['id'] as int,
+        item = StockItem(variationId: l['variation_id'] as int, name: '${l['name']}', unit: l['unit'] as String?, taxRate: toDouble(l['tax_rate'])),
+        qty = toDouble(l['quantity']),
+        price = toDouble(l['price_before_discount']),
+        discount = toDouble(l['discount_percent']);
+
+  final int? id;
   final StockItem item;
   double qty = 1;
   double price;
@@ -187,24 +262,26 @@ class _Line {
   double get total => net * (1 + item.taxRate / 100) * qty;
 }
 
-/// A new purchase: supplier, location, status, items, discount, shipping and a first payment.
+/// A new purchase, or [purchase] to change: supplier, location, status, items, discount, shipping and a first payment.
 class PurchaseForm extends ConsumerStatefulWidget {
-  const PurchaseForm({super.key});
+  const PurchaseForm({super.key, this.purchase});
+  final Map<String, dynamic>? purchase;
 
   @override
   ConsumerState<PurchaseForm> createState() => _PurchaseFormState();
 }
 
 class _PurchaseFormState extends ConsumerState<PurchaseForm> {
-  int? _location;
-  Map<String, dynamic>? _supplier;
-  String _status = 'received';
-  final _lines = <_Line>[];
-  final _discount = TextEditingController(text: '0');
-  final _shipping = TextEditingController(text: '0');
+  late final _old = widget.purchase;
+  late int? _location = _old?['location_id'] as int?;
+  late Map<String, dynamic>? _supplier = _old == null ? null : {'id': _old['contact_id'], 'name': _old['contact_name']};
+  late String _status = '${_old?['status'] ?? 'received'}';
+  late final _lines = <_Line>[if (_old != null) for (final l in listOf(_old, 'lines')) _Line.of(l)];
+  late final _discount = TextEditingController(text: plain(toDouble(_old?['discount_amount'])));
+  late final _shipping = TextEditingController(text: plain(toDouble(_old?['shipping_charges'])));
   final _paid = TextEditingController(text: '0');
-  final _note = TextEditingController();
-  String _discountType = 'fixed';
+  late final _note = TextEditingController(text: '${_old?['additional_notes'] ?? ''}');
+  late String _discountType = _old?['discount_type'] == 'percentage' ? 'percentage' : 'fixed';
   String? _method;
   bool _busy = false;
 
@@ -214,7 +291,9 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
     return _discountType == 'percentage' ? _subtotal * d / 100 : d;
   }
 
-  double get _total => (_subtotal - _orderDiscount + (parseNumber(_shipping.text) ?? 0)).clamp(0, double.infinity).toDouble();
+  double get _orderTax => (_subtotal - _orderDiscount).clamp(0, double.infinity) * toDouble(_old?['tax_rate']) / 100;
+  double get _expenses => toDouble(_old?['additional_expenses']);
+  double get _total => (_subtotal - _orderDiscount + _orderTax + _expenses + (parseNumber(_shipping.text) ?? 0)).clamp(0, double.infinity).toDouble();
 
   Future<void> _save(List<Map<String, dynamic>> methods) async {
     if (_location == null || _supplier == null || _lines.isEmpty) {
@@ -224,19 +303,27 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
     setState(() => _busy = true);
     try {
       final m = methods.where((x) => x['key'] == (_method ?? 'cash')).firstOrNull;
-      await ref.read(apiProvider).post('/purchases', {
-        'location_id': _location,
+      final body = {
         'contact_id': _supplier!['id'],
         'status': _status,
         'lines': [
-          for (final l in _lines) {'variation_id': l.item.variationId, 'quantity': l.qty, 'purchase_price': l.price, 'discount_percent': l.discount},
+          for (final l in _lines) {'id': ?l.id, 'variation_id': l.item.variationId, 'quantity': l.qty, 'purchase_price': l.price, 'discount_percent': l.discount},
         ],
         'discount_type': _discountType,
         'discount_amount': parseNumber(_discount.text) ?? 0,
         'shipping_charges': parseNumber(_shipping.text) ?? 0,
         'additional_notes': _note.text,
-        'payment': {'amount': parseNumber(_paid.text) ?? 0, 'method': _method ?? 'cash', 'account_id': m?['account_id']},
-      });
+      };
+      final api = ref.read(apiProvider);
+      if (_old != null) {
+        await api.put('/purchases/${_old['id']}', body);
+      } else {
+        await api.post('/purchases', {
+          ...body,
+          'location_id': _location,
+          'payment': {'amount': parseNumber(_paid.text) ?? 0, 'method': _method ?? 'cash', 'account_id': m?['account_id']},
+        });
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) showError(context, e);
@@ -283,7 +370,7 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
     final methods = lookups.hasValue ? listOf(lookups.value!, 'payment_methods') : <Map<String, dynamic>>[];
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('add_purchase'))),
+      appBar: AppBar(title: Text(context.tr(_old == null ? 'add_purchase' : 'edit_purchase'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         Card(
           child: ListTile(
@@ -299,11 +386,14 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
         ),
         Section(
           child: Column(children: [
-            LocationField(value: _location, onChanged: (v) => setState(() {
-                  _location = v;
-                  _lines.clear();
-                })),
-            const SizedBox(height: 10),
+            // stock was received at its location, so that stays
+            if (_old == null) ...[
+              LocationField(value: _location, onChanged: (v) => setState(() {
+                    _location = v;
+                    _lines.clear();
+                  })),
+              const SizedBox(height: 10),
+            ],
             SegmentedButton<String>(
               showSelectedIcon: false,
               segments: [for (final s in ['received', 'pending', 'ordered']) ButtonSegment(value: s, label: Text(context.tr(s)))],
@@ -331,7 +421,7 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(l.item.name),
-                      subtitle: Text('${fmt.qty(l.qty)} × ${fmt.money(l.price)}${l.discount > 0 ? '  −${plain(l.discount)}%' : ''}'
+                      subtitle: Text('${ltr('${fmt.qty(l.qty)} ${l.item.unit ?? ''} × ${fmt.money(l.price)}${l.discount > 0 ? '  −${plain(l.discount)}%' : ''}')}'
                           '${l.item.taxRate > 0 ? '  +${plain(l.item.taxRate)}% ${context.tr('tax')}' : ''}'),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(fmt.money(l.total), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -369,10 +459,12 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
             ),
             const SizedBox(height: 8),
             InfoRow(context.tr('subtotal'), fmt.money(_subtotal)),
+            if (_orderTax > 0) InfoRow(context.tr('tax'), fmt.money(_orderTax)),
+            if (_expenses > 0) InfoRow(context.tr('additional_expenses'), fmt.money(_expenses)),
             InfoRow(context.tr('total'), fmt.money(_total), bold: true),
           ]),
         ),
-        Section(
+        if (_old == null) Section(
           title: context.tr('payments'),
           child: Column(children: [
             Row(children: [

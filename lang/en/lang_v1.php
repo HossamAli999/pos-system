@@ -1710,4 +1710,6 @@ return [
     'edit_variable_on_portal' => 'Products with variations are edited on the portal.',
     'from' => 'From',
     'sell' => 'Sale',
+    'purchase_edit_on_portal' => 'This purchase was made in another currency: edit it on the portal.',
+    'return_only_received' => 'Only a received purchase can be returned.',
 ];

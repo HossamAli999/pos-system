@@ -669,6 +669,8 @@ class AccountController extends Controller
             $from = $request->input('from_account');
             $to = $request->input('to_account');
             $note = $request->input('note');
+            DB::beginTransaction();
+            $this->assertMovement($business_id, $amount, $to, $from, true);
             if (! empty($amount)) {
                 $debit_data = [
                     'amount' => $amount,
@@ -681,7 +683,6 @@ class AccountController extends Controller
                     'operation_date' => $this->commonUtil->uf_date($request->input('operation_date'), true),
                 ];
 
-                DB::beginTransaction();
                 $debit = AccountTransaction::createAccountTransaction($debit_data);
 
                 $credit_data = [
@@ -703,8 +704,9 @@ class AccountController extends Controller
 
                 Media::uploadMedia($business_id, $debit, $request, 'document');
 
-                DB::commit();
             }
+
+            DB::commit();
 
             $output = ['success' => true,
                 'msg' => __('account.fund_transfered_success'),
@@ -714,11 +716,36 @@ class AccountController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
         return redirect()->action([\App\Http\Controllers\AccountController::class, 'index'])->with('status', $output);
+    }
+
+    /**
+     * Money moves by an amount above zero, into an open account of this
+     * business, from another open account of this business (required for a
+     * transfer, optional for a deposit).
+     *
+     * @throws \InvalidArgumentException|\App\Exceptions\CrossBusinessReferenceException
+     */
+    private function assertMovement($business_id, $amount, $to, $from, bool $from_required)
+    {
+        if (empty($to) || ($from_required && empty($from))) {
+            throw new \InvalidArgumentException(__('lang_v1.error_account_movement'));
+        }
+        $this->commonUtil->assertBelongsToBusiness($business_id, ['accounts' => [$to, $from]]);
+        if (! empty($from) && $from == $to) {
+            throw new \InvalidArgumentException(__('lang_v1.error_account_movement'));
+        }
+        if ($amount <= 0) {
+            throw new \InvalidArgumentException(__('lang_v1.error_account_amount'));
+        }
+        $closed = Account::where('business_id', $business_id)->whereIn('id', array_filter([$to, $from]))->where('is_closed', 1)->exists();
+        if ($closed) {
+            throw new \InvalidArgumentException(__('lang_v1.error_account_closed'));
+        }
     }
 
     /**
@@ -768,8 +795,8 @@ class AccountController extends Controller
             $account_id = $request->input('account_id');
             $note = $request->input('note');
 
-            $account = Account::where('business_id', $business_id)
-                            ->findOrFail($account_id);
+            DB::beginTransaction();
+            $this->assertMovement($business_id, $amount, $account_id, $request->input('from_account'), false);
 
             if (! empty($amount)) {
                 $credit_data = [
@@ -798,6 +825,8 @@ class AccountController extends Controller
                 }
             }
 
+            DB::commit();
+
             $output = ['success' => true,
                 'msg' => __('account.deposited_successfully'),
             ];
@@ -806,7 +835,7 @@ class AccountController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 
@@ -1252,12 +1281,27 @@ class AccountController extends Controller
 
             $amount = $this->commonUtil->num_uf($request->input('amount'));
             $note = $request->input('note');
+            if (empty($request->input('account_id')) && in_array($account_transaction->sub_type, ['fund_transfer', 'deposit'])) {
+                throw new \InvalidArgumentException(__('lang_v1.error_account_movement'));
+            }
+            if ($amount <= 0) {
+                throw new \InvalidArgumentException(__('lang_v1.error_account_amount'));
+            }
+            $other = $account_transaction->sub_type == 'fund_transfer' ? $request->input('to_account')
+                : ($account_transaction->sub_type == 'deposit' ? $request->input('from_account') : null);
+            if (! empty($account_transaction->transfer_transaction) && in_array($account_transaction->sub_type, ['fund_transfer', 'deposit'])
+                && (empty($other) || $other == $request->input('account_id'))) {
+                throw new \InvalidArgumentException(__('lang_v1.error_account_movement'));
+            }
 
             $account_transaction->amount = $this->commonUtil->num_uf($request->input('amount'));
             $account_transaction->operation_date = $this->commonUtil->uf_date($request->input('operation_date'), true);
             $account_transaction->note = $request->input('note');
 
-            $account_transaction->account_id = $request->input('account_id');
+            // an opening balance's form has no account field: it stays on its account
+            if (! empty($request->input('account_id'))) {
+                $account_transaction->account_id = $request->input('account_id');
+            }
 
             $account_transaction->save();
 

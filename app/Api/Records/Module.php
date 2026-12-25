@@ -34,7 +34,8 @@ class Module
             return false;
         }
 
-        return collect((array) $permissions)->contains(fn ($p) => auth()->user()->can($p));
+        // true: open to everyone once its module is on, as the portal's kitchen screen is
+        return $permissions === true || collect((array) $permissions)->contains(fn ($p) => auth()->user()->can($p));
     }
 
     public function allowsOn(string $ability, $model): bool

@@ -49,7 +49,9 @@ class MobileRecordsTest extends TestCase
         $user->givePermissionTo('location.1');
         $this->token = $user->createToken('test')->accessToken;
         foreach (array_keys(Registry::all()) as $key) {
-            $this->api('GET', "/records/$key")->assertForbidden();
+            // as in the portal, these two need their module and nothing else
+            $open = in_array($key, ['kitchen', 'orders']);
+            $this->assertSame($open ? 200 : 403, $this->api('GET', "/records/$key")->status(), $key);
             $this->api('POST', "/records/$key")->assertForbidden();
         }
     }

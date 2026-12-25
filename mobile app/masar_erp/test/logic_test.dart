@@ -97,7 +97,9 @@ void main() {
       expect(nativeRouteFor('/purchases'), '/purchases');
       expect(nativeRouteFor('/stock-adjustments'), '/records/stock-adjustments');
       expect(nativeRouteFor('/expenses'), '/records/expenses');
-      expect(nativeRouteFor('/purchases/create'), isNull);
+      expect(nativeRouteFor('/purchases/create'), '/purchases?add');
+      expect(nativeRouteFor('/crm/leads/create'), '/leads?add');
+      expect(nativeRouteFor('/purchases/import'), isNull);
       expect(nativeRouteFor('/hr/attendance'), '/attendance');
       expect(nativeRouteFor('/hr/leave-requests'), '/leave');
       expect(nativeRouteFor('/my-approvals'), '/approvals');

@@ -241,4 +241,6 @@ return [
     'error_attendance_input' => 'Check the date, the times and the status.',
     'import_row_invalid_time' => 'Row :row: the clock-in or clock-out time is not valid.',
     'import_row_invalid_status' => 'Row :row: the status must be present, late, half_day or absent.',
+    'cancel_payroll_run' => 'Cancel payroll run',
+    'confirm_cancel_payroll_run' => 'Cancel this payroll run?',
 ];

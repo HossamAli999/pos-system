@@ -13,7 +13,8 @@ import '../../core/widgets/record_list.dart';
 import '../contacts/contact_picker.dart';
 
 class ProjectsScreen extends ConsumerStatefulWidget {
-  const ProjectsScreen({super.key});
+  const ProjectsScreen({super.key, this.addNow = false});
+  final bool addNow;
 
   @override
   ConsumerState<ProjectsScreen> createState() => _ProjectsScreenState();
@@ -31,6 +32,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
       searchHint: context.tr('search_projects'),
       emptyIcon: Icons.folder_open_outlined,
       addLabel: context.tr('add_project'),
+      addNow: widget.addNow,
       onAdd: me.can('project.create') ? (c) => openForm(c, const ProjectForm()) : null,
       filters: {'status': _status},
       filterBar: FilterChips(

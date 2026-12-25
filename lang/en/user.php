@@ -39,4 +39,5 @@ return [
     'leave_password_blank' => "Leave password field blank if you don't want to update password",
     'user_update_success' => 'User updated successfully',
     'user_delete_success' => 'User deleted successfully',
+    'access_all_locations' => 'Access to all locations',
 ];

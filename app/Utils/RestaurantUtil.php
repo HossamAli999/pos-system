@@ -219,13 +219,8 @@ class RestaurantUtil extends Util
 
     public function is_service_staff($user_id)
     {
-        $is_service_staff = false;
-        $user = User::find($user_id);
-        if ($user->roles->first()->is_service_staff == 1) {
-            $is_service_staff = true;
-        }
-
-        return $is_service_staff;
+        // a user may have no role
+        return User::find($user_id)?->roles->first()?->is_service_staff == 1;
     }
 
     /**

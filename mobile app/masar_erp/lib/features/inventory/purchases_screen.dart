@@ -17,7 +17,8 @@ import 'item_picker.dart';
 import 'purchase_return.dart';
 
 class PurchasesScreen extends ConsumerStatefulWidget {
-  const PurchasesScreen({super.key});
+  const PurchasesScreen({super.key, this.addNow = false});
+  final bool addNow;
 
   @override
   ConsumerState<PurchasesScreen> createState() => _PurchasesScreenState();
@@ -48,6 +49,7 @@ class _PurchasesScreenState extends ConsumerState<PurchasesScreen> {
         ]),
       ),
       addLabel: context.tr('add_purchase'),
+      addNow: widget.addNow,
       onAdd: me.can('purchase.create') ? (c) => openForm(c, const PurchaseForm()) : null,
       itemBuilder: (context, p, reload) => ListTile(
         title: Row(children: [

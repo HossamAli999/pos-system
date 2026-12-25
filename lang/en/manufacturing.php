@@ -59,4 +59,5 @@ return [
     'error_bom_no_items' => 'Add at least one raw material.',
     'error_bom_self' => 'A product cannot be a raw material of itself.',
     'error_work_order' => 'Choose a location of this business and an active bill of materials.',
+    'confirm_cancel_work_order' => 'Cancel this work order?',
 ];

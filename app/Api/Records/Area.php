@@ -9,9 +9,9 @@ use App\Http\Controllers\Api\V1\RecordController;
  * A group of modules (HR, stock, …). modules() returns key => description:
  *
  * - title, icon, path (the portal list page it stands for), create_path, needs (enabled module), on (a setting that turns it on)
- * - view, create, edit, delete: the permissions, any of which is enough (the portal controller checks again);
+ * - view, create, edit, delete: the permissions, any of which is enough (the portal controller checks again), or true for everyone;
  *   edit_if / delete_if: whether this very record may be changed
- * - query: the records this user may see; search: columns; date: column of the from/to filter;
+ * - query: the records this user may see; listed: narrows the list only, so a record an action took off it still opens; search: columns; date: column of the from/to filter;
  *   filters: select fields with a 'column' or an 'apply' closure
  * - row: title, subtitle, amount, status of a list row; detail: sections of the detail page
  * - fields: the form (see text(), number(), select() …); form: the values as the portal's form posts them

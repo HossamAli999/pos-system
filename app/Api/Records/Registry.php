@@ -12,6 +12,10 @@ class Registry
         Catalog::class,
         Sales::class,
         Purchasing::class,
+        Hr::class,
+        Operations::class,
+        Books::class,
+        Front::class,
     ];
 
     /** @return array<string, Module> */

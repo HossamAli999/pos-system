@@ -30,4 +30,5 @@
      'leave_password_blank' => 'اترك حقل كلمة السر فارغًا إذا كنت لا تريد تحديث كلمة السر',
      'user_update_success' => 'تم تحديث المستخدم بنجاح',
      'user_delete_success' => 'تم حذف المستخدم بنجاح',
- ];
+    'access_all_locations' => 'الدخول إلى كل الفروع',
+];

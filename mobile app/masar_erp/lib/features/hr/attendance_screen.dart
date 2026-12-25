@@ -10,13 +10,11 @@ import '../../core/l10n/strings.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/fields.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/paged_list.dart';
-import '../../core/widgets/record_list.dart';
 import 'hr_data.dart';
 
-/// The user's own clock and log; with attendance.view, everyone's log too.
+/// The user's own clock and log; with attendance.view, a way to everyone's.
 class AttendanceScreen extends ConsumerWidget {
   const AttendanceScreen({super.key});
 
@@ -35,7 +33,7 @@ class AttendanceScreen extends ConsumerWidget {
               child: TextButton.icon(
                 icon: const Icon(Icons.groups_outlined),
                 label: Text(context.tr('team')),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TeamAttendanceScreen())),
+                onPressed: () => context.push('/records/attendance-log'),
               ),
             ),
         ],
@@ -50,7 +48,7 @@ class AttendanceScreen extends ConsumerWidget {
                 message: context.tr('not_an_employee'),
                 action: me.can('attendance.view')
                     ? OutlinedButton(
-                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TeamAttendanceScreen())),
+                        onPressed: () => context.push('/records/attendance-log'),
                         child: Text(context.tr('team')))
                     : null,
               ),
@@ -232,9 +230,8 @@ class _RingPainter extends CustomPainter {
 }
 
 class _LogTile extends ConsumerWidget {
-  const _LogTile({required this.log, this.name});
+  const _LogTile({required this.log});
   final Map<String, dynamic> log;
-  final String? name;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -251,42 +248,14 @@ class _LogTile extends ConsumerWidget {
         decoration: BoxDecoration(color: Brand.tint(context), borderRadius: BorderRadius.circular(12)),
         child: Text('${date?.day ?? ''}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.primary)),
       ),
-      title: Text(name ?? fmt.date(date), style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: Text([if (name != null) fmt.date(date), if (times.isNotEmpty) times].join('\n')),
+      title: Text(fmt.date(date), style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(times),
       trailing: TileEnd(children: [
         if (log['total_hours'] != null)
           Text(context.tr('hours_short', {'n': fmt.qty(toDouble(log['total_hours']))}), style: const TextStyle(fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
         StatusChip('${log['status']}', label: '${log['status_label']}'),
       ]),
-    );
-  }
-}
-
-class TeamAttendanceScreen extends StatefulWidget {
-  const TeamAttendanceScreen({super.key});
-
-  @override
-  State<TeamAttendanceScreen> createState() => _TeamAttendanceScreenState();
-}
-
-class _TeamAttendanceScreenState extends State<TeamAttendanceScreen> {
-  DateTime? _day = DateTime.now();
-
-  @override
-  Widget build(BuildContext context) {
-    final day = _day == null ? null : Fmt.apiDate(_day!);
-    return RecordListScreen(
-      title: context.tr('attendance'),
-      path: '/hr/attendance',
-      searchHint: context.tr('search_employee'),
-      emptyIcon: Icons.schedule,
-      filters: {'start_date': day, 'end_date': day},
-      filterBar: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-        child: DateField(label: context.tr('date'), value: _day, clearable: true, onChanged: (d) => setState(() => _day = d)),
-      ),
-      itemBuilder: (context, l, _) => _LogTile(log: l, name: '${l['employee']}'),
     );
   }
 }

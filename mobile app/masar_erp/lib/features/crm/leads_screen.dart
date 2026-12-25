@@ -20,7 +20,8 @@ import 'lead_form.dart';
 /// The pipeline as a strip of stages (how many leads and what they are worth
 /// in each), and the chosen stage's leads under it.
 class LeadsScreen extends ConsumerStatefulWidget {
-  const LeadsScreen({super.key});
+  const LeadsScreen({super.key, this.addNow = false});
+  final bool addNow;
 
   @override
   ConsumerState<LeadsScreen> createState() => _LeadsScreenState();
@@ -32,6 +33,7 @@ class _LeadsScreenState extends ConsumerState<LeadsScreen> {
   String _q = '';
   int _reload = 0;
   Timer? _t;
+  late bool _addNow = widget.addNow;
 
   @override
   void dispose() {
@@ -44,6 +46,10 @@ class _LeadsScreenState extends ConsumerState<LeadsScreen> {
     setState(() => _reload++);
   }
 
+  Future<void> _add(int? pipeline) async {
+    if (await openForm(context, LeadForm(pipelineId: pipeline)) == true && mounted) _refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(meProvider);
@@ -53,6 +59,11 @@ class _LeadsScreenState extends ConsumerState<LeadsScreen> {
     final pipelineId = _pipeline ?? board.value?['default_pipeline_id'] ?? pipelines.firstOrNull?['id'];
     final pipeline = pipelines.where((p) => p['id'] == pipelineId).firstOrNull;
     final stages = pipeline == null ? <Map<String, dynamic>>[] : listOf(pipeline, 'stages');
+    // the form needs the pipeline, so it waits for the board
+    if (_addNow && me.can('crm_lead.create') && stages.isNotEmpty) {
+      _addNow = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _add(pipelineId as int?));
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('leads')),
@@ -76,9 +87,7 @@ class _LeadsScreenState extends ConsumerState<LeadsScreen> {
           ? FloatingActionButton.extended(
               icon: const Icon(Icons.person_add_alt),
               label: Text(context.tr('add_lead')),
-              onPressed: () async {
-                if (await openForm(context, LeadForm(pipelineId: pipelineId as int?)) == true) _refresh();
-              },
+              onPressed: () => _add(pipelineId as int?),
             )
           : null,
       body: AsyncBody(

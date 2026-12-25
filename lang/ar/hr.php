@@ -208,7 +208,7 @@ return [
     'payroll_for' => 'مسير رواتب لـ',
     'month_year' => 'الشهر / السنة',
     'shift' => 'الوردية',
-    'shift_help' => 'لو الموظف سجّل حضور بعد بداية الوردية وفترة السماح، اليوم بيتسجل متأخر.',
+    'shift_help' => 'إذا سجّل الموظف حضوره بعد بداية الوردية وفترة السماح، يُسجَّل اليوم تأخيرًا.',
 
     'payroll_invalid_dates' => 'أدخل تاريخ الصرف وتاريخي بداية الفترة ونهايتها.',
     'payroll_invalid_period' => 'يجب أن تنتهي الفترة في يوم بدايتها أو بعده، وألا تزيد على سنة.',
@@ -220,4 +220,6 @@ return [
     'error_attendance_input' => 'راجع التاريخ والأوقات والحالة.',
     'import_row_invalid_time' => 'الصف :row: وقت الحضور أو الانصراف غير صحيح.',
     'import_row_invalid_status' => 'الصف :row: يجب أن تكون الحالة present أو late أو half_day أو absent.',
+    'cancel_payroll_run' => 'إلغاء مسير الرواتب',
+    'confirm_cancel_payroll_run' => 'هل تريد إلغاء مسير الرواتب هذا؟',
 ];

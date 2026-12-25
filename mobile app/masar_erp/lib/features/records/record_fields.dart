@@ -418,6 +418,9 @@ class _LinesField extends ConsumerWidget {
   List<Json> get _columns => rowsOf(field['columns']);
   bool get _products => field['products'] == true;
 
+  /// A single product (what a recipe makes), chosen again to change it.
+  bool get _one => field['one'] == true;
+
   Future<Json?> _open(BuildContext context, String title, Json row) async {
     final draft = {...row};
     final columns = _columns;
@@ -457,7 +460,7 @@ class _LinesField extends ConsumerWidget {
       return;
     }
     onChanged([
-      ...rows,
+      if (!_one) ...rows,
       {
         'line_id': null,
         ...empty,
@@ -517,12 +520,12 @@ class _LinesField extends ConsumerWidget {
       Row(children: [
         Expanded(child: Text('${field['label']}${field['required'] == true ? ' *' : ''}', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
         if (field['fixed'] != true)
-          TextButton.icon(icon: const Icon(Icons.add, size: 18), label: Text(context.tr(_products ? 'add_item' : 'add')), onPressed: () => _add(context, ref)),
+          TextButton.icon(icon: Icon(_one ? Icons.search : Icons.add, size: 18), label: Text(context.tr(_one ? 'choose' : (_products ? 'add_item' : 'add'))), onPressed: () => _add(context, ref)),
       ]),
       if (field['help'] != null) Text('${field['help']}', style: Theme.of(context).textTheme.bodySmall),
       if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
       if (rows.isEmpty && field['help'] == null)
-        Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(context.tr('no_items_yet'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
+        Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(context.tr(_products ? 'no_items_yet' : 'no_lines_yet'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
       for (final (i, r) in rows.indexed)
         ListTile(
           contentPadding: EdgeInsets.zero,

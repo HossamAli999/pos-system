@@ -18,7 +18,7 @@ trait UsesRecords
         $modules = json_decode(DB::table('business')->where('id', 1)->value('enabled_modules'), true) ?: [];
         DB::table('business')->where('id', 1)->update(['enabled_modules' => json_encode(array_values(array_unique(array_merge($modules, [
             'purchases', 'add_sale', 'pos_sale', 'stock_transfers', 'stock_adjustment', 'expenses', 'account', 'tables', 'modifiers', 'service_staff',
-            'booking', 'kitchen', 'types_of_service', 'subscription', 'manufacturing', 'projects', 'fixed_assets'])))),
+            'booking', 'kitchen', 'types_of_service', 'subscription', 'manufacturing', 'projects', 'fixed_assets', 'hr', 'crm'])))),
             'common_settings' => json_encode(['enable_purchase_order' => 1, 'enable_purchase_requisition' => 1]),
             'pos_settings' => json_encode(['enable_sales_order' => 1])]);
     }

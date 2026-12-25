@@ -75,8 +75,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/contacts/:type', builder: (_, s) => ContactsScreen(type: s.pathParameters['type']!)),
       GoRoute(path: '/contact/:id', builder: (_, s) => ContactScreen(id: int.parse(s.pathParameters['id']!))),
       GoRoute(path: '/contact/:id/ledger', builder: (_, s) => LedgerScreen(id: int.parse(s.pathParameters['id']!))),
-      GoRoute(path: '/products', builder: (_, _) => const ProductsScreen()),
-      GoRoute(path: '/purchases', builder: (_, _) => const PurchasesScreen()),
+      GoRoute(path: '/products', builder: (_, s) => ProductsScreen(key: ValueKey(s.uri), addNow: _add(s))),
+      GoRoute(path: '/purchases', builder: (_, s) => PurchasesScreen(key: ValueKey(s.uri), addNow: _add(s))),
       GoRoute(path: '/purchases/:id', builder: (_, s) => PurchaseScreen(id: int.parse(s.pathParameters['id']!))),
       GoRoute(path: '/records/:module', builder: (_, s) => RecordsScreen(key: ValueKey(s.uri), module: s.pathParameters['module']!, filters: s.uri.queryParameters)),
       GoRoute(path: '/records/:module/new', builder: (_, s) => RecordsScreen(key: ValueKey(s.uri), module: s.pathParameters['module']!, addNow: true, formQuery: s.uri.queryParameters)),
@@ -91,10 +91,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/attendance', builder: (_, _) => const AttendanceScreen()),
       GoRoute(path: '/leave', builder: (_, _) => const LeaveScreen()),
       GoRoute(path: '/approvals', builder: (_, _) => const ApprovalsScreen()),
-      GoRoute(path: '/leads', builder: (_, _) => const LeadsScreen()),
+      GoRoute(path: '/leads', builder: (_, s) => LeadsScreen(key: ValueKey(s.uri), addNow: _add(s))),
       GoRoute(path: '/lead/:id', builder: (_, s) => LeadScreen(id: int.parse(s.pathParameters['id']!))),
       GoRoute(path: '/follow-ups', builder: (_, _) => const FollowUpsScreen()),
-      GoRoute(path: '/projects', builder: (_, _) => const ProjectsScreen()),
+      GoRoute(path: '/projects', builder: (_, s) => ProjectsScreen(key: ValueKey(s.uri), addNow: _add(s))),
       GoRoute(path: '/projects/:id', builder: (_, s) => ProjectScreen(id: int.parse(s.pathParameters['id']!))),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(
@@ -104,3 +104,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// A menu item that adds a record opens the list with its form on top.
+bool _add(GoRouterState s) => s.uri.queryParameters.containsKey('add');

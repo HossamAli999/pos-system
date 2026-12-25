@@ -17,6 +17,9 @@ class RecordController extends ApiController
     {
         $m = $this->module($module);
         $query = $m->query();
+        if ($m->get('listed')) {
+            $m->get('listed')($query);
+        }
         $filters = $this->filters($m);
         foreach ($filters as $f) {
             if ($request->filled($f['key'])) {

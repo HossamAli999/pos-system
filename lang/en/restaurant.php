@@ -103,4 +103,8 @@ return [
     'error_modifier_needed' => 'Give every modifier a name, and add at least one.',
     'error_modifier_price' => 'Every modifier needs a price of zero or more.',
     'error_modifier_quantity' => 'A modifier quantity must be greater than zero.',
+    'order_received' => 'New',
+    'order_cooked' => 'Ready',
+    'order_served' => 'Served',
+    'serve_one_item' => 'Serve one item',
 ];

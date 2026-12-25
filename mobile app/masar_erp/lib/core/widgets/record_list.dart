@@ -20,6 +20,7 @@ class RecordListScreen extends ConsumerStatefulWidget {
     this.emptyIcon = Icons.inbox_outlined,
     this.onAdd,
     this.addLabel,
+    this.addNow = false,
     this.filters = const {},
     this.filterBar,
   });
@@ -31,6 +32,9 @@ class RecordListScreen extends ConsumerStatefulWidget {
   final IconData emptyIcon;
   final Future<bool?> Function(BuildContext context)? onAdd;
   final String? addLabel;
+
+  /// Opened from a menu item that adds a record: shows the form at once.
+  final bool addNow;
   final Map<String, Object?> filters;
   final Widget? filterBar;
 
@@ -42,6 +46,16 @@ class _RecordListScreenState extends ConsumerState<RecordListScreen> {
   String _q = '';
   int _reload = 0;
   Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.addNow && widget.onAdd != null) WidgetsBinding.instance.addPostFrameCallback((_) => _add());
+  }
+
+  Future<void> _add() async {
+    if (await widget.onAdd!(context) == true && mounted) _refresh();
+  }
 
   @override
   void dispose() {
@@ -62,9 +76,7 @@ class _RecordListScreenState extends ConsumerState<RecordListScreen> {
           : FloatingActionButton.extended(
               icon: const Icon(Icons.add),
               label: Text(widget.addLabel ?? context.tr('add')),
-              onPressed: () async {
-                if (await widget.onAdd!(context) == true) _refresh();
-              },
+              onPressed: _add,
             ),
       body: Column(children: [
         Padding(

@@ -44,6 +44,8 @@ class AccountTypeController extends Controller
             $input = $request->only(['name', 'parent_account_type_id']);
             $input['business_id'] = $request->session()->get('user.business_id');
 
+            app(\App\Utils\Util::class)->assertBelongsToBusiness($input['business_id'], ['account_types' => $input['parent_account_type_id'] ?? null]);
+
             AccountType::create($input);
             $output = ['success' => true,
                 'msg' => __('lang_v1.added_success'),
@@ -103,6 +105,8 @@ class AccountTypeController extends Controller
 
             $account_type = AccountType::where('business_id', $business_id)
                                      ->findOrFail($id);
+
+            app(\App\Utils\Util::class)->assertBelongsToBusiness($business_id, ['account_types' => $input['parent_account_type_id'] ?? null]);
 
             //Account type is changed to subtype update all its sub type's parent type
             if (empty($account_type->parent_account_type_id) && ! empty($input['parent_account_type_id'])) {

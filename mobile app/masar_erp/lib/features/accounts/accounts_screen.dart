@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/session.dart';
@@ -23,7 +24,9 @@ class AccountsScreen extends ConsumerWidget {
     final value = ref.watch(accountsProvider);
     final accounts = value.hasValue ? (value.value!['data'] as List).cast<Map<String, dynamic>>() : <Map<String, dynamic>>[];
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('payment_accounts'))),
+      appBar: AppBar(title: Text(context.tr('payment_accounts')), actions: [
+        IconButton(icon: const Icon(Icons.category_outlined), tooltip: context.tr('account_types'), onPressed: () => context.push('/records/account-types')),
+      ]),
       floatingActionButton: accounts.length < 2
           ? null
           : FloatingActionButton.extended(

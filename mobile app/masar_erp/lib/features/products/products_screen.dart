@@ -16,7 +16,8 @@ import 'product_form.dart';
 
 /// Products with prices; tap for stock at each location.
 class ProductsScreen extends ConsumerStatefulWidget {
-  const ProductsScreen({super.key});
+  const ProductsScreen({super.key, this.addNow = false});
+  final bool addNow;
 
   @override
   ConsumerState<ProductsScreen> createState() => _ProductsScreenState();
@@ -27,6 +28,16 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   int _reload = 0;
   Timer? _t;
   final _search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.addNow && ref.read(meProvider).can('product.create')) WidgetsBinding.instance.addPostFrameCallback((_) => _add());
+  }
+
+  Future<void> _add() async {
+    if (await openForm(context, const ProductForm()) == true && mounted) setState(() => _reload++);
+  }
 
   @override
   void dispose() {
@@ -46,9 +57,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           ? FloatingActionButton.extended(
               icon: const Icon(Icons.add),
               label: Text(context.tr('add_product')),
-              onPressed: () async {
-                if (await openForm(context, const ProductForm()) == true) setState(() => _reload++);
-              },
+              onPressed: _add,
             )
           : null,
       body: Column(children: [

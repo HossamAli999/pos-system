@@ -28,6 +28,11 @@ void main() {
       }
     }
 
+    void noError(String path) {
+      expect(tester.takeException(), isNull, reason: path);
+      expect([for (final e in tester.widgetList<ErrorView>(find.byType(ErrorView))) '${e.error}'], isEmpty, reason: path);
+    }
+
     app.main();
     await until(find.byType(TextFormField));
     await tester.enterText(find.byType(TextFormField).at(0), 'admin');
@@ -40,15 +45,14 @@ void main() {
     for (final path in ['/pos', '/sales', '/menu', '/products', '/purchases', '/records/employees', '/records/expenses', '/report/tax', '/reports', '/accounts']) {
       router.go(path);
       await hold(4);
-      expect(tester.takeException(), isNull, reason: path);
-      expect(find.byType(ErrorView), findsNothing, reason: path);
+      noError(path);
     }
 
     // a page with no screen of its own: the portal's, signed in through a one-time link
     router.go('/portal?path=${Uri.encodeQueryComponent('/business/settings')}');
     await until(find.byType(WebViewWidget));
     await hold(12);
-    expect(find.byType(ErrorView), findsNothing);
+    noError('portal');
     final page = tester.widget<WebViewWidget>(find.byType(WebViewWidget)).platform.params.controller;
     final url = '${await page.currentUrl()}';
     expect(url, contains('/business/settings'));

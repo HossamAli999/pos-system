@@ -101,6 +101,8 @@ jobs:
           php artisan migrate --force > /dev/null
           php artisan db:seed --force
           php artisan db:seed --class=DummyBusinessSeeder --force
+          # the demo business starts without the optional modules
+          mysql -h127.0.0.1 -uroot -proot pos -e "update business set enabled_modules='[\"purchases\",\"add_sale\",\"pos_sale\",\"stock_transfers\",\"stock_adjustment\",\"expenses\",\"account\",\"hr\",\"crm\",\"manufacturing\",\"projects\",\"fixed_assets\"]' where id=1"
           PHP_CLI_SERVER_WORKERS=4 nohup php artisan serve --no-reload --host=0.0.0.0 --port=8765 > storage/logs/serve.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8765/login && exit 0; sleep 1; done
           cat storage/logs/serve.log; exit 1

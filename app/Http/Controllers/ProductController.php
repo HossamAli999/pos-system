@@ -553,10 +553,11 @@ class ProductController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
 
-            return redirect('products')->with('status', $output);
+            // a refused product keeps what was typed
+            return redirect()->back()->withInput()->with('status', $output);
         }
 
         if ($request->input('submit_type') == 'submit_n_add_opening_stock') {
@@ -1516,7 +1517,7 @@ class ProductController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
         }
 

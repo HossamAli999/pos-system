@@ -17,6 +17,21 @@ class Variation extends Model
     protected $guarded = ['id'];
 
     /**
+     * No price of a product is below zero, whichever form, import or API sets
+     * it (a negative selling price was taken and put on invoices as is).
+     */
+    protected static function booted()
+    {
+        static::saving(function ($variation) {
+            foreach (['default_purchase_price', 'dpp_inc_tax', 'default_sell_price', 'sell_price_inc_tax'] as $col) {
+                if ($variation->isDirty($col) && $variation->{$col} !== null && (float) $variation->{$col} < 0) {
+                    throw new \InvalidArgumentException(__('lang_v1.error_negative_price'));
+                }
+            }
+        });
+    }
+
+    /**
      * The attributes that should be cast to native types.
      *
      * @var array

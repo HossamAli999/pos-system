@@ -1683,4 +1683,6 @@ return [
     'error_account_movement' => 'اختر حسابين مختلفين.',
     'error_account_amount' => 'يجب أن يكون المبلغ أكبر من الصفر.',
     'error_account_closed' => 'لا يمكن تسجيل حركة على حساب مغلق.',
+    'error_negative_price' => 'لا يمكن أن يكون السعر أقل من الصفر.',
+    'error_negative_alert_quantity' => 'لا يمكن أن تكون كمية التنبيه أقل من الصفر.',
 ];

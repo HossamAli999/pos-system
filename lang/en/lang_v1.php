@@ -1699,4 +1699,6 @@ return [
     'error_account_movement' => 'Choose two different accounts.',
     'error_account_amount' => 'The amount must be above zero.',
     'error_account_closed' => 'A closed account cannot take new entries.',
+    'error_negative_price' => 'A price cannot be below zero.',
+    'error_negative_alert_quantity' => 'The alert quantity cannot be below zero.',
 ];

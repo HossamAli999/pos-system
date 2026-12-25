@@ -16,6 +16,15 @@ class Product extends Model
      */
     protected $guarded = ['id'];
 
+    protected static function booted()
+    {
+        static::saving(function ($product) {
+            if ($product->isDirty('alert_quantity') && $product->alert_quantity !== null && $product->alert_quantity !== '' && (float) $product->alert_quantity < 0) {
+                throw new \InvalidArgumentException(__('lang_v1.error_negative_alert_quantity'));
+            }
+        });
+    }
+
     protected $appends = ['image_url'];
 
     /**

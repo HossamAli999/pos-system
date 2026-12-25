@@ -54,7 +54,8 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          # the Android lint of this Gradle plugin calls methods that Java 17 lacks
+          java-version: 21
           cache: gradle
       - name: Flutter
         working-directory: .

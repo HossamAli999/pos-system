@@ -29,6 +29,7 @@ class ApiTokenController extends Controller
         $request->validate(['name' => 'required|max:191']);
 
         try {
+            \App\Http\Controllers\Api\V1\AuthController::ensurePersonalAccessClient();
             $result = auth()->user()->createToken($request->input('name'));
 
             // Shown once; only a hash-equivalent (the JWT id) is kept server-side.

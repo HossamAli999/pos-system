@@ -75,5 +75,6 @@ class Kernel extends HttpKernel
         'superadmin' => \App\Http\Middleware\Superadmin::class,
         'CheckUserLogin' => \App\Http\Middleware\CheckUserLogin::class,
         'ApiUserActive' => \App\Http\Middleware\ApiUserActive::class,
+        'api.context' => \App\Http\Middleware\ApiBusinessContext::class,
     ];
 }

@@ -26,3 +26,4 @@ npm-debug.log
 /playwright-report/
 /.phpunit.cache
 .phpunit.result.cache
+/public/mobile-preview

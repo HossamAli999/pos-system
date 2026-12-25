@@ -33,9 +33,16 @@
         @include('layouts.partials.css')
 
         @yield('css')
+        @if(session('in_mobile_app'))
+        {{-- inside the mobile app's web view: the app has its own header and menu --}}
+        <style>
+            body.in-mobile-app .main-header, body.in-mobile-app .main-sidebar, body.in-mobile-app .main-footer { display: none !important; }
+            body.in-mobile-app .content-wrapper, body.in-mobile-app .main-footer { margin: 0 !important; padding-top: 0 !important; }
+        </style>
+        @endif
     </head>
 
-    <body class="@if($pos_layout) hold-transition lockscreen @else hold-transition skin-@if(!empty(session('business.theme_color'))){{session('business.theme_color')}}@else{{'blue-light'}}@endif sidebar-mini @endif">
+    <body class="@if($pos_layout) hold-transition lockscreen @else hold-transition skin-@if(!empty(session('business.theme_color'))){{session('business.theme_color')}}@else{{'blue-light'}}@endif sidebar-mini @endif @if(session('in_mobile_app')) in-mobile-app @endif">
         <div class="wrapper thetop">
             <script type="text/javascript">
                 if(localStorage.getItem("upos_sidebar_collapse") == 'true'){

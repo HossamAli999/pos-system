@@ -1704,4 +1704,6 @@ return [
     'error_purchase_no_lines' => 'Add at least one product.',
     'error_purchase_line_quantity' => 'The quantity of every line must be above zero.',
     'error_purchase_line_discount' => 'A line discount is a percentage from 0 to 100.',
+    'open_register_first' => 'Open the cash register first.',
+    'sale_already_paid' => 'This sale is already paid.',
 ];

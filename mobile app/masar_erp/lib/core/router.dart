@@ -1,0 +1,67 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/auth/login_screen.dart';
+import '../features/contacts/contact_screen.dart';
+import '../features/contacts/contacts_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/menu/menu_screen.dart';
+import '../features/portal/portal_screen.dart';
+import '../features/pos/pos_screen.dart';
+import '../features/products/products_screen.dart';
+import '../features/register/register_screen.dart';
+import '../features/sales/sale_screen.dart';
+import '../features/sales/sales_screen.dart';
+import '../features/settings/settings_screen.dart';
+import '../features/shell/app_shell.dart';
+import 'auth/session.dart';
+
+/// Rebuilds the router's redirect when the session changes.
+class _SessionListenable extends ChangeNotifier {
+  _SessionListenable(Ref ref) {
+    ref.listen(sessionProvider, (_, _) => notifyListeners());
+  }
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = _SessionListenable(ref);
+  return GoRouter(
+    initialLocation: '/home',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final session = ref.read(sessionProvider);
+      if (session.isLoading && !session.hasValue) return '/splash';
+      final signedIn = session.value?.signedIn ?? false;
+      final loc = state.matchedLocation;
+      if (!signedIn) return loc == '/login' ? null : '/login';
+      if (loc == '/login' || loc == '/splash') return '/home';
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator()))),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/pos', builder: (_, _) => const PosScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/sales', builder: (_, s) => SalesScreen(status: s.uri.queryParameters['status'])),
+          ]),
+          StatefulShellBranch(routes: [GoRoute(path: '/menu', builder: (_, _) => const MenuScreen())]),
+        ],
+      ),
+      GoRoute(path: '/sales/:id', builder: (_, s) => SaleScreen(id: int.parse(s.pathParameters['id']!))),
+      GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: '/contacts/:type', builder: (_, s) => ContactsScreen(type: s.pathParameters['type']!)),
+      GoRoute(path: '/contact/:id', builder: (_, s) => ContactScreen(id: int.parse(s.pathParameters['id']!))),
+      GoRoute(path: '/products', builder: (_, _) => const ProductsScreen()),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(
+        path: '/portal',
+        builder: (_, s) => PortalScreen(path: s.uri.queryParameters['path'] ?? '/home', title: s.uri.queryParameters['title']),
+      ),
+    ],
+  );
+});

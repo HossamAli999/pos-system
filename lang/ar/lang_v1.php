@@ -1688,4 +1688,6 @@ return [
     'error_purchase_no_lines' => 'أضف منتجاً واحداً على الأقل.',
     'error_purchase_line_quantity' => 'يجب أن تكون كمية كل سطر أكبر من الصفر.',
     'error_purchase_line_discount' => 'خصم السطر نسبة من 0 إلى 100.',
+    'open_register_first' => 'افتح درج النقدية أولاً.',
+    'sale_already_paid' => 'هذه الفاتورة مدفوعة بالكامل.',
 ];

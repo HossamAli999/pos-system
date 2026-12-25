@@ -12,7 +12,7 @@ class ProductController extends ApiController
         $this->requireAny(['product.view']);
 
         $query = Product::where('business_id', $this->businessId())
-            ->with(['variations', 'unit', 'category', 'brand'])
+            ->with(['variations.product_variation', 'unit', 'category', 'brand'])
             ->orderBy('id', 'desc');
 
         if (! empty($request->input('search'))) {
@@ -37,7 +37,7 @@ class ProductController extends ApiController
         $this->requireAny(['product.view']);
 
         $product = Product::where('business_id', $this->businessId())
-            ->with(['variations.variation_location_details', 'unit', 'category', 'brand'])
+            ->with(['variations.product_variation', 'variations.variation_location_details.location:id,name', 'unit', 'category', 'brand'])
             ->findOrFail($id);
 
         return response()->json(['data' => $this->formatProduct($product, true)]);
@@ -57,10 +57,12 @@ class ProductController extends ApiController
             'brand' => $product->brand->name ?? null,
             'enable_stock' => (bool) $product->enable_stock,
             'is_active' => ! $product->is_inactive,
+            'image_url' => ! empty($product->image) ? asset('uploads/img/'.rawurlencode($product->image)) : null,
+            'alert_quantity' => $product->alert_quantity !== null ? (float) $product->alert_quantity : null,
             'variations' => $product->variations->map(function ($v) use ($with_stock, $permitted_locations) {
                 $row = [
                     'id' => $v->id,
-                    'name' => $v->name,
+                    'name' => trim(($v->product_variation->name ?? '').' '.$v->name),
                     'sub_sku' => $v->sub_sku,
                     'sell_price_exc_tax' => (float) $v->default_sell_price,
                     'sell_price_inc_tax' => (float) $v->sell_price_inc_tax,
@@ -71,7 +73,7 @@ class ProductController extends ApiController
                             return $permitted_locations == 'all' || in_array($d->location_id, $permitted_locations);
                         })
                         ->map(function ($d) {
-                            return ['location_id' => $d->location_id, 'qty_available' => (float) $d->qty_available];
+                            return ['location_id' => $d->location_id, 'location_name' => $d->location->name ?? null, 'qty_available' => (float) $d->qty_available];
                         })->values();
                 }
 

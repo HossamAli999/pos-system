@@ -56,7 +56,19 @@ class ContactController extends ApiController
             ->whereIn('type', $types)
             ->findOrFail($id);
 
-        return response()->json(['data' => $this->formatContact($contact)]);
+        $info = $this->contactUtil->getContactInfo($this->businessId(), $contact->id);
+        $data = $this->formatContact($contact);
+        $data['total_invoice'] = (float) $info->total_invoice;
+        $data['invoice_received'] = (float) $info->invoice_received;
+        $data['total_purchase'] = (float) $info->total_purchase;
+        $data['purchase_paid'] = (float) $info->purchase_paid;
+        $data['opening_balance'] = (float) $info->opening_balance;
+        // what the customer still owes us, and what we still owe the supplier
+        $data['sell_due'] = (float) $info->total_invoice - (float) $info->invoice_received;
+        $data['purchase_due'] = (float) $info->total_purchase - (float) $info->purchase_paid;
+        $data['opening_balance_due'] = (float) $info->opening_balance - (float) $info->opening_balance_paid;
+
+        return response()->json(['data' => $data]);
     }
 
     public function store(Request $request)

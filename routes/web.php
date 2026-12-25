@@ -111,6 +111,9 @@ Route::middleware(['setData'])->group(function () {
 
     // users join through business/register or are added by an admin, so no generic sign-up
     Auth::routes(['register' => false, 'confirm' => false, 'verify' => false]);
+
+    // the mobile app's web view: a one-time link from /api/v1/auth/web-link
+    Route::get('/mobile/sso/{token}', [\App\Http\Controllers\MobileSsoController::class, 'open'])->middleware('throttle:30,1');
     // the same two posts again with a request limit (a later route on the same
     // method and path takes the place of the first)
     Route::post('password/email', [\App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendResetLinkEmail'])->middleware('throttle:6,1')->name('password.email');

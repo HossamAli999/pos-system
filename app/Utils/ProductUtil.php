@@ -1215,6 +1215,46 @@ class ProductUtil extends Util
     }
 
     /**
+     * A purchase (or purchase order) line has a quantity above zero, no price
+     * below zero and a discount from 0 to 100%.
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function assertPurchaseLinesInput($transaction, $input_data, $currency_details = null)
+    {
+        if (empty($input_data)) {
+            throw new \InvalidArgumentException(__('lang_v1.error_purchase_no_lines'));
+        }
+        foreach ($input_data as $data) {
+            if ($this->num_uf($data['quantity'] ?? 0) <= 0) {
+                throw new \InvalidArgumentException(__('lang_v1.error_purchase_line_quantity'));
+            }
+            foreach (['pp_without_discount', 'purchase_price', 'purchase_price_inc_tax', 'item_tax'] as $col) {
+                if (isset($data[$col]) && $data[$col] !== '' && $this->num_uf($data[$col], $currency_details) < 0) {
+                    throw new \InvalidArgumentException(__('lang_v1.error_negative_price'));
+                }
+            }
+            $discount = isset($data['discount_percent']) && $data['discount_percent'] !== '' ? $this->num_uf($data['discount_percent'], $currency_details) : 0;
+            if ($discount < 0 || $discount > 100) {
+                throw new \InvalidArgumentException(__('lang_v1.error_purchase_line_discount'));
+            }
+        }
+
+        // the order and requisition lines a purchase fills are this business's
+        $source_lines = array_values(array_unique(array_filter(array_merge(
+            array_column($input_data, 'purchase_order_line_id'), array_column($input_data, 'purchase_requisition_line_id')
+        ))));
+        if (! empty($source_lines)) {
+            $found = \DB::table('purchase_lines as pl')->join('transactions as t', 't.id', '=', 'pl.transaction_id')
+                ->where('t.business_id', $transaction->business_id)->whereIn('t.type', ['purchase_order', 'purchase_requisition'])
+                ->whereIn('pl.id', $source_lines)->count();
+            if ($found != count($source_lines)) {
+                throw new \App\Exceptions\CrossBusinessReferenceException();
+            }
+        }
+    }
+
+    /**
      * Add/Edit transaction purchase lines
      *
      * @param  object  $transaction
@@ -1231,7 +1271,10 @@ class ProductUtil extends Util
             'variations' => array_column($input_data, 'variation_id'),
             'contacts' => $transaction->contact_id,
             'business_locations' => $transaction->location_id,
+            'units' => array_merge(array_column($input_data, 'sub_unit_id'), array_column($input_data, 'product_unit_id')),
+            'tax_rates' => array_column($input_data, 'purchase_line_tax_id'),
         ]);
+        $this->assertPurchaseLinesInput($transaction, $input_data, $currency_details);
 
         $updated_purchase_lines = [];
         $updated_purchase_line_ids = [0];
@@ -1253,7 +1296,8 @@ class ProductUtil extends Util
             $old_qty = 0;
             //update existing purchase line
             if (isset($data['purchase_line_id'])) {
-                $purchase_line = PurchaseLine::findOrFail($data['purchase_line_id']);
+                // a line of this very purchase, not one of another purchase or business
+                $purchase_line = PurchaseLine::where('transaction_id', $transaction->id)->findOrFail($data['purchase_line_id']);
                 $updated_purchase_line_ids[] = $purchase_line->id;
                 $old_qty = $purchase_line->quantity;
 

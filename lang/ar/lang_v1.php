@@ -1685,4 +1685,7 @@ return [
     'error_account_closed' => 'لا يمكن تسجيل حركة على حساب مغلق.',
     'error_negative_price' => 'لا يمكن أن يكون السعر أقل من الصفر.',
     'error_negative_alert_quantity' => 'لا يمكن أن تكون كمية التنبيه أقل من الصفر.',
+    'error_purchase_no_lines' => 'أضف منتجاً واحداً على الأقل.',
+    'error_purchase_line_quantity' => 'يجب أن تكون كمية كل سطر أكبر من الصفر.',
+    'error_purchase_line_discount' => 'خصم السطر نسبة من 0 إلى 100.',
 ];

@@ -418,11 +418,13 @@ class PurchaseController extends Controller
             ];
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => __('messages.something_went_wrong'),
+                'msg' => $this->userErrorMessage($e),
             ];
+
+            // a refused purchase keeps what was typed
+            return redirect()->back()->withInput()->with('status', $output);
         }
 
         return redirect('purchases')->with('status', $output);

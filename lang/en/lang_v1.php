@@ -1701,4 +1701,7 @@ return [
     'error_account_closed' => 'A closed account cannot take new entries.',
     'error_negative_price' => 'A price cannot be below zero.',
     'error_negative_alert_quantity' => 'The alert quantity cannot be below zero.',
+    'error_purchase_no_lines' => 'Add at least one product.',
+    'error_purchase_line_quantity' => 'The quantity of every line must be above zero.',
+    'error_purchase_line_discount' => 'A line discount is a percentage from 0 to 100.',
 ];

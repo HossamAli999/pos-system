@@ -3,7 +3,8 @@
     <application
         android:label="Masar ERP"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="${allowHttp}">
         <activity
             android:name=".MainActivity"
             android:exported="true"

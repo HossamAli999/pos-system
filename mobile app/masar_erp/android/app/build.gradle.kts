@@ -27,9 +27,15 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Portal pages over plain http only in builds meant for trying the app
+        // on a local server; a build for customers stays https only.
+        manifestPlaceholders["allowHttp"] = (System.getenv("MASAR_ALLOW_HTTP") == "1").toString()
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["allowHttp"] = "true"
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.

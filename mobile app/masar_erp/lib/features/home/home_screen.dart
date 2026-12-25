@@ -104,7 +104,8 @@ class _QuickActions extends ConsumerWidget {
       if (me.canAny(['supplier.view', 'supplier.view_own'])) (Icons.local_shipping_outlined, context.tr('suppliers'), '/contacts/supplier'),
       if (me.canAny(['product.view'])) (Icons.inventory_2_outlined, context.tr('products'), '/products'),
       if (me.canAny(['all_expense.access', 'view_own_expense']))
-        (Icons.payments_outlined, context.tr('expenses'), '/portal?path=${Uri.encodeQueryComponent('/expenses')}'),
+        (Icons.payments_outlined, context.tr('expenses'), '/expenses'),
+      if (me.canAny(['purchase.view', 'purchase.create', 'view_own_purchase'])) (Icons.shopping_cart_outlined, context.tr('purchases'), '/purchases'),
     ];
     return GridView.count(
       crossAxisCount: 3,

@@ -91,7 +91,10 @@ void main() {
     test('everything else opens the portal page', () {
       expect(routeForMenuPath('/reports/profit-loss'), '/portal?path=%2Freports%2Fprofit-loss');
       expect(nativeRouteFor('/contacts?type=customer&foo=1'), '/contacts/customer');
-      expect(nativeRouteFor('/purchases'), isNull);
+      expect(nativeRouteFor('/purchases'), '/purchases');
+      expect(nativeRouteFor('/stock-adjustments'), '/stock-adjustments');
+      expect(nativeRouteFor('/expenses'), '/expenses');
+      expect(nativeRouteFor('/purchases/create'), isNull);
     });
 
     test('Font Awesome icons map to Material icons', () {

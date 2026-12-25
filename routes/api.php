@@ -44,12 +44,30 @@ Route::prefix('v1')
         Route::get('pos/products', [$v1.'PosController', 'products']);
         Route::post('pos/sales', [$v1.'PosController', 'storeSale']);
 
+        Route::get('lookups', [$v1.'LookupController', 'index']);
+
         Route::get('products', [$v1.'ProductController', 'index']);
+        Route::post('products', [$v1.'ProductController', 'store']);
         Route::get('products/{id}', [$v1.'ProductController', 'show']);
+        Route::put('products/{id}', [$v1.'ProductController', 'update']);
+
+        Route::get('inventory/variations', [$v1.'InventoryController', 'variations']);
+        Route::get('purchases', [$v1.'InventoryController', 'purchases']);
+        Route::post('purchases', [$v1.'InventoryController', 'storePurchase']);
+        Route::get('purchases/{id}', [$v1.'InventoryController', 'purchase']);
+        Route::post('purchases/{id}/payments', [$v1.'InventoryController', 'payPurchase']);
+        Route::get('stock-transfers', [$v1.'InventoryController', 'transfers']);
+        Route::post('stock-transfers', [$v1.'InventoryController', 'storeTransfer']);
+        Route::get('stock-adjustments', [$v1.'InventoryController', 'adjustments']);
+        Route::post('stock-adjustments', [$v1.'InventoryController', 'storeAdjustment']);
+
+        Route::get('expenses', [$v1.'ExpenseController', 'index']);
+        Route::post('expenses', [$v1.'ExpenseController', 'store']);
 
         Route::get('contacts', [$v1.'ContactController', 'index']);
         Route::post('contacts', [$v1.'ContactController', 'store']);
         Route::get('contacts/{id}', [$v1.'ContactController', 'show']);
+        Route::post('contacts/{id}/pay-due', [$v1.'ContactController', 'payDue']);
 
         Route::get('sells', [$v1.'SellController', 'index']);
         Route::get('sells/{id}', [$v1.'SellController', 'show']);

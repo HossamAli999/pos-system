@@ -114,12 +114,14 @@ masar_erp/lib/
 | GET | `/categories`, `/brands`, `/units`, `/tax-rates`, `/locations` 🆕 | بيانات الفورمات |
 
 ### المرحلة 2: المشتريات والمخزون والمصروفات
-| GET/POST | `/purchases`, GET `/purchases/{id}` 🆕 |
-| GET/POST | `/stock-transfers` 🆕 |
-| GET/POST | `/stock-adjustments` 🆕 |
-| GET/POST | `/expenses`, GET `/expense-categories` 🆕 |
-| POST | `/contacts/{id}/pay-due` 🆕 | دفع/تحصيل مستحق جهة اتصال |
-| POST/PUT | `/products` 🆕 |
+| GET | `/lookups?location_id=` ✅ | طرق الدفع والوحدات والأقسام والماركات والضرائب وأقسام المصروفات |
+| GET | `/inventory/variations?location_id=&q=&stock_only=` ✅ | الأصناف بسعر الشراء ومخزون الفرع |
+| GET/POST | `/purchases`, GET `/purchases/{id}`, POST `/purchases/{id}/payments` ✅ | عبر `PurchaseController::store` و`TransactionPaymentController::store` |
+| GET/POST | `/stock-transfers` ✅ | عبر `StockTransferController::store` |
+| GET/POST | `/stock-adjustments` ✅ | عبر `StockAdjustmentController::store` |
+| GET/POST | `/expenses` ✅ | عبر `ExpenseController::store` |
+| POST | `/contacts/{id}/pay-due` ✅ | دفع/تحصيل مستحق جهة اتصال، عبر `postPayContactDue` |
+| POST/PUT | `/products`, `/products/{id}` ✅ | منتج مفرد؛ المنتج بالمتغيرات بيتعدل من البوابة |
 
 ### المرحلة 3: التقارير والحسابات
 | GET | `/reports/profit-loss`, `/reports/stock`, `/reports/sales-summary`, `/reports/purchase-sell`, `/reports/register`, `/reports/trending-products`, `/reports/expenses` 🆕 |
@@ -190,6 +192,8 @@ masar_erp/lib/
 - [x] **م1 — اليومي**: لوحة التحكم، الدرج، الكاشير، المبيعات، جهات الاتصال، المنتجات (قراءة).
   اتعمل: `GET dashboard`، `cash-register` (عرض/فتح/قفل)، `pos/settings` و`pos/products` و`POST pos/sales` (البيع بيعدي على `SellPosController::store` نفسه)، `sells` (بحث وحالات ورابط الفاتورة وإضافة دفعة)، `contacts/{id}` بالمستحقات. اختبارات: `tests/Feature/Api/MobileAuthTest.php` و`MobilePosTest.php`، و`flutter test` (10 اختبارات).
   لسه في م1: قارئ الباركود بالكاميرا، وتعديل جهة الاتصال وكشف الحساب الأصلي (دلوقتي الكشف بيفتح من البوابة).
-- [ ] **م2 — التشغيل**: المشتريات، التحويلات، التسويات، المصروفات، دفع المستحقات، إضافة/تعديل المنتجات.
+- [x] **م2 — التشغيل**: المشتريات، التحويلات، التسويات، المصروفات، دفع المستحقات، إضافة/تعديل المنتجات.
+  اتعمل: كل حفظ بيعدي على كنترولر البوابة نفسه من خلال `ApiController::portal()` (نفس الفورم، نفس الصلاحيات والقيود والمخزون)، والإجماليات بتتحسب على السيرفر من سعر الصنف وضريبته مش من التطبيق. شاشات: المشتريات (قايمة وفلاتر وتفاصيل ودفعة وإضافة)، التحويلات والتسويات (قايمة وإضافة)، المصروفات (قايمة وإضافة)، زرار تحصيل/سداد المستحق في جهة الاتصال، إضافة وتعديل المنتج. بنود القايمة دي بقت بتفتح أصلي. اختبارات: `tests/Feature/Api/MobileInventoryTest.php`.
+  لسه في م2: تعديل وحذف المشتريات والتحويلات من التطبيق (بيتعملوا من البوابة)، ومرتجع المشتريات.
 - [ ] **م3 — الأرقام**: التقارير الأساسية، الحسابات والتحويلات.
 - [ ] **م4 — الموديولات**: الحضور والإجازات، الـ CRM، المشاريع، الموافقات.

@@ -1689,5 +1689,7 @@ return [
     'error_purchase_line_quantity' => 'يجب أن تكون كمية كل سطر أكبر من الصفر.',
     'error_purchase_line_discount' => 'خصم السطر نسبة من 0 إلى 100.',
     'open_register_first' => 'افتح درج النقدية أولاً.',
-    'sale_already_paid' => 'هذه الفاتورة مدفوعة بالكامل.',
+    'sale_already_paid' => 'تم سداد هذه بالكامل.',
+    'stock_not_tracked' => 'لا يتم تتبع مخزون :name.',
+    'edit_variable_on_portal' => 'المنتجات ذات المتغيرات تُعدّل من البوابة.',
 ];

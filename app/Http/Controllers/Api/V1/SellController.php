@@ -89,27 +89,16 @@ class SellController extends ApiController
         if ($sell->payment_status == 'paid') {
             return response()->json(['message' => __('lang_v1.sale_already_paid')], 422);
         }
-        $time_format = session('business.time_format') == 12 ? 'h:i A' : 'H:i';
-
-        $sub = Request::create('/payments', 'POST', [
+        $result = $this->portal($request, '/payments', [
             'transaction_id' => $sell->id,
             'amount' => $request->input('amount'),
             'method' => $request->input('method'),
             'account_id' => $request->input('account_id'),
             'note' => $request->input('note', ''),
-            'paid_on' => \Carbon::parse($request->input('paid_on', now()))->format(session('business.date_format').' '.$time_format),
-        ]);
-        $sub->setLaravelSession($request->session());
-        $sub->setUserResolver(fn () => $request->user());
-        app()->instance('request', $sub);
-        try {
-            app(\App\Http\Controllers\TransactionPaymentController::class)->store($sub);
-        } finally {
-            app()->instance('request', $request);
-        }
-        $status = session('status');
-        if (empty($status['success'])) {
-            return response()->json(['message' => $status['msg'] ?? __('messages.something_went_wrong')], 422);
+            'paid_on' => $this->formDate($request->input('paid_on')),
+        ], fn ($sub) => app(\App\Http\Controllers\TransactionPaymentController::class)->store($sub));
+        if (! $result['success']) {
+            return $this->refused($result);
         }
 
         return $this->show($sell->id);

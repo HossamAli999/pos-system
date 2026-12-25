@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 
 class ApiController extends Controller
 {
@@ -38,5 +39,73 @@ class ApiController extends Controller
                 'last_page' => $paginator->lastPage(),
             ],
         ]);
+    }
+
+    /**
+     * Posts a form to a portal controller as the portal page would, inside
+     * this API request: same session, user, checks and saving code. Returns
+     * the portal's outcome as ['success' => bool, 'msg' => string, 'response' => mixed],
+     * whether the controller answered with JSON, an array or a redirect
+     * carrying a status message.
+     */
+    protected function portal(Request $request, string $uri, array $form, callable $call, bool $ajax = false): array
+    {
+        // as the web middleware leaves a posted form: trimmed, and empty fields null
+        array_walk_recursive($form, function (&$value) {
+            if (is_string($value)) {
+                $value = trim($value);
+                $value = $value === '' ? null : $value;
+            }
+        });
+        $sub = Request::create($uri, 'POST', $form);
+        $sub->setLaravelSession($request->session());
+        $sub->setUserResolver(fn () => $request->user());
+        if ($ajax) {
+            $sub->headers->set('X-Requested-With', 'XMLHttpRequest');
+        }
+        $request->session()->forget('status');
+        app()->instance('request', $sub);
+        try {
+            $response = $call($sub);
+        } finally {
+            app()->instance('request', $request);
+        }
+
+        $status = null;
+        if ($response instanceof \Illuminate\Http\JsonResponse) {
+            $status = $response->getData(true);
+        } elseif (is_array($response)) {
+            $status = $response;
+        } else {
+            $status = $request->session()->get('status');
+        }
+
+        return [
+            'success' => ! empty($status['success']),
+            'msg' => $status['msg'] ?? ($status['message'] ?? null),
+            'response' => $response,
+        ];
+    }
+
+    /** A date and time in the business's own format, as the portal forms send it. */
+    protected function formDate($date = null): string
+    {
+        $time = session('business.time_format') == 12 ? 'h:i A' : 'H:i';
+
+        return \Carbon::parse($date ?? now())->format(session('business.date_format').' '.$time);
+    }
+
+    /** The answer for a portal form that refused to save. */
+    protected function refused(array $result, int $status = 422)
+    {
+        return response()->json(['message' => $result['msg'] ?: __('messages.something_went_wrong')], $status);
+    }
+
+    /** Refuses a location of another business or one the user may not use. */
+    protected function assertLocation($location_id): void
+    {
+        if (empty($location_id) || ! \App\User::can_access_this_location($location_id, $this->businessId())) {
+            abort(403, 'Unauthorized action.');
+        }
     }
 }

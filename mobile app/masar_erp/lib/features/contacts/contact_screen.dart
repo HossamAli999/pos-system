@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/paged_list.dart';
+import '../inventory/purchases_screen.dart';
 
 final contactProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, int>((ref, id) async {
   final res = await ref.watch(apiProvider).get('/contacts/$id');
@@ -27,6 +28,7 @@ class ContactScreen extends ConsumerWidget {
     final fmt = ref.watch(fmtProvider);
     final api = ref.watch(apiProvider);
     final value = ref.watch(contactProvider(id));
+    final me = ref.watch(meProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -83,6 +85,22 @@ class ContactScreen extends ConsumerWidget {
                         if (toDouble(c['balance']) != 0) InfoRow(context.tr('advance_balance'), fmt.money(toDouble(c['balance']))),
                       ]),
                     ),
+                    Wrap(spacing: 8, children: [
+                      for (final (type, due, perm) in [
+                        if (isCustomer) ('sell', toDouble(c['sell_due']) + (isSupplier ? 0 : toDouble(c['opening_balance_due'])), 'sell.payments'),
+                        if (isSupplier) ('purchase', toDouble(c['purchase_due']) + (isCustomer ? 0 : toDouble(c['opening_balance_due'])), 'purchase.payments'),
+                      ])
+                        if (due > 0 && me.can(perm))
+                          FilledButton.tonalIcon(
+                            icon: const Icon(Icons.payments_outlined),
+                            label: Text(context.tr(type == 'sell' ? 'receive_payment' : 'pay_supplier')),
+                            onPressed: () async {
+                              final ok = await payDialog(context, ref,
+                                  path: '/contacts/$id/pay-due', amount: due, extra: {'due_payment_type': type});
+                              if (ok) ref.invalidate(contactProvider(id));
+                            },
+                          ),
+                    ]),
                     if (isCustomer)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),

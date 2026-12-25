@@ -1705,5 +1705,7 @@ return [
     'error_purchase_line_quantity' => 'The quantity of every line must be above zero.',
     'error_purchase_line_discount' => 'A line discount is a percentage from 0 to 100.',
     'open_register_first' => 'Open the cash register first.',
-    'sale_already_paid' => 'This sale is already paid.',
+    'sale_already_paid' => 'This is already paid in full.',
+    'stock_not_tracked' => 'Stock is not tracked for :name.',
+    'edit_variable_on_portal' => 'Products with variations are edited on the portal.',
 ];

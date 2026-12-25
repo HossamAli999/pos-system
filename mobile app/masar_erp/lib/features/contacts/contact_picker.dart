@@ -38,33 +38,37 @@ class _PickerState extends ConsumerState<_Picker> {
   @override
   Widget build(BuildContext context) {
     final api = ref.watch(apiProvider);
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-        child: TextField(
-          autofocus: true,
-          decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: context.tr('search_contacts')),
-          onChanged: (v) {
-            _t?.cancel();
-            _t = Timer(const Duration(milliseconds: 350), () => setState(() => _q = v.trim()));
-          },
-        ),
-      ),
-      Expanded(
-        child: PagedList<Map<String, dynamic>>(
-          filterKey: _q,
-          fetch: (page) async => PageResult.fromJson(
-            await api.get('/contacts', query: {'type': widget.type, 'search': _q, 'page': page}),
-            (j) => j,
-          ),
-          itemBuilder: (context, c) => ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-            title: Text('${c['name'] ?? c['supplier_business_name'] ?? ''}'),
-            subtitle: Text([c['mobile'], c['contact_id']].whereType<String>().join('  ·  ')),
-            onTap: () => Navigator.pop(context, c),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: TextField(
+            autofocus: true,
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: context.tr('search_contacts')),
+            onChanged: (v) {
+              _t?.cancel();
+              _t = Timer(const Duration(milliseconds: 350), () => setState(() => _q = v.trim()));
+            },
           ),
         ),
-      ),
-    ]);
+        Expanded(
+          child: PagedList<Map<String, dynamic>>(
+            filterKey: _q,
+            fetch: (page) async =>
+                PageResult.fromJson(await api.get('/contacts', query: {'type': widget.type, 'search': _q, 'page': page}), (j) => j),
+            itemBuilder: (context, c) {
+              final business = (c['supplier_business_name'] as String?) ?? '';
+              final supplier = widget.type == 'supplier' && business.isNotEmpty;
+              return ListTile(
+                leading: CircleAvatar(child: Icon(supplier ? Icons.storefront_outlined : Icons.person_outline)),
+                title: Text(supplier ? business : '${c['name'] ?? business}'),
+                subtitle: Text([if (supplier) c['name'], c['mobile'], c['contact_id']].whereType<String>().join('  ·  ')),
+                onTap: () => Navigator.pop(context, c),
+              );
+            },
+          ),
+        ),
+      ],
+    );
   }
 }

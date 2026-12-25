@@ -270,24 +270,15 @@ class PosController extends ApiController
         ];
 
         // the POS form, posted as the POS screen does
-        $sub = Request::create('/pos', 'POST', $form);
-        $sub->setLaravelSession($request->session());
-        $sub->setUserResolver(fn () => $request->user());
-        $sub->headers->set('X-Requested-With', 'XMLHttpRequest');
-        app()->instance('request', $sub);
-        try {
-            $result = app(SellPosController::class)->store($sub);
-        } finally {
-            app()->instance('request', $request);
-        }
-
-        if ($result instanceof \Illuminate\Http\RedirectResponse) {
+        $outcome = $this->portal($request, '/pos', $form, fn ($sub) => app(SellPosController::class)->store($sub), true);
+        if ($outcome['response'] instanceof \Illuminate\Http\RedirectResponse) {
             // no open register: the POS sends the user to open one
             return response()->json(['message' => __('lang_v1.open_register_first')], 409);
         }
-        if (empty($result['success'])) {
-            return response()->json(['message' => $result['msg'] ?? __('messages.something_went_wrong')], 422);
+        if (! $outcome['success']) {
+            return $this->refused($outcome);
         }
+        $result = $outcome['response'];
 
         return response()->json([
             'message' => $result['msg'],

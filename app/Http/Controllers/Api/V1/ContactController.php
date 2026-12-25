@@ -101,6 +101,35 @@ class ContactController extends ApiController
         return response()->json(['data' => $this->formatContact($result['data']->fresh())], 201);
     }
 
+    /**
+     * Pays a contact's dues at once (oldest invoices first), through the
+     * portal's pay-contact-due form: sell dues for a customer, purchase dues
+     * for a supplier.
+     */
+    public function payDue(Request $request, $id)
+    {
+        $request->validate([
+            'amount' => 'required|numeric|gt:0',
+            'method' => 'required|string',
+            'due_payment_type' => 'required|in:sell,purchase',
+            'account_id' => 'nullable|integer',
+            'note' => 'nullable|string|max:1000',
+        ]);
+        $this->requireAny([$request->input('due_payment_type') == 'sell' ? 'sell.payments' : 'purchase.payments']);
+        $contact = Contact::where('business_id', $this->businessId())->whereIn('type', $this->viewableTypes())->findOrFail($id);
+
+        $result = $this->portal($request, '/payments/pay-contact-due', [
+            'contact_id' => $contact->id, 'amount' => $request->input('amount'), 'method' => $request->input('method'),
+            'account_id' => $request->input('account_id'), 'note' => (string) $request->input('note', ''),
+            'paid_on' => $this->formDate(), 'due_payment_type' => $request->input('due_payment_type'),
+        ], fn ($sub) => app(\App\Http\Controllers\TransactionPaymentController::class)->postPayContactDue($sub));
+        if (! $result['success']) {
+            return $this->refused($result);
+        }
+
+        return $this->show($contact->id);
+    }
+
     protected function viewableTypes()
     {
         $types = [];

@@ -22,6 +22,14 @@ String? nativeRouteFor(String path) {
       return '/products';
     case '/cash-register':
       return '/register';
+    case '/purchases':
+      return '/purchases';
+    case '/stock-transfers':
+      return '/stock-transfers';
+    case '/stock-adjustments':
+      return '/stock-adjustments';
+    case '/expenses':
+      return '/expenses';
   }
   return null;
 }

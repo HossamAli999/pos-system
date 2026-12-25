@@ -10,6 +10,8 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/paged_list.dart';
+import '../../core/widgets/record_list.dart';
+import 'product_form.dart';
 
 /// Products with prices; tap for stock at each location.
 class ProductsScreen extends ConsumerStatefulWidget {
@@ -21,6 +23,7 @@ class ProductsScreen extends ConsumerStatefulWidget {
 
 class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   String _q = '';
+  int _reload = 0;
   Timer? _t;
 
   @override
@@ -33,8 +36,18 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   Widget build(BuildContext context) {
     final api = ref.watch(apiProvider);
     final fmt = ref.watch(fmtProvider);
+    final me = ref.watch(meProvider);
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('products'))),
+      floatingActionButton: me.can('product.create')
+          ? FloatingActionButton.extended(
+              icon: const Icon(Icons.add),
+              label: Text(context.tr('add_product')),
+              onPressed: () async {
+                if (await openForm(context, const ProductForm()) == true) setState(() => _reload++);
+              },
+            )
+          : null,
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -48,7 +61,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         ),
         Expanded(
           child: PagedList<Map<String, dynamic>>(
-            filterKey: _q,
+            filterKey: '$_q|$_reload',
             fetch: (page) async => PageResult.fromJson(await api.get('/products', query: {'search': _q, 'page': page}), (j) => j),
             empty: EmptyState(icon: Icons.inventory_2_outlined, message: context.tr('no_results')),
             itemBuilder: (context, p) {
@@ -64,12 +77,15 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 title: Text('${p['name']}'),
                 subtitle: Text([p['sku'], p['category']].whereType<String>().join('  ·  ')),
                 trailing: Text(price, style: const TextStyle(fontWeight: FontWeight.w700)),
-                onTap: () => showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  builder: (_) => _ProductSheet(id: p['id'] as int),
-                ),
+                onTap: () async {
+                  await showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    useSafeArea: true,
+                    builder: (_) => _ProductSheet(id: p['id'] as int),
+                  );
+                  if (mounted) setState(() => _reload++);
+                },
               );
             },
           ),
@@ -107,7 +123,17 @@ class _ProductSheet extends ConsumerWidget {
                 child: Image.network('${p['image_url']}', height: 160, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
               ),
             const SizedBox(height: 8),
-            Text('${p['name']}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Row(children: [
+              Expanded(child: Text('${p['name']}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+              if (p['type'] == 'single' && ref.watch(meProvider).can('product.update'))
+                IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  tooltip: context.tr('edit_product'),
+                  onPressed: () async {
+                    if (await openForm(context, ProductForm(product: p)) == true) ref.invalidate(_productProvider(id));
+                  },
+                ),
+            ]),
             const SizedBox(height: 8),
             InfoRow(context.tr('sku'), '${p['sku'] ?? ''}'),
             if (p['category'] != null) InfoRow(context.tr('category'), '${p['category']}'),
@@ -119,6 +145,7 @@ class _ProductSheet extends ConsumerWidget {
                 title: vars.length > 1 ? '${v['name']}' : null,
                 child: Column(children: [
                   InfoRow(context.tr('selling_price'), fmt.money(toDouble(v['sell_price_inc_tax'])), bold: true),
+                  if (v['purchase_price'] != null) InfoRow(context.tr('purchase_price'), fmt.money(toDouble(v['purchase_price']))),
                   if (p['enable_stock'] == true)
                     for (final s in (v['stock'] as List? ?? const []).cast<Map>())
                       InfoRow('${s['location_name'] ?? s['location_id']}', '${fmt.qty(toDouble(s['qty_available']))} ${p['unit'] ?? ''}',

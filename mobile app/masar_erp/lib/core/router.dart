@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/expenses/expenses_screen.dart';
+import '../features/inventory/purchases_screen.dart';
+import '../features/inventory/stock_screens.dart';
 import '../features/auth/login_screen.dart';
 import '../features/contacts/contact_screen.dart';
 import '../features/contacts/contacts_screen.dart';
@@ -57,6 +60,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/contacts/:type', builder: (_, s) => ContactsScreen(type: s.pathParameters['type']!)),
       GoRoute(path: '/contact/:id', builder: (_, s) => ContactScreen(id: int.parse(s.pathParameters['id']!))),
       GoRoute(path: '/products', builder: (_, _) => const ProductsScreen()),
+      GoRoute(path: '/purchases', builder: (_, _) => const PurchasesScreen()),
+      GoRoute(path: '/stock-transfers', builder: (_, _) => const TransfersScreen()),
+      GoRoute(path: '/stock-adjustments', builder: (_, _) => const AdjustmentsScreen()),
+      GoRoute(path: '/expenses', builder: (_, _) => const ExpensesScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(
         path: '/portal',

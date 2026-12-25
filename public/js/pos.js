@@ -1369,12 +1369,6 @@ $(document).ready(function() {
         $('.pos_form_totals').css('margin-bottom', $('.pos-form-actions').height() - 30);
     }
 
-    setInterval(function () {
-        if ($('span.curr_datetime').length) {
-            $('span.curr_datetime').html(__current_datetime());
-        }
-    }, 60000);
-
     set_search_fields();
 });
 

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- used by name from Dart (lib/features/prayer/adhan_alerts.dart), so the release build must not drop them -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/adhan_tone,@drawable/ic_adhan" />

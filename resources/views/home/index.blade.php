@@ -5,7 +5,7 @@
 
 @if(auth()->user()->can('dashboard.data') && $is_admin)
 <div class="dash-toolbar no-print">
-    <h1 class="dash-toolbar__title">{{ __('home.welcome_message', ['name' => Session::get('user.first_name')]) }}</h1>
+    <h1 class="dash-toolbar__title">{{ app(\App\Utils\PrayerTimesUtil::class)->greeting((string) Session::get('user.first_name')) }}</h1>
     <div class="dash-toolbar__actions">
         @if(count($all_locations) > 1)
             <div class="dash-toolbar__select">
@@ -20,7 +20,7 @@
 </div>
 @else
 <section class="content-header content-header-custom">
-    <h1>{{ __('home.welcome_message', ['name' => Session::get('user.first_name')]) }}
+    <h1>{{ app(\App\Utils\PrayerTimesUtil::class)->greeting((string) Session::get('user.first_name')) }}
     </h1>
 </section>
 @endif

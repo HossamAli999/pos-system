@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/session.dart';
 import '../../core/widgets/paged_list.dart';
 import '../../core/l10n/strings.dart';
+import '../prayer/adhan_alerts.dart';
+import '../prayer/prayer_times.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -54,6 +56,7 @@ class SettingsScreen extends ConsumerWidget {
             onSelectionChanged: (v) => ref.read(settingsProvider.notifier).setThemeMode(v.first),
           )),
         )])),
+        if (adhanAlertsSupported && (ref.watch(prayerTimesProvider).value?.enabled ?? false)) const _AdhanSwitch(),
         const SizedBox(height: 12),
         RowCard(child: ListTile(
           leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),
@@ -73,6 +76,40 @@ class SettingsScreen extends ConsumerWidget {
           },
         )),
       ]),
+    );
+  }
+}
+
+class _AdhanSwitch extends ConsumerWidget {
+  const _AdhanSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(adhanScheduleProvider).value;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: RowCard(child: Column(children: [
+        SwitchListTile(
+          secondary: const Icon(Icons.mosque_outlined),
+          title: Text(context.tr('adhan_alerts')),
+          subtitle: Text(context.tr(switch (state) {
+            AdhanState.blocked => 'adhan_blocked',
+            AdhanState.late => 'adhan_late',
+            _ => 'adhan_alerts_hint',
+          })),
+          value: ref.watch(adhanAlertsProvider),
+          onChanged: ref.read(adhanAlertsProvider.notifier).set,
+        ),
+        if (state == AdhanState.late)
+          ListTile(
+            leading: const Icon(Icons.alarm_on_outlined),
+            title: Text(context.tr('adhan_allow_exact')),
+            onTap: () async {
+              await allowExactAdhan();
+              ref.invalidate(adhanScheduleProvider);
+            },
+          ),
+      ])),
     );
   }
 }

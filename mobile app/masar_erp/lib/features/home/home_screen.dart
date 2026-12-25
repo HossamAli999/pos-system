@@ -13,6 +13,8 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/motion.dart';
 import '../approvals/approvals_screen.dart';
 import '../hr/hr_data.dart';
+import '../prayer/prayer_card.dart';
+import '../prayer/prayer_times.dart';
 
 enum Period { today, week, month, year }
 
@@ -60,6 +62,7 @@ class HomeScreen extends ConsumerWidget {
           ref.invalidate(dashboardProvider);
           ref.invalidate(hrMeProvider);
           ref.invalidate(approvalsProvider);
+          ref.invalidate(prayerTimesProvider);
         },
         child: CustomScrollView(slivers: [
           SliverToBoxAdapter(
@@ -83,6 +86,7 @@ class HomeScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             sliver: SliverList.list(children: [
               FadeSlideIn(child: _Header(name: _firstName(me.user.name), dash: dash, period: period)),
+              const PrayerCard(),
               if (canSeeData) ...[
                 const SizedBox(height: 14),
                 FadeSlideIn(
@@ -125,6 +129,13 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 }
+
+/// Morning until noon, then evening; Arabic says the same for both halves of it.
+String greetingKey(DateTime now) => switch (now.hour) {
+      >= 4 && < 12 => 'good_morning',
+      >= 12 && < 17 => 'good_afternoon',
+      _ => 'good_evening',
+    };
 
 /// The name to greet with: the portal keeps a title (Mr, Mrs…) in front of it.
 String _firstName(String full) {
@@ -178,7 +189,7 @@ class _Header extends ConsumerWidget {
           child: Opacity(opacity: 0.10, child: Image.asset('assets/brand/masar-mark.png', height: 110)),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(context.tr('hello', {'name': name}), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(context.tr(greetingKey(DateTime.now()), {'name': name}), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(fmt.date(DateTime.now()), style: const TextStyle(color: muted, fontSize: 13)),
           if (dash != null) ...[

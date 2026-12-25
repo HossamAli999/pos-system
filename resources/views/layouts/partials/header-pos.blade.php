@@ -41,7 +41,7 @@
       @endif
 
       @if(!empty($transaction->location_id)) {{$transaction->location->name}} @endif
-      <span class="curr_datetime">{{ @format_datetime('now') }}</span>
+      @include('layouts.partials.day_clock')
       <i class="fa fa-keyboard hover-q text-muted" aria-hidden="true" data-container="body" data-toggle="popover" data-placement="bottom" data-content="@include('sale_pos.partials.keyboard_shortcuts_details')" data-html="true" data-trigger="hover" data-original-title="" title=""></i>
     </div>
 

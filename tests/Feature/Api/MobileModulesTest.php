@@ -223,4 +223,14 @@ class MobileModulesTest extends TestCase
         $this->api('DELETE', '/project-tasks/'.$task)->assertOk()->assertJsonPath('data.tasks', []);
         $this->as($cashier, fn () => $this->api('GET', '/projects/'.$id)->assertNotFound());
     }
+
+    public function test_the_app_gets_the_coming_days_prayer_times()
+    {
+        DB::table('business')->where('id', 1)->update(['time_zone' => 'Africa/Cairo', 'common_settings' => json_encode(['prayer' => ['city' => 'cairo']])]);
+
+        $res = $this->api('GET', '/prayer-times', [], 'ar')->assertOk()->assertJsonPath('data.enabled', true)->assertJsonPath('data.city', 'القاهرة')
+            ->assertJsonCount(10, 'data.days')->assertJsonPath('data.days.0.times.0.name', 'الفجر');
+        $first = $res->json('data.days.0.times.0');
+        $this->assertSame($first['time'], \Carbon\Carbon::createFromTimestamp($first['at'], 'Africa/Cairo')->format('H:i'));
+    }
 }

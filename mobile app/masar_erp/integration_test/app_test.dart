@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:masar_erp/core/widgets/common.dart';
+import 'package:masar_erp/features/prayer/adhan_alerts.dart';
+import 'package:masar_erp/features/prayer/prayer_times.dart';
 import 'package:masar_erp/features/shell/app_shell.dart';
 import 'package:masar_erp/main.dart' as app;
 import 'package:material_ui/material_ui.dart';
@@ -57,4 +59,13 @@ void main() {
     final url = '${await page.currentUrl()}';
     expect(url, contains('/business/settings'));
   }, timeout: const Timeout(Duration(minutes: 8)));
+
+  testWidgets('the phone takes the adhan alerts, with their icon and sound', (tester) async {
+    final at = DateTime.now().add(const Duration(hours: 1));
+    final times = PrayerTimes(enabled: true, city: 'القاهرة', days: [
+      [for (final (i, key) in ['fajr', 'dhuhr', 'asr'].indexed) PrayerTime(key: key, name: key, time: '05:16', at: at.add(Duration(hours: i)), isPrayer: true)],
+    ]);
+    expect(await scheduleAdhan(times, const Locale('ar'), exact: false), 3);
+    await cancelAdhanAlerts();
+  });
 }

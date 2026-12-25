@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api/api_client.dart';
 import '../config.dart';
 import '../models/me.dart';
+import '../../features/prayer/adhan_alerts.dart';
 
 /// App-wide preferences: language and light/dark.
 class AppSettings {
@@ -105,6 +106,7 @@ class SessionController extends AsyncNotifier<Session> {
       } catch (_) {}
     }
     await _storage.delete(key: 'token');
+    await cancelAdhanAlerts();
     state = AsyncData(Session(baseUrl: s?.baseUrl ?? ''));
   }
 }

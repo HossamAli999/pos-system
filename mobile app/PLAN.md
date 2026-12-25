@@ -169,6 +169,8 @@ masar_erp/lib/
 
 ---
 
+**المواقيت والأذان:** السيستم يحسب المواقيت بنفسه (`app/Utils/PrayerTimesUtil.php`)، والتطبيق يأخذ عشرة أيام من `GET prayer-times` ويجدول إشعاراتها على الهاتف (`lib/features/prayer/`)، فتصل والتطبيق مغلق وبدون إنترنت. صوت الإشعار ملف داخل التطبيق: `android/app/src/main/res/raw/adhan_tone.wav` و`ios/Runner/adhan_tone.wav` (حتى 30 ثانية على iOS)؛ استبدال النغمة بتسجيل أذان يكون بتغيير الملفين مع تغيير اسم قناة الإشعارات `adhan` في `adhan_alerts.dart`، لأن أندرويد يثبت صوت القناة عند إنشائها.
+
 ## 6. الاختبارات والتشغيل
 
 - **Laravel**: تست Feature لكل endpoint جديد (الصلاحيات، شركة تانية، الفروع، الحالات الغلط) في `tests/Feature/Api/`، جوه نفس الـ CI.

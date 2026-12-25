@@ -668,4 +668,10 @@ class HomeController extends Controller
 
         return ['address' => $response];
     }
+
+    /** The coming days' prayer times, for a page left open past midnight. */
+    public function prayerTimes()
+    {
+        return response()->json(app(\App\Utils\PrayerTimesUtil::class)->forBusiness(session('business')));
+    }
 }

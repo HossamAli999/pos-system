@@ -478,6 +478,7 @@ class BusinessController extends Controller
             $business_details['custom_labels'] = json_encode($business_details['custom_labels']);
 
             $business_details['common_settings'] = ! empty($request->input('common_settings')) ? $request->input('common_settings') : [];
+            $business_details['common_settings']['prayer'] = $this->prayerSettings($request, $business);
 
             //Enabled modules
             $enabled_modules = $request->input('enabled_modules');
@@ -597,5 +598,35 @@ class BusinessController extends Controller
         }
 
         return $output;
+    }
+
+    /** The prayer times tab: checked, with the adhan recording the business uploaded. */
+    private function prayerSettings(Request $request, Business $business): array
+    {
+        $saved = $business->common_settings['prayer'] ?? [];
+        $input = $request->input('common_settings.prayer');
+        if (! is_array($input)) {
+            return $saved;
+        }
+        $settings = app(\App\Utils\PrayerTimesUtil::class)->cleanSettings($input, $saved['sound'] ?? null);
+
+        if ($request->hasFile('prayer_adhan')) {
+            $file = $request->file('prayer_adhan');
+            // some mp3 encoders' files are not recognised, and come as octet-stream
+            $is_audio = $file->isValid() && in_array(strtolower($file->getClientOriginalExtension()), ['mp3', 'wav'])
+                && preg_match('#^(audio/|application/octet-stream$)#', (string) $file->getMimeType());
+            $sound = $is_audio ? $this->businessUtil->uploadFile($request, 'prayer_adhan', 'adhan', 'audio') : null;
+            if (empty($sound)) {
+                throw new \InvalidArgumentException(__('prayer.adhan_file_type'));
+            }
+            $settings['sound'] = $sound;
+        } elseif ($request->input('remove_prayer_adhan')) {
+            unset($settings['sound']);
+        }
+        if (! empty($saved['sound']) && ($settings['sound'] ?? null) !== $saved['sound']) {
+            \Illuminate\Support\Facades\Storage::delete('adhan/'.basename($saved['sound']));
+        }
+
+        return $settings;
     }
 }

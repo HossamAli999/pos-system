@@ -701,3 +701,60 @@ body .wizard {
     // three steps across a phone: show the number with a shorter label
     body .wizard > .steps a { flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; }
 }
+
+// ---------- the day in the header ----------
+// Date, time and the next prayer in one chip; the day's times under it.
+.day-clock { position: relative; }
+.day-clock__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 12px;
+    border: 1px solid var(--ink-100);
+    border-radius: 999px;
+    background: var(--ink-50);
+    color: var(--ink-600);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    i { color: var(--brand-600); margin-inline-end: 2px; }
+}
+button.day-clock__chip:hover, .day-clock.open .day-clock__chip { border-color: var(--brand-400); }
+.day-clock__time, .day-clock__menu bdi { font-variant-numeric: tabular-nums; }
+.day-clock__next {
+    padding-inline-start: 12px;
+    border-inline-start: 1px solid var(--ink-200);
+    b { color: var(--ink-900); }
+    small { color: var(--ink-500); font-size: 11.5px; font-weight: 500; }
+}
+.day-clock__menu {
+    min-width: 250px;
+    padding: 14px !important;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+}
+.day-clock__title {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    color: var(--ink-900);
+    font-weight: 700;
+    span { color: var(--ink-500); font-weight: 500; }
+}
+.day-clock__list {
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+    li {
+        display: flex;
+        justify-content: space-between;
+        padding: 7px 10px;
+        border-radius: var(--radius-sm);
+        color: var(--ink-700);
+    }
+    .is-past { color: var(--ink-400); }
+    .is-next { background: var(--brand-50); color: var(--brand-700); font-weight: 700; }
+}
+.day-clock__alert { display: flex; align-items: center; gap: 8px; color: var(--ink-700); font-weight: 500; cursor: pointer; input { margin: 0; } }
+@media (max-width: 1199px) { .main-header .day-clock__next small { display: none; } }

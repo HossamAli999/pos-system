@@ -97,7 +97,7 @@
               @endcan
             @endif
 
-            <div class="header-toolbar__date hidden-xs">{{ @format_date('now') }}</div>
+            @include('layouts.partials.day_clock', ['class' => 'hidden-xs'])
 
             <ul class="nav navbar-nav header-toolbar__end">
               <li class="header-theme-toggle">

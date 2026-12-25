@@ -36,6 +36,7 @@ Route::prefix('v1')
         Route::post('auth/web-link', [$v1.'AuthController', 'webLink'])->middleware('throttle:60,1');
 
         Route::get('dashboard', [$v1.'DashboardController', 'index']);
+        Route::get('prayer-times', [$v1.'DashboardController', 'prayerTimes']);
 
         Route::get('cash-register', [$v1.'PosController', 'register']);
         Route::post('cash-register/open', [$v1.'PosController', 'openRegister']);

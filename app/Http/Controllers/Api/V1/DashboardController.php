@@ -73,4 +73,10 @@ class DashboardController extends ApiController
             'low_stock_count' => $low_stock,
         ]]);
     }
+
+    /** The coming days' prayer times, for the app's home screen and its adhan notifications. */
+    public function prayerTimes()
+    {
+        return response()->json(['data' => app(\App\Utils\PrayerTimesUtil::class)->forBusiness(session('business'), 10)]);
+    }
 }

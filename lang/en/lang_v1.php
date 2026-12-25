@@ -1712,4 +1712,9 @@ return [
     'sell' => 'Sale',
     'purchase_edit_on_portal' => 'This purchase was made in another currency: edit it on the portal.',
     'return_only_received' => 'Only a received purchase can be returned.',
+    'amount_paid_now' => 'Amount paid now',
+    'paid_in_full_if_empty' => 'Leave empty if it is paid in full',
+    'discount_products_help' => 'Leave empty to choose by brand or category instead',
+    'shipping' => 'Shipping',
+    'subscription_stopped' => 'Stopped',
 ];

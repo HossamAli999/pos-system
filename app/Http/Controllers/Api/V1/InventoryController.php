@@ -21,7 +21,8 @@ class InventoryController extends ApiController
     /** Products for a purchase, transfer or adjustment: stock at the location and the purchase price. */
     public function variations(Request $request)
     {
-        $this->requireAny(['purchase.create', 'purchase.update']);
+        $this->requireAny(['purchase.create', 'purchase.update', 'sell.create', 'direct_sell.access', 'so.create', 'so.update', 'purchase_order.create', 'purchase_order.update', 'purchase_requisition.create']);
+        $costs = auth()->user()->can('view_purchase_price') || auth()->user()->can('purchase.create') || auth()->user()->can('purchase_order.create');
         $business_id = $this->businessId();
         $location_id = (int) $request->input('location_id');
         $this->assertLocation($location_id);
@@ -60,8 +61,8 @@ class InventoryController extends ApiController
             'sku' => $v->sub_sku ?: $v->sku,
             'unit' => $v->unit,
             'allow_decimal' => (bool) $v->allow_decimal,
-            'purchase_price' => (float) $v->default_purchase_price,
-            'purchase_price_inc_tax' => (float) $v->dpp_inc_tax,
+            'purchase_price' => $costs ? (float) $v->default_purchase_price : 0.0,
+            'purchase_price_inc_tax' => $costs ? (float) $v->dpp_inc_tax : 0.0,
             'tax_rate' => (float) ($v->tax_rate ?? 0),
             'sell_price_inc_tax' => (float) $v->sell_price_inc_tax,
             'enable_stock' => (bool) $v->enable_stock,
@@ -278,7 +279,7 @@ class InventoryController extends ApiController
     }
 
     /** The lines and totals of the portal's purchase form. [$t] is the purchase being changed. */
-    private function purchaseForm(Request $request, ?Transaction $t = null): array
+    public function purchaseForm(Request $request, ?Transaction $t = null): array
     {
         $business_id = $this->businessId();
         $old = $t ? $t->purchase_lines()->with('sub_unit')->get()->keyBy('id') : collect();
@@ -311,9 +312,12 @@ class InventoryController extends ApiController
                 // the selling price stays as it is (the form's field holds it with tax)
                 'profit_percent' => (float) $v->profit_percent, 'default_sell_price' => (float) $v->sell_price_inc_tax * $unit,
             ];
+            // the order or requisition line this one comes from
+            $row += array_intersect_key($line, ['purchase_order_line_id' => 1, 'purchase_requisition_line_id' => 1]);
             if ($was) {
                 $row += [
-                    'purchase_line_id' => $was->id, 'purchase_order_line_id' => $was->purchase_order_line_id, 'lot_number' => $was->lot_number,
+                    'purchase_line_id' => $was->id, 'purchase_order_line_id' => $was->purchase_order_line_id,
+                    'purchase_requisition_line_id' => $was->purchase_requisition_line_id, 'lot_number' => $was->lot_number,
                     'mfg_date' => $this->formDay($was->mfg_date), 'exp_date' => $this->formDay($was->exp_date),
                     'secondary_unit_quantity' => (float) $was->secondary_unit_quantity,
                 ];

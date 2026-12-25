@@ -35,7 +35,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
 
   Widget _card(Widget child) => Padding(padding: const EdgeInsets.only(bottom: 8), child: RowCard(child: child));
 
-  void _open(MenuNode n) => context.push(routeForMenuPath(n.path!));
+  void _open(MenuNode n) => context.push(routeForMenu(n));
 
   @override
   Widget build(BuildContext context) {

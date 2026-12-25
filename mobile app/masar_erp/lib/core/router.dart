@@ -14,9 +14,9 @@ import '../features/projects/projects_screen.dart';
 import '../features/accounts/accounts_screen.dart';
 import '../features/reports/reports_screen.dart';
 import '../features/reports/stock_report_screen.dart';
-import '../features/expenses/expenses_screen.dart';
 import '../features/inventory/purchases_screen.dart';
-import '../features/inventory/stock_screens.dart';
+import '../features/records/record_screen.dart';
+import '../features/records/records_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/contacts/contact_screen.dart';
 import '../features/contacts/contacts_screen.dart';
@@ -77,9 +77,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/products', builder: (_, _) => const ProductsScreen()),
       GoRoute(path: '/purchases', builder: (_, _) => const PurchasesScreen()),
       GoRoute(path: '/purchases/:id', builder: (_, s) => PurchaseScreen(id: int.parse(s.pathParameters['id']!))),
-      GoRoute(path: '/stock-transfers', builder: (_, _) => const TransfersScreen()),
-      GoRoute(path: '/stock-adjustments', builder: (_, _) => const AdjustmentsScreen()),
-      GoRoute(path: '/expenses', builder: (_, _) => const ExpensesScreen()),
+      GoRoute(path: '/records/:module', builder: (_, s) => RecordsScreen(key: ValueKey(s.uri), module: s.pathParameters['module']!, filters: s.uri.queryParameters)),
+      GoRoute(path: '/records/:module/new', builder: (_, s) => RecordsScreen(key: ValueKey(s.uri), module: s.pathParameters['module']!, addNow: true, formQuery: s.uri.queryParameters)),
+      GoRoute(
+        path: '/records/:module/:id',
+        builder: (_, s) => RecordScreen(key: ValueKey(s.uri), module: s.pathParameters['module']!, id: int.parse(s.pathParameters['id']!)),
+      ),
       GoRoute(path: '/reports', builder: (_, _) => const ReportsScreen()),
       GoRoute(path: '/reports/stock', builder: (_, _) => const StockReportScreen()),
       GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen()),

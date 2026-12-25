@@ -57,7 +57,7 @@ class SellController extends ApiController
             ->with(['sell_lines.product:id,name,type', 'sell_lines.variations.product_variation', 'payment_lines', 'contact:id,name,mobile', 'location:id,name'])
             ->findOrFail($id);
 
-        return response()->json(['data' => $this->formatSell($sell, true)]);
+        return response()->json(['data' => $this->formatSell($sell, true) + ['manage' => app(RecordController::class)->manage('sells', $sell)]]);
     }
 
     /** A one-time portal link to the printable invoice (opened in the app or shared). */

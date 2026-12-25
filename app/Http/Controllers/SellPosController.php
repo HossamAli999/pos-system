@@ -1278,7 +1278,9 @@ class SellPosController extends Controller
                 }
 
                 //Update Sell lines
-                $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before);
+                // an order, like a draft, takes nothing from stock until it is invoiced
+                $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true,
+                    $transaction->type == 'sales_order' ? 'draft' : $status_before);
 
                 //Update update lines
                 $is_credit_sale = isset($input['is_credit_sale']) && $input['is_credit_sale'] == 1 ? true : false;

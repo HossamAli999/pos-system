@@ -31,7 +31,7 @@
      'discount_type' => 'نوع الخصم',
      'discount_amount' => 'مبلغ الخصم',
      'no_recent_transactions' => 'لا توجد معاملات حديثة',
-     'final' => 'انهاء',
+     'final' => 'نهائي',
      'invoice_no' => 'الفاتورة رقم.',
      'customer_name' => 'اسم العميل',
      'payment_status' => 'حالة الدفع',

@@ -95,8 +95,8 @@ void main() {
       expect(routeForMenuPath('/reports/tax-report'), '/portal?path=%2Freports%2Ftax-report');
       expect(nativeRouteFor('/contacts?type=customer&foo=1'), '/contacts/customer');
       expect(nativeRouteFor('/purchases'), '/purchases');
-      expect(nativeRouteFor('/stock-adjustments'), '/stock-adjustments');
-      expect(nativeRouteFor('/expenses'), '/expenses');
+      expect(nativeRouteFor('/stock-adjustments'), '/records/stock-adjustments');
+      expect(nativeRouteFor('/expenses'), '/records/expenses');
       expect(nativeRouteFor('/purchases/create'), isNull);
       expect(nativeRouteFor('/hr/attendance'), '/attendance');
       expect(nativeRouteFor('/hr/leave-requests'), '/leave');

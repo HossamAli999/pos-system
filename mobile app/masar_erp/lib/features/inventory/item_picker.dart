@@ -14,7 +14,7 @@ import '../../core/widgets/scan.dart';
 
 /// A product line for a purchase, transfer or adjustment.
 class StockItem {
-  const StockItem({required this.variationId, required this.name, this.sku, this.unit, this.purchasePrice = 0, this.taxRate = 0, this.qtyAvailable});
+  const StockItem({required this.variationId, required this.name, this.sku, this.unit, this.purchasePrice = 0, this.sellPrice = 0, this.taxRate = 0, this.qtyAvailable});
 
   StockItem.fromJson(Map<String, dynamic> j)
       : variationId = j['variation_id'] as int,
@@ -22,6 +22,7 @@ class StockItem {
         sku = j['sku'] as String?,
         unit = j['unit'] as String?,
         purchasePrice = toDouble(j['purchase_price']),
+        sellPrice = toDouble(j['sell_price_inc_tax']),
         taxRate = toDouble(j['tax_rate']),
         qtyAvailable = j['qty_available'] == null ? null : toDouble(j['qty_available']);
 
@@ -30,6 +31,9 @@ class StockItem {
   final String? sku;
   final String? unit;
   final double purchasePrice;
+
+  /// What the customer pays, tax included.
+  final double sellPrice;
   final double taxRate;
   final double? qtyAvailable;
 }

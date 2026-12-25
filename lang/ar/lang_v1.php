@@ -1059,7 +1059,7 @@ return [
     'twilio_sid' => ' Twilio حساب SID ',
     'upcoming' => ' القادمة ',
     'final' => ' نهائي ',
-    'expense_for_contact' => ' مصاريف الاتصال ',
+    'expense_for_contact' => 'جهة الاتصال الخاصة بالمصروف',
     'create' => ' إنشاء ',
     'waiting' => 'قيد الانتظار',
     'sms_settings_header_key' => 'مفتاح الترويسة :number',
@@ -1696,4 +1696,9 @@ return [
     'sell' => 'بيع',
     'purchase_edit_on_portal' => 'هذه المشتريات بعملة أخرى، فعدّلها من البوابة.',
     'return_only_received' => 'لا يمكن إرجاع إلا المشتريات المستلمة.',
+    'amount_paid_now' => 'المبلغ المدفوع الآن',
+    'paid_in_full_if_empty' => 'اتركه فارغًا إذا كان مدفوعًا بالكامل',
+    'discount_products_help' => 'اتركها فارغة للاختيار حسب العلامة التجارية أو الفئة',
+    'shipping' => 'الشحن',
+    'subscription_stopped' => 'متوقف',
 ];

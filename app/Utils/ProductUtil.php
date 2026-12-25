@@ -871,7 +871,7 @@ class ProductUtil extends Util
         if ($status_before == 'final' && $transaction->status == 'draft') {
             foreach ($input['products'] as $product) {
                 if (! empty($product['transaction_sell_lines_id'])) {
-                    $this->updateProductQuantity($input['location_id'], $product['product_id'], $product['variation_id'], $product['quantity'], 0, null, false);
+                    $this->updateProductQuantity($input['location_id'], $product['product_id'], $product['variation_id'], $this->stockUnits($product, $uf_data), 0, null, false);
 
                     //Adjust quantity for combo items.
                     if (isset($product['product_type']) && $product['product_type'] == 'combo') {
@@ -886,7 +886,7 @@ class ProductUtil extends Util
             }
         } elseif ($status_before == 'draft' && $transaction->status == 'final') {
             foreach ($input['products'] as $product) {
-                $uf_quantity = $uf_data ? $this->num_uf($product['quantity']) : $product['quantity'];
+                $uf_quantity = $this->stockUnits($product, $uf_data);
 
                 $this->decreaseProductQuantity(
                     $product['product_id'],
@@ -905,7 +905,7 @@ class ProductUtil extends Util
         } elseif ($status_before == 'final' && $transaction->status == 'final') {
             foreach ($input['products'] as $product) {
                 if (empty($product['transaction_sell_lines_id'])) {
-                    $uf_quantity = $uf_data ? $this->num_uf($product['quantity']) : $product['quantity'];
+                    $uf_quantity = $this->stockUnits($product, $uf_data);
                     $this->decreaseProductQuantity(
                         $product['product_id'],
                         $product['variation_id'],
@@ -922,6 +922,14 @@ class ProductUtil extends Util
                 }
             }
         }
+    }
+
+    /** What a posted sale line takes from stock: a box of 12 is 12 pieces. */
+    private function stockUnits(array $product, bool $uf_data): float
+    {
+        $quantity = (float) ($uf_data ? $this->num_uf($product['quantity']) : $product['quantity']);
+
+        return $quantity * ((float) ($product['base_unit_multiplier'] ?? 1) ?: 1);
     }
 
     /**

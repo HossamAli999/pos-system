@@ -383,7 +383,7 @@ class PurchaseOrderController extends Controller
             }
 
             if ($request->input('additional_expense_value_4') != '') {
-                $transaction_data['additional_expense_key_4'] = $request->input('additional_expense_key_1');
+                $transaction_data['additional_expense_key_4'] = $request->input('additional_expense_key_4');
                 $transaction_data['additional_expense_value_4'] = $this->productUtil->num_uf($request->input('additional_expense_value_4'), $currency_details) * $exchange_rate;
             }
 

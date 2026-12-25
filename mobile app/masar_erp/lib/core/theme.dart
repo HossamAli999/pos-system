@@ -130,6 +130,9 @@ ThemeData buildTheme(Brightness brightness) {
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+    ),
     filledButtonTheme: FilledButtonThemeData(
       // white text needs the deeper orange in both themes
       style: FilledButton.styleFrom(

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,8 +12,12 @@ import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../pos/pos_providers.dart';
 import '../pos/pos_screen.dart';
+import '../records/record_actions.dart';
+import '../records/record_data.dart';
+import '../records/record_form.dart';
 
 final saleProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, int>((ref, id) async {
+  ref.watch(recordsRevisionProvider);
   final res = await ref.watch(apiProvider).get('/sells/$id');
   return res['data'] as Map<String, dynamic>;
 });
@@ -37,12 +42,22 @@ class SaleScreen extends ConsumerWidget {
     final fmt = ref.watch(fmtProvider);
     final me = ref.watch(meProvider);
     final value = ref.watch(saleProvider(id));
+    final manage = (value.value?['manage'] as Map?)?.cast<String, dynamic>() ?? const {};
 
     return Scaffold(
       appBar: AppBar(
         title: Text(value.value?['invoice_no'] as String? ?? context.tr('invoice')),
         actions: [
           IconButton(icon: const Icon(Icons.print_outlined), tooltip: context.tr('print_invoice'), onPressed: () => _invoice(context, ref)),
+          if (manage['can_edit'] == true) IconButton(icon: const Icon(Icons.edit_outlined), tooltip: context.tr('edit'), onPressed: () => openRecordForm(context, 'sells', id: id)),
+          if (manage['can_delete'] == true)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: context.tr('delete'),
+              onPressed: () async {
+                if (await deleteRecord(context, ref, 'sells', id) && context.mounted) context.pop();
+              },
+            ),
         ],
       ),
       body: AsyncBody(
@@ -124,6 +139,8 @@ class SaleScreen extends ConsumerWidget {
                   onPressed: () => _addPayment(context, ref, s, due),
                 ),
               ],
+              const SizedBox(height: 10),
+              RecordActions(module: 'sells', id: id, actions: rowsOf(manage['actions'])),
             ]),
           );
         },

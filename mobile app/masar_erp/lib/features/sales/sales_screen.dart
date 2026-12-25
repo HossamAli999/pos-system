@@ -10,6 +10,8 @@ import '../../core/l10n/strings.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/paged_list.dart';
+import '../records/record_data.dart';
+import '../records/record_form.dart';
 
 /// Sales, drafts and quotations, searchable, filtered by payment status.
 class SalesScreen extends ConsumerStatefulWidget {
@@ -48,7 +50,10 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('sales'))),
+      appBar: AppBar(title: Text(context.tr('sales')), actions: [
+        if (me.can('direct_sell.access'))
+          IconButton(icon: const Icon(Icons.add), tooltip: context.tr('add'), onPressed: () => openRecordForm(context, 'sells', query: {'status': _status})),
+      ]),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -81,7 +86,7 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
         ),
         Expanded(
           child: PagedList<Map<String, dynamic>>(
-            filterKey: '$_status|$_payment|$_q',
+            filterKey: '$_status|$_payment|$_q|${ref.watch(recordsRevisionProvider)}',
             fetch: (page) async => PageResult.fromJson(
               await api.get('/sells', query: {
                 'status': _status,

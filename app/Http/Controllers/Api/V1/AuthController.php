@@ -131,7 +131,9 @@ class AuthController extends ApiController
             return [];
         }
 
-        $map = function ($items) use (&$map) {
+        // the app opens these with its own screens instead of the portal page
+        $modules = \App\Api\Records\Registry::all();
+        $map = function ($items) use (&$map, $modules) {
             $out = [];
             foreach ($items as $item) {
                 if ($item->isDivider() || $item->isHeader() || $item->hidden()) {
@@ -147,6 +149,7 @@ class AuthController extends ApiController
                 $out[] = [
                     'title' => html_entity_decode(strip_tags((string) $item->title)),
                     'path' => $path && empty($children) ? $path.($query ? '?'.$query : '') : null,
+                    'route' => $path && empty($children) ? \App\Api\Records\Registry::routeFor($modules, $path, $query) : null,
                     'icon' => $item->icon ?? null,
                     'children' => $children,
                 ];

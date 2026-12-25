@@ -425,7 +425,7 @@ class _QuickActions extends ConsumerWidget {
       if (me.canAny(['supplier.view', 'supplier.view_own'])) (Icons.local_shipping_outlined, context.tr('suppliers'), '/contacts/supplier', people),
       if (me.canAny(['product.view'])) (Icons.inventory_2_outlined, context.tr('products'), '/products', stock),
       if (me.canAny(['purchase.view', 'purchase.create', 'view_own_purchase'])) (Icons.shopping_cart_outlined, context.tr('purchases'), '/purchases', stock),
-      if (me.canAny(['all_expense.access', 'view_own_expense'])) (Icons.payments_outlined, context.tr('expenses'), '/expenses', money),
+      if (me.canAny(['all_expense.access', 'view_own_expense'])) (Icons.payments_outlined, context.tr('expenses'), '/records/expenses', money),
       if (me.can('account.access')) (Icons.account_balance_outlined, context.tr('payment_accounts'), '/accounts', money),
       if (me.canAny(['profit_loss_report.view', 'trending_product_report.view', 'expense_report.view', 'stock_report.view']))
         (Icons.insights_outlined, context.tr('reports'), '/reports', numbers),

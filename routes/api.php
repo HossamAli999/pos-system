@@ -77,6 +77,16 @@ Route::prefix('v1')
         Route::get('expenses', [$v1.'ExpenseController', 'index']);
         Route::post('expenses', [$v1.'ExpenseController', 'store']);
 
+        // the general screens: every module described in App\Api\Records
+        Route::get('records/{module}', [$v1.'RecordController', 'index']);
+        Route::post('records/{module}', [$v1.'RecordController', 'store']);
+        Route::get('records/{module}/new', [$v1.'RecordController', 'create']);
+        Route::get('records/{module}/{id}', [$v1.'RecordController', 'show'])->whereNumber('id');
+        Route::put('records/{module}/{id}', [$v1.'RecordController', 'update'])->whereNumber('id');
+        Route::delete('records/{module}/{id}', [$v1.'RecordController', 'destroy'])->whereNumber('id');
+        Route::get('records/{module}/{id}/edit', [$v1.'RecordController', 'edit'])->whereNumber('id');
+        Route::post('records/{module}/{id}/{action}', [$v1.'RecordController', 'action'])->whereNumber('id');
+
         Route::get('hr/me', [$v1.'HrController', 'me']);
         Route::post('hr/clock-in', [$v1.'HrController', 'clockIn']);
         Route::post('hr/clock-out', [$v1.'HrController', 'clockOut']);

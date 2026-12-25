@@ -101,13 +101,13 @@ class VariationTemplateController extends Controller
 
             $output = ['success' => true,
                 'data' => $variation,
-                'msg' => 'Variation added succesfully',
+                'msg' => __('lang_v1.added_success'),
             ];
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false,
-                'msg' => 'Something went wrong, please try again',
+                'msg' => __('messages.something_went_wrong'),
             ];
         }
 
@@ -170,7 +170,7 @@ class VariationTemplateController extends Controller
                     $values = $request->input('edit_variation_values');
                     foreach ($values as $key => $value) {
                         if (! empty($value)) {
-                            $variation_val = VariationValueTemplate::find($key);
+                            $variation_val = $variation->values()->findOrFail($key);
 
                             if ($variation_val->name != $value) {
                                 $variation_val->name = $value;
@@ -193,13 +193,13 @@ class VariationTemplateController extends Controller
                 $variation->values()->saveMany($data);
 
                 $output = ['success' => true,
-                    'msg' => 'Variation updated succesfully',
+                    'msg' => __('lang_v1.updated_success'),
                 ];
             } catch (\Exception $e) {
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
                 $output = ['success' => false,
-                    'msg' => 'Something went wrong, please try again',
+                    'msg' => __('messages.something_went_wrong'),
                 ];
             }
 
@@ -227,13 +227,13 @@ class VariationTemplateController extends Controller
                 $variation->delete();
 
                 $output = ['success' => true,
-                    'msg' => 'Category deleted succesfully',
+                    'msg' => __('lang_v1.deleted_success'),
                 ];
-            } catch (\Eexception $e) {
+            } catch (\Exception $e) {
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
                 $output = ['success' => false,
-                    'msg' => 'Something went wrong, please try again',
+                    'msg' => __('messages.something_went_wrong'),
                 ];
             }
 

@@ -1,3 +1,5 @@
+import '../../core/models/me.dart';
+
 /// Which portal pages have a screen of their own in the app. Anything else
 /// opens as the portal page itself, signed in, inside the app.
 String? nativeRouteFor(String path) {
@@ -25,11 +27,11 @@ String? nativeRouteFor(String path) {
     case '/purchases':
       return '/purchases';
     case '/stock-transfers':
-      return '/stock-transfers';
+      return '/records/stock-transfers';
     case '/stock-adjustments':
-      return '/stock-adjustments';
+      return '/records/stock-adjustments';
     case '/expenses':
-      return '/expenses';
+      return '/records/expenses';
     case '/reports/profit-loss':
     case '/reports/trending-products':
     case '/reports/expense-report':
@@ -56,4 +58,6 @@ String? nativeRouteFor(String path) {
 }
 
 /// Where a menu item goes in the app.
+String routeForMenu(MenuNode n) => n.route ?? routeForMenuPath(n.path!);
+
 String routeForMenuPath(String path) => nativeRouteFor(path) ?? '/portal?path=${Uri.encodeQueryComponent(path)}';

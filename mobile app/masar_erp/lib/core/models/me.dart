@@ -117,15 +117,19 @@ class Location {
 
 /// One item of the portal's sidebar: a page (path) or a group (children).
 class MenuNode {
-  MenuNode({required this.title, this.path, this.icon, this.children = const []});
+  MenuNode({required this.title, this.path, this.route, this.icon, this.children = const []});
   final String title;
   final String? path;
+
+  /// The app's own screen for the page, when the server names one.
+  final String? route;
   final String? icon;
   final List<MenuNode> children;
 
   factory MenuNode.fromJson(Map<String, dynamic> j) => MenuNode(
         title: '${j['title'] ?? ''}',
         path: j['path'] as String?,
+        route: j['route'] as String?,
         icon: j['icon'] as String?,
         children: ((j['children'] as List?) ?? const []).map((e) => MenuNode.fromJson(e as Map<String, dynamic>)).toList(),
       );

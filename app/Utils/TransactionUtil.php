@@ -4031,6 +4031,10 @@ class TransactionUtil extends Util
             foreach ($input['payment'] as $payment) {
                 $curr_total_payment += $this->num_uf($payment['amount']);
             }
+        } elseif ($is_credit_sale && ! empty($exclude_transaction_id)) {
+            // an edit that leaves the sale's payments as they are
+            $curr_total_payment = (float) \App\TransactionPayment::where('transaction_id', $exclude_transaction_id)
+                ->sum(DB::raw('IF(is_return = 1, -1 * amount, amount)'));
         }
 
         //If not credit sell ignore credit limit check
@@ -4783,9 +4787,11 @@ class TransactionUtil extends Util
                 $transaction_payments = $transaction->payment_lines;
                 $deleted_sell_lines = $transaction->sell_lines;
                 $deleted_sell_lines_ids = $deleted_sell_lines->pluck('id')->toArray();
+                // an order took nothing from stock, so deleting it puts nothing back
                 $this->deleteSellLines(
                     $deleted_sell_lines_ids,
-                    $transaction->location_id
+                    $transaction->location_id,
+                    $transaction->type == 'sell'
                 );
 
                 $this->updateCustomerRewardPoints($transaction->contact_id, 0, $transaction->rp_earned, 0, $transaction->rp_redeemed);

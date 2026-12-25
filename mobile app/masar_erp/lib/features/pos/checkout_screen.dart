@@ -8,6 +8,7 @@ import '../../core/l10n/strings.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/motion_art.dart';
 import '../contacts/contact_picker.dart';
 import 'cart.dart';
 import 'pos_providers.dart';
@@ -92,7 +93,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       context: context,
       barrierDismissible: false,
       builder: (c) => AlertDialog(
-        icon: const Icon(Icons.check_circle, color: Brand.success, size: 48),
+        icon: const LottieOnce('success', width: 120, height: 120),
         title: Text(message ?? context.tr('sale_done')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           InfoRow(context.tr('total'), fmt.money(toDouble(data['final_total'])), bold: true),
@@ -247,6 +248,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
           return ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 24), children: [
             Card(
+              margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(
                 leading: const Icon(Icons.person_outline),
                 title: Text(cart.contactName ?? '$walkIn'),
@@ -260,7 +262,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ),
             Section(
               title: '${context.tr('items')} (${fmt.qty(cart.itemCount)})',
-              padding: const EdgeInsets.fromLTRB(12, 12, 4, 8),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Column(children: [
                 for (final l in cart.lines)
                   ListTile(

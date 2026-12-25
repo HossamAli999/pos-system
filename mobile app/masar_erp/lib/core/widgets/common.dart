@@ -5,6 +5,7 @@ import '../api/api_client.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
 import 'motion.dart';
+import 'motion_art.dart';
 
 String errorText(BuildContext context, Object error) {
   if (error is ApiException) {
@@ -38,7 +39,10 @@ class ErrorView extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.cloud_off_outlined, size: 44, color: Theme.of(context).colorScheme.error),
+          if (error case ApiException(message: 'network' || 'timeout'))
+            const LottieOnce('offline', width: 160, height: 110)
+          else
+            Icon(Icons.error_outline, size: 44, color: Theme.of(context).colorScheme.error),
           const SizedBox(height: 12),
           Text(errorText(context, error), textAlign: TextAlign.center),
           if (onRetry != null) ...[
@@ -64,45 +68,12 @@ class EmptyState extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          FadeSlideIn(child: _EmptyArt(icon: icon)),
+          EmptyArt(icon: icon),
           const SizedBox(height: 16),
           Text(message ?? context.tr('nothing_here'), textAlign: TextAlign.center, style: TextStyle(color: muted)),
           if (action != null) ...[const SizedBox(height: 16), action!],
         ]),
       ),
-    );
-  }
-}
-
-/// An icon on a sheet of paper, with two more behind it: a list with nothing in it yet.
-class _EmptyArt extends StatelessWidget {
-  const _EmptyArt({required this.icon});
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    Widget sheet(double angle, Color color, [Widget? child]) => Transform.rotate(
-          angle: angle,
-          child: Container(
-            width: 84,
-            height: 100,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Brand.brand500.withValues(alpha: 0.25)),
-            ),
-            child: child,
-          ),
-        );
-    return SizedBox(
-      width: 150,
-      height: 130,
-      child: Stack(alignment: Alignment.center, children: [
-        sheet(-0.24, Brand.brand500.withValues(alpha: 0.22)),
-        sheet(0.18, Brand.brand500.withValues(alpha: 0.12)),
-        sheet(0, dark ? const Color(0xFF1C1917) : Colors.white, Icon(icon, size: 38, color: dark ? Brand.brand500 : Brand.brand600)),
-      ]),
     );
   }
 }

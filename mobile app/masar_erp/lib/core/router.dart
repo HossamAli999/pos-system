@@ -28,6 +28,7 @@ import 'auth/session.dart';
 class _SessionListenable extends ChangeNotifier {
   _SessionListenable(Ref ref) {
     ref.listen(sessionProvider, (_, _) => notifyListeners());
+    ref.listen(splashDoneProvider, (_, _) => notifyListeners());
   }
 }
 
@@ -38,7 +39,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: (context, state) {
       final session = ref.read(sessionProvider);
-      if (session.isLoading && !session.hasValue) return '/splash';
+      if (session.isLoading && !session.hasValue || !ref.read(splashDoneProvider)) return '/splash';
       final signedIn = session.value?.signedIn ?? false;
       final loc = state.matchedLocation;
       if (!signedIn) return loc == '/login' ? null : '/login';

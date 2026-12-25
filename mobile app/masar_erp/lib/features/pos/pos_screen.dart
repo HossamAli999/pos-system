@@ -10,6 +10,7 @@ import '../../core/l10n/strings.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/motion_art.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/paged_list.dart';
 import '../register/open_register.dart';
@@ -118,6 +119,8 @@ class _PosState extends ConsumerState<_Pos> {
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                   onPressed: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => CheckoutScreen(locationId: _locationId))),
                   child: Row(children: [
+                    BasketArt(count: cart.itemCount),
+                    const SizedBox(width: 8),
                     CircleAvatar(radius: 14, backgroundColor: Colors.white, child: Text(fmt.qty(cart.itemCount), style: const TextStyle(color: Brand.brand600, fontSize: 12, fontWeight: FontWeight.w700))),
                     const SizedBox(width: 12),
                     Text(context.tr('checkout')),

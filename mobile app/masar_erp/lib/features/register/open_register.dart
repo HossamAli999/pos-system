@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/session.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/providers.dart';
-import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/motion_art.dart';
 import '../pos/pos_providers.dart';
 import '../pos/pos_screen.dart';
 
@@ -48,7 +48,7 @@ class _OpenRegisterState extends ConsumerState<OpenRegister> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Icon(Icons.point_of_sale, size: 56, color: Brand.brand600),
+            Center(child: TillArt(open: _busy)),
             const SizedBox(height: 12),
             Text(context.tr('open_register'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),

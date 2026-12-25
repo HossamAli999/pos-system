@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/motion_art.dart';
 import '../pos/pos_providers.dart';
 import '../pos/pos_screen.dart';
 import 'open_register.dart';
@@ -29,6 +30,8 @@ class RegisterScreen extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(registerProvider),
             child: ListView(padding: const EdgeInsets.all(12), children: [
+              const Center(child: TillArt(open: true)),
+              const SizedBox(height: 12),
               Section(
                 title: '${r['location_name'] ?? ''}',
                 child: Text(context.tr('register_opened_at', {'time': fmt.dateTime(Fmt.parse(r['open_time']))})),

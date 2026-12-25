@@ -285,4 +285,10 @@ abstract class Area
     {
         return $c ? ($c->supplier_business_name ?: $c->name) : null;
     }
+
+    /** From one to the other, pointing the way the language reads. */
+    protected function arrow(): string
+    {
+        return in_array(app()->getLocale(), config('constants.langs_rtl', ['ar'])) ? ' ← ' : ' → ';
+    }
 }

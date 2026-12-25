@@ -96,6 +96,7 @@ class VanSalesUtil extends Util
             ];
         }
 
+        $input_data['final_total'] = $input_data['total_before_tax'] = collect($sell_lines)->sum(fn ($l) => $l['quantity'] * $l['unit_price']);
         $sell_transfer = Transaction::create($input_data);
 
         $input_data['type'] = 'purchase_transfer';

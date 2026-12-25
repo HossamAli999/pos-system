@@ -269,7 +269,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(l.product.name, maxLines: 2, overflow: TextOverflow.ellipsis),
                     subtitle: Text(
-                      '${fmt.money(l.price)} × ${fmt.qty(l.quantity)}${l.discount > 0 ? '  −${l.discountType == 'percentage' ? '${plain(l.discount)}%' : fmt.money(l.discount)}' : ''}  =  ${fmt.money(l.total)}',
+                      '${fmt.money(l.price)} × ${fmt.qty(l.quantity)}${l.discount > 0 ? '  ${l.discountType == 'percentage' ? ltr('-${plain(l.discount)}%') : fmt.money(-l.discount)}' : ''}  =  ${fmt.money(l.total)}',
                     ),
                     onTap: () => _editLine(l, settings),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -301,7 +301,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 InkWell(
                   onTap: () => _editOrder(cart, settings),
                   child: Column(children: [
-                    InfoRow('${context.tr('discount')} ✎', '− ${fmt.money(cart.orderDiscount)}'),
+                    InfoRow('${context.tr('discount')} ✎', fmt.money(-cart.orderDiscount)),
                     InfoRow('${context.tr('shipping')} ✎', fmt.money(cart.shipping)),
                   ]),
                 ),

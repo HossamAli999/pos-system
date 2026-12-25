@@ -56,6 +56,10 @@ class MobileReportsTest extends TestCase
 
         $balance = $this->api('GET', '/reports/show/gl-trial-balance?'.self::ALL)->assertOk()->json('summary');
         $this->assertEqualsWithDelta($balance[0]['value'], $balance[1]['value'], 0.01);
+        // the payment accounts' trial balance: what customers owe is a debit, what suppliers are owed a credit
+        $trial = collect($this->api('GET', '/reports/show/trial-balance?'.self::ALL)->assertOk()->json('sections'))->keyBy('title');
+        $this->assertContains(__('account.customer_due'), array_column($trial[__('account.debit')]['rows'], 'label'));
+        $this->assertContains(__('account.supplier_due'), array_column($trial[__('account.credit')]['rows'], 'label'));
         $none = $this->api('GET', '/reports/show/sell-payments?start_date=2001-01-01&end_date=2001-01-31')->assertOk();
         $this->assertSame([], $none->json('data'));
     }

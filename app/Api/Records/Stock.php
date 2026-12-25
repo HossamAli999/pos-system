@@ -33,7 +33,7 @@ class Stock extends Area
     {
         $status = in_array($status, ['final', 'completed', 'received']) ? 'completed' : (string) $status;
 
-        return $this->status($status, __('lang_v1.'.$status), ['completed' => 'success', 'pending' => 'warning', 'in_transit' => 'info'][$status] ?? 'muted');
+        return $this->status($status, $status == 'completed' ? __('restaurant.completed') : __('lang_v1.'.$status), ['completed' => 'success', 'pending' => 'warning', 'in_transit' => 'info'][$status] ?? 'muted');
     }
 
     private function transfers(): array
@@ -61,7 +61,7 @@ class Stock extends Area
             'filters' => fn () => [$this->select('status', __('sale.status'), $statuses,
                 ['apply' => fn ($q, $v) => $q->where('transactions.status', $v == 'completed' ? 'final' : $v)])],
             'row' => fn ($t) => [
-                'title' => $t->ref_no, 'subtitle' => $t->from_name.' ← '.$t->to_name, 'date' => (string) $t->transaction_date,
+                'title' => $t->ref_no, 'subtitle' => $t->from_name.$this->arrow().$t->to_name, 'date' => (string) $t->transaction_date,
                 'amount' => (float) $t->final_total, 'status' => $this->transferStatus($t->status),
             ],
             'detail' => fn ($t) => [

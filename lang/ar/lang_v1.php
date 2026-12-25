@@ -89,7 +89,7 @@ return [
     'success' => 'نجاح',
     'edit_customer_group' => 'تعديل مجموعة العملاء',
     'customer_groups_report' => 'تقرير مجموعات العملاء',
-    'none' => 'لا احد',
+    'none' => 'بدون',
     'enable_imei_or_sr_no' => 'تفعيل IMEI أو الرقم التسلسلي',
     'tooltip_sr_no' => 'تمكين أو تعطيل إضافة IMEI للمنتج أو الرقم التسلسلي عند إضافة المنتجات إلى شاشة نقطة البيع',
     'description' => 'الوصف',

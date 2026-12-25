@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format.dart';
 import '../../core/auth/session.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/widgets/paged_list.dart';
@@ -62,7 +63,7 @@ class _PickerState extends ConsumerState<_Picker> {
               return ListTile(
                 leading: CircleAvatar(child: Icon(supplier ? Icons.storefront_outlined : Icons.person_outline)),
                 title: Text(supplier ? business : '${c['name'] ?? business}'),
-                subtitle: Text([if (supplier) c['name'], c['mobile'], c['contact_id']].whereType<String>().join('  ·  ')),
+                subtitle: Text([if (supplier) c['name'], c['mobile'], c['contact_id']].whereType<String>().map(bidi).join('  ·  ')),
                 onTap: () => Navigator.pop(context, c),
               );
             },

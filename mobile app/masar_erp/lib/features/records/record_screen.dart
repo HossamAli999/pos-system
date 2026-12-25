@@ -67,9 +67,9 @@ class RecordBody extends ConsumerWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${record['title'] ?? ''}', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(bidi('${record['title'] ?? ''}'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               if ('${record['subtitle'] ?? ''}'.isNotEmpty)
-                Padding(padding: const EdgeInsets.only(top: 2), child: Text('${record['subtitle']}', style: TextStyle(color: theme.colorScheme.onSurfaceVariant))),
+                Padding(padding: const EdgeInsets.only(top: 2), child: Text(bidi('${record['subtitle']}'), style: TextStyle(color: theme.colorScheme.onSurfaceVariant))),
               if (record['amount'] != null || record['tag'] != null || record['status'] != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -104,7 +104,7 @@ class RecordSection extends ConsumerWidget {
       return Section(
         title: title.isEmpty ? null : title,
         child: Column(children: [
-          for (final r in rowsOf(section['rows'])) InfoRow('${r['label']}', showValue(fmt, r['value'], r['type'] as String?), bold: r['type'] == 'money'),
+          for (final r in rowsOf(section['rows'])) InfoRow(bidi('${r['label']}'), showValue(fmt, r['value'], r['type'] as String?), bold: r['type'] == 'money'),
         ]),
       );
     }
@@ -119,10 +119,10 @@ class RecordSection extends ConsumerWidget {
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${l['title']}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(bidi('${l['title']}'), style: const TextStyle(fontWeight: FontWeight.w600)),
                     if (l['qty'] != null)
                       Text(ltr('${fmt.qty(toDouble(l['qty']))} ${l['unit'] ?? ''}${l['price'] == null ? '' : ' × ${fmt.money(toDouble(l['price']))}'}'), style: muted),
-                    if ('${l['subtitle'] ?? ''}'.isNotEmpty) Text('${l['subtitle']}', style: muted),
+                    if ('${l['subtitle'] ?? ''}'.isNotEmpty) Text(bidi('${l['subtitle']}'), style: muted),
                   ]),
                 ),
                 const SizedBox(width: 12),

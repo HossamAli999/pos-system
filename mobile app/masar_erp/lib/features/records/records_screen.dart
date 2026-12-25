@@ -200,8 +200,8 @@ class RecordTile extends ConsumerWidget {
     ];
     return ListTile(
       leading: CircleAvatar(child: Icon(recordIcon(row['icon'] as String?))),
-      title: Text('${row['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: under.isEmpty ? null : Text(under, maxLines: 3, overflow: TextOverflow.ellipsis),
+      title: Text(bidi('${row['title'] ?? ''}'), style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: under.isEmpty ? null : Text(bidi(under), maxLines: 3, overflow: TextOverflow.ellipsis),
       trailing: end.isEmpty ? null : TileEnd(children: end),
       onTap: onTap,
     );

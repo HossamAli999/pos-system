@@ -138,6 +138,12 @@ class MobileOperationsRecordsTest extends TestCase
         $this->assertEquals([1, 'y'], [DB::table('van_sales_vehicles')->find($van)->is_active, DB::table('van_sales_vehicles')->find($van)->notes]);
         $trip = $this->add('van-trips', ['van_sales_vehicle_id' => $van, 'rep_id' => 1, 'source_location_id' => 1, 'opening_cash' => 50, 'products' => [['variation_id' => $a->id, 'quantity' => 3]]]);
         $this->assertSame($start - 3, $this->qty($a->id, 1));
+        // the van is loaded with a stock transfer worth what is on it
+        $load = DB::table('transactions')->where('type', 'sell_transfer')->where('business_id', 1)->orderByDesc('id')->first();
+        $worth = DB::table('transaction_sell_lines')->where('transaction_id', $load->id)->sum(DB::raw('quantity * unit_price'));
+        $this->assertGreaterThan(0, $worth);
+        $this->assertEqualsWithDelta((float) $worth, (float) $load->final_total, 0.01);
+        $this->api('GET', "/records/stock-transfers/{$load->id}")->assertOk()->assertJsonPath('data.status.label', __('restaurant.completed'));
         $this->act('van-trips', $trip, 'submit', ['counted_cash' => 50])->assertOk();
         $this->assertSame(['approve', 'reject'], $this->keys('van-trips', $trip));
         $this->act('van-trips', $trip, 'reject', ['manager_note' => 'count again'])->assertOk();

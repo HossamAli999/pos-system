@@ -243,8 +243,8 @@ class ReportTile extends ConsumerWidget {
       if (row['status'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: ToneChip(row['status'] as Map)),
     ];
     return ListTile(
-      title: Text('${row['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: under.isEmpty ? null : Text(under, maxLines: 4, overflow: TextOverflow.ellipsis),
+      title: Text(bidi('${row['title'] ?? ''}'), style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: under.isEmpty ? null : Text(bidi(under), maxLines: 4, overflow: TextOverflow.ellipsis),
       trailing: end.isEmpty ? null : TileEnd(children: end),
       onTap: onTap,
     );

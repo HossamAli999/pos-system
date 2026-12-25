@@ -30,7 +30,7 @@ void main() {
   group('Fmt follows the business settings', () {
     test('money with separators and symbol placement', () {
       expect(Fmt(_business()).money(1234567.5), '1,234,567.50 ج.م');
-      expect(Fmt(_business(placement: 'before', th: '.', dec: ',')).money(-1234.5), 'ج.م -1.234,50');
+      expect(Fmt(_business(placement: 'before', th: '.', dec: ',')).money(-1234.5), 'ج.م ${ltr('-1.234,50')}');
     });
 
     test('quantities drop decimals only when whole', () {
@@ -43,7 +43,7 @@ void main() {
       final f = Fmt(_business());
       final d = DateTime(2026, 12, 5, 14, 7);
       expect(f.date(d), '05-12-2026');
-      expect(f.dateTime(d), '05-12-2026 02:07 PM');
+      expect(f.dateTime(d), ltr('05-12-2026 02:07 PM'));
       expect(Fmt.parse('2026-12-05 14:07:00'), d);
       expect(Fmt.apiDate(d), '2026-12-05');
     });
@@ -68,6 +68,12 @@ void main() {
       final json = CartLine(product: _product(12.5), quantity: 3).toJson();
       expect(json, {'variation_id': 7, 'quantity': 3.0, 'unit_price_inc_tax': 12.5, 'discount_type': 'fixed', 'discount_amount': 0.0});
     });
+  });
+
+  test('lines without Arabic read left to right, the rest as they are', () {
+    expect(bidi('(378) 400-1234'), ltr('(378) 400-1234'));
+    expect(bidi('64 GB, 128 GB\nفرع 2'), '${ltr('64 GB, 128 GB')}\nفرع 2');
+    expect(bidi(''), '');
   });
 
   test('numbers typed with Arabic digits or a comma', () {

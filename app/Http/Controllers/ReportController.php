@@ -3413,9 +3413,32 @@ class ReportController extends Controller
 
             $statuses = array_merge($sell_statuses, $sales_order_statuses, $purchase_statuses);
 
+            $module_names = [
+                \App\Product::class => __('sale.product'),
+                \App\Account::class => __('lang_v1.payment_account'),
+                \App\ApprovalRequest::class => __('approval.approvals'),
+                \App\BillOfMaterial::class => __('manufacturing.bill_of_materials'),
+                \App\Budget::class => __('budget.budgets'),
+                \App\BusinessLocation::class => __('business.business_locations'),
+                \App\ChartOfAccount::class => __('gl.chart_of_accounts'),
+                \App\CrmLead::class => __('crm.lead'),
+                \App\CrmPipeline::class => __('crm.pipeline'),
+                \App\CurrencyExchangeRate::class => __('currency.exchange_rates'),
+                \App\Employee::class => __('hr.employee'),
+                \App\FixedAsset::class => __('fixed_asset.fixed_assets'),
+                \App\HrDepartment::class => __('hr.department'),
+                \App\HrDesignation::class => __('hr.designation'),
+                \App\JournalEntry::class => __('gl.journal_entries'),
+                \App\LeaveRequest::class => __('hr.leave'),
+                \App\PayrollComponent::class => __('hr.payroll_components'),
+                \App\PayrollRun::class => __('hr.payroll'),
+                \App\Project::class => __('project.projects'),
+                \App\WorkOrder::class => __('manufacturing.work_orders'),
+            ];
+
             return Datatables::of($activities)
                             ->editColumn('created_at', '{{@format_datetime($created_at)}}')
-                            ->addColumn('subject_type', function ($row) use ($transaction_types) {
+                            ->addColumn('subject_type', function ($row) use ($transaction_types, $module_names) {
                                 $subject_type = '';
                                 if ($row->subject_type == \App\Contact::class) {
                                     $subject_type = __('contact.contact');
@@ -3425,6 +3448,8 @@ class ReportController extends Controller
                                     $subject_type = isset($transaction_types[$row->subject->type]) ? $transaction_types[$row->subject->type] : '';
                                 } elseif (($row->subject_type == \App\TransactionPayment::class)) {
                                     $subject_type = __('lang_v1.payment');
+                                } else {
+                                    $subject_type = $module_names[$row->subject_type] ?? '';
                                 }
 
                                 return $subject_type;

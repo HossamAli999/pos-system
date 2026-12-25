@@ -68,7 +68,7 @@ class ContactScreen extends ConsumerWidget {
                       child: Column(children: [
                         if (mobile.isNotEmpty)
                           Row(children: [
-                            Expanded(child: InfoRow(context.tr('mobile'), mobile)),
+                            Expanded(child: InfoRow(context.tr('mobile'), bidi(mobile))),
                             IconButton(icon: const Icon(Icons.call_outlined, color: Brand.brand600), onPressed: () => launchUrl(Uri.parse('tel:$mobile'))),
                           ]),
                         if ((c['email'] ?? '') != '') InfoRow(context.tr('email'), '${c['email']}'),

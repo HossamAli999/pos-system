@@ -160,7 +160,7 @@ class Reports extends Area
                         $methods = $this->util()->payment_types(null, true, $this->b());
 
                         return [
-                            'title' => $x->text('user_name'), 'subtitle' => [$x->text('location_name'), $x->text('created_at').($x->text('closed_at') ? ' ← '.$x->text('closed_at') : '')], 'amount' => $x->number('total'),
+                            'title' => $x->text('user_name'), 'subtitle' => [$x->text('location_name'), $x->text('created_at').($x->text('closed_at') ? $this->arrow().$x->text('closed_at') : '')], 'amount' => $x->number('total'),
                             'status' => $x->raw('status') == 'open' ? $this->status('open', __('cash_register.open'), 'success') : $this->status('close', __('cash_register.close')),
                             'cells' => [...collect($methods)->filter(fn ($l, $m) => $x->number('total_'.$m.'_payment') || $x->number('total_'.$m))->map(fn ($l, $m) => [$l, $x->number('total_'.$m.'_payment') ?: $x->number('total_'.$m), 'money'])->values()->all(),
                                 [__('sale.total'), $x->number('total'), 'money'], [__('cash_register.closing_note'), $x->text('closing_note')]],
@@ -463,8 +463,8 @@ class Reports extends Area
                     $debit = [[__('account.customer_due'), (float) $d['customer_due'], 'money'], ...collect($d['account_balances'])->map(fn ($v, $n) => [$n, (float) $v, 'money'])->values()->all()];
 
                     return [
-                        $this->facts(__('account.credit'), [...$debit, [__('sale.total'), $total($debit), 'money']]),
-                        $this->facts(__('account.debit'), [[__('account.supplier_due'), (float) $d['supplier_due'], 'money'], [__('sale.total'), (float) $d['supplier_due'], 'money']]),
+                        $this->facts(__('account.debit'), [...$debit, [__('sale.total'), $total($debit), 'money']]),
+                        $this->facts(__('account.credit'), [[__('account.supplier_due'), (float) $d['supplier_due'], 'money'], [__('sale.total'), (float) $d['supplier_due'], 'money']]),
                     ];
                 },
             ],

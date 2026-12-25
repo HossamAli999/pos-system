@@ -34,7 +34,7 @@ String showValue(Fmt fmt, dynamic value, String? type) => switch (type) {
       'percent' => '${plain(toDouble(value))}%',
       'date' => fmt.date(Fmt.parse(value)),
       'datetime' => fmt.dateTime(Fmt.parse(value)),
-      _ => '$value',
+      _ => bidi('$value'),
     };
 
 IconData recordIcon(String? name) => _icons[name] ?? Icons.article_outlined;

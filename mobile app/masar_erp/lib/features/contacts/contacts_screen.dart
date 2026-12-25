@@ -80,7 +80,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                   child: Text(name.isEmpty ? '?' : name.characters.first, style: const TextStyle(color: Brand.brand600, fontWeight: FontWeight.w700)),
                 ),
                 title: Text(name),
-                subtitle: Text([c['mobile'], c['contact_id']].whereType<String>().join('  ·  ')),
+                subtitle: Text(bidi([c['mobile'], c['contact_id']].whereType<String>().join('  ·  '))),
                 trailing: toDouble(c['balance']) != 0 ? Text(fmt.money(toDouble(c['balance']))) : null,
                 onTap: () => context.push('/contact/${c['id']}'),
               );

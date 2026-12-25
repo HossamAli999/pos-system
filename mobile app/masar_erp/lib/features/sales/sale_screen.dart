@@ -79,7 +79,7 @@ class SaleScreen extends ConsumerWidget {
                   const SizedBox(height: 6),
                   InfoRow(context.tr('date'), fmt.dateTime(Fmt.parse(s['transaction_date']))),
                   InfoRow(context.tr('location'), '${s['location_name'] ?? ''}'),
-                  if ((s['contact_mobile'] ?? '') != '') InfoRow(context.tr('mobile'), '${s['contact_mobile']}'),
+                  if ((s['contact_mobile'] ?? '') != '') InfoRow(context.tr('mobile'), bidi('${s['contact_mobile']}')),
                 ]),
               ),
               Section(

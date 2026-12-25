@@ -5,6 +5,12 @@ import 'models/me.dart';
 /// Keeps '3 Pc(s) × $ 350.00' reading left to right inside an Arabic line.
 String ltr(String text) => '\u2066$text\u2069';
 
+final _arabic = RegExp(r'[\u0620-\u064A]');
+
+/// Lines with no Arabic in them (a phone number, "64 GB, 128 GB") read left to
+/// right even inside an Arabic screen.
+String bidi(String text) => text.split('\n').map((l) => l.isEmpty || _arabic.hasMatch(l) ? l : ltr(l)).join('\n');
+
 /// Numbers, money and dates in the business's own format (as the portal
 /// shows them): its thousand and decimal separators, currency symbol and
 /// where it goes, decimal places and date format.
@@ -21,7 +27,8 @@ class Fmt {
     final parts = fixed.split('.');
     final intPart = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => _c.thousandSeparator);
     final out = parts.length > 1 ? '$intPart${_c.decimalSeparator}${parts[1]}' : intPart;
-    return v < 0 ? '-$out' : out;
+    // isolated, or an Arabic line moves the minus sign to the other end
+    return v < 0 ? ltr('-$out') : out;
   }
 
   String money(num? value) {
@@ -50,7 +57,7 @@ class Fmt {
 
   String time(DateTime? d) => d == null ? '' : (business.timeFormat == 12 ? DateFormat('hh:mm a') : DateFormat('HH:mm')).format(d);
 
-  String dateTime(DateTime? d) => d == null ? '' : '${date(d)} ${time(d)}';
+  String dateTime(DateTime? d) => d == null ? '' : ltr('${date(d)} ${time(d)}');
 
   /// API dates (Y-m-d or Y-m-d H:i:s) to DateTime.
   static DateTime? parse(dynamic s) => s == null ? null : DateTime.tryParse('$s'.replaceFirst(' ', 'T'));

@@ -21,7 +21,7 @@
      'products' => 'المنتجات',
      'unit_price' => 'سعر الوحدة',
      'qty' => 'الكمية',
-     'subtotal' => 'المجموع',
+     'subtotal' => 'المجموع الفرعي',
      'recent_transactions' => 'معاملاتك الأخيرة',
      'pos_sale_added' => 'تمت إضافة عملية البيع بنجاح',
      'price_inc_tax' => 'السعر شامل الضريبة',

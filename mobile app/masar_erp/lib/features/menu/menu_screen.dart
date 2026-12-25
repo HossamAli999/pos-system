@@ -6,6 +6,8 @@ import '../../core/auth/session.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/models/me.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/motion.dart';
+import '../../core/widgets/paged_list.dart';
 import 'menu_icons.dart';
 import 'native_routes.dart';
 
@@ -31,6 +33,8 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
     }
   }
 
+  Widget _card(Widget child) => Padding(padding: const EdgeInsets.only(bottom: 8), child: RowCard(child: child));
+
   void _open(MenuNode n) => context.push(routeForMenuPath(n.path!));
 
   @override
@@ -48,11 +52,11 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
       body: RefreshIndicator(
         onRefresh: () => ref.read(sessionProvider.notifier).refreshMe(),
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
           children: [
             _Header(me: me),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
               child: TextField(
                 decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: context.tr('search')),
                 onChanged: (v) => setState(() => _query = v),
@@ -61,18 +65,22 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
             if (q.isNotEmpty)
               ..._leaves(me.menu)
                   .where((e) => e.$1.title.toLowerCase().contains(q) || (e.$2 ?? '').toLowerCase().contains(q))
-                  .map((e) => _ItemTile(node: e.$1, subtitle: e.$2, onTap: () => _open(e.$1)))
+                  .map((e) => _card(_ItemTile(node: e.$1, subtitle: e.$2, onTap: () => _open(e.$1))))
             else
-              ...me.menu.map((n) => n.children.isEmpty
+              for (final (i, n) in me.menu.indexed)
+                FadeSlideIn(
+                  index: i,
+                  child: _card(n.children.isEmpty
                   ? _ItemTile(node: n, onTap: () => _open(n))
                   : ExpansionTile(
-                      leading: Icon(menuIcon(n.icon)),
-                      title: Text(n.title),
+                      leading: _MenuIcon(menuIcon(n.icon)),
+                      title: Text(n.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                       shape: const Border(),
                       collapsedShape: const Border(),
                       childrenPadding: const EdgeInsetsDirectional.only(start: 16),
                       children: n.children.map((c) => _ItemTile(node: c, onTap: () => _open(c), dense: true)).toList(),
                     )),
+                ),
           ],
         ),
       ),
@@ -87,11 +95,11 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
       child: Row(children: [
         CircleAvatar(
           radius: 24,
-          backgroundColor: Brand.brand50,
+          backgroundColor: Brand.tint(context),
           foregroundImage: me.business.logoUrl != null ? NetworkImage(me.business.logoUrl!) : null,
           child: Text(me.business.name.isNotEmpty ? me.business.name.characters.first : 'M',
               style: const TextStyle(color: Brand.brand600, fontWeight: FontWeight.w700)),
@@ -117,20 +125,26 @@ class _ItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final native = node.path != null && nativeRouteFor(node.path!) != null;
     return ListTile(
       dense: dense,
-      leading: Icon(menuIcon(node.icon), size: dense ? 20 : 24),
-      title: Text(node.title),
+      leading: dense ? Icon(menuIcon(node.icon), size: 20) : _MenuIcon(menuIcon(node.icon)),
+      title: Text(node.title, style: dense ? null : const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: subtitle != null ? Text(subtitle!) : null,
-      trailing: native
-          ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(color: Brand.brand50, borderRadius: BorderRadius.circular(6)),
-              child: Text(context.tr('native'), style: const TextStyle(fontSize: 11, color: Brand.brand600)),
-            )
-          : const Icon(Icons.chevron_right, size: 18),
+      trailing: const Icon(Icons.chevron_right, size: 18),
       onTap: onTap,
     );
   }
+}
+
+class _MenuIcon extends StatelessWidget {
+  const _MenuIcon(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(color: Brand.tint(context), borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, size: 21, color: Theme.of(context).colorScheme.primary),
+      );
 }

@@ -2,6 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/auth/splash_screen.dart';
+import '../features/accounts/accounts_screen.dart';
+import '../features/reports/reports_screen.dart';
+import '../features/reports/stock_report_screen.dart';
 import '../features/expenses/expenses_screen.dart';
 import '../features/inventory/purchases_screen.dart';
 import '../features/inventory/stock_screens.dart';
@@ -42,7 +46,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/splash', builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator()))),
+      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
@@ -64,6 +68,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/stock-transfers', builder: (_, _) => const TransfersScreen()),
       GoRoute(path: '/stock-adjustments', builder: (_, _) => const AdjustmentsScreen()),
       GoRoute(path: '/expenses', builder: (_, _) => const ExpensesScreen()),
+      GoRoute(path: '/reports', builder: (_, _) => const ReportsScreen()),
+      GoRoute(path: '/reports/stock', builder: (_, _) => const StockReportScreen()),
+      GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(
         path: '/portal',

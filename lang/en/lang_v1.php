@@ -1708,4 +1708,6 @@ return [
     'sale_already_paid' => 'This is already paid in full.',
     'stock_not_tracked' => 'Stock is not tracked for :name.',
     'edit_variable_on_portal' => 'Products with variations are edited on the portal.',
+    'from' => 'From',
+    'sell' => 'Sale',
 ];

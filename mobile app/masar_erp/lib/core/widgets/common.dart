@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
+import 'motion.dart';
 
 String errorText(BuildContext context, Object error) {
   if (error is ApiException) {
@@ -63,8 +64,8 @@ class EmptyState extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 48, color: muted),
-          const SizedBox(height: 12),
+          FadeSlideIn(child: _EmptyArt(icon: icon)),
+          const SizedBox(height: 16),
           Text(message ?? context.tr('nothing_here'), textAlign: TextAlign.center, style: TextStyle(color: muted)),
           if (action != null) ...[const SizedBox(height: 16), action!],
         ]),
@@ -73,19 +74,65 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+/// An icon on a sheet of paper, with two more behind it: a list with nothing in it yet.
+class _EmptyArt extends StatelessWidget {
+  const _EmptyArt({required this.icon});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    Widget sheet(double angle, Color color, [Widget? child]) => Transform.rotate(
+          angle: angle,
+          child: Container(
+            width: 84,
+            height: 100,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Brand.brand500.withValues(alpha: 0.25)),
+            ),
+            child: child,
+          ),
+        );
+    return SizedBox(
+      width: 150,
+      height: 130,
+      child: Stack(alignment: Alignment.center, children: [
+        sheet(-0.24, Brand.brand500.withValues(alpha: 0.22)),
+        sheet(0.18, Brand.brand500.withValues(alpha: 0.12)),
+        sheet(0, dark ? const Color(0xFF1C1917) : Colors.white, Icon(icon, size: 38, color: dark ? Brand.brand500 : Brand.brand600)),
+      ]),
+    );
+  }
+}
+
 /// An AsyncValue's three states, in one shape across the app.
+/// While loading it shows [skeleton] (a card-shaped placeholder by default),
+/// then fades the data in.
 class AsyncBody<T> extends StatelessWidget {
-  const AsyncBody({super.key, required this.value, required this.data, this.onRetry});
+  const AsyncBody({super.key, required this.value, required this.data, this.onRetry, this.skeleton});
   final AsyncValue<T> value;
   final Widget Function(T data) data;
   final VoidCallback? onRetry;
+  final Widget? skeleton;
 
   @override
-  Widget build(BuildContext context) => value.when(
-        data: data,
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => ErrorView(error: e, onRetry: onRetry),
-      );
+  Widget build(BuildContext context) {
+    final child = value.when(
+      skipLoadingOnRefresh: true,
+      data: (d) => KeyedSubtree(key: const ValueKey('data'), child: data(d)),
+      loading: () => KeyedSubtree(key: const ValueKey('loading'), child: skeleton ?? const SkeletonBlock()),
+      error: (e, _) => KeyedSubtree(key: const ValueKey('error'), child: ErrorView(error: e, onRetry: onRetry)),
+    );
+    if (reduceMotion(context)) return child;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      switchInCurve: Curves.easeOut,
+      layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
+      child: child,
+    );
+  }
 }
 
 /// A coloured label for a payment or order status.
@@ -106,7 +153,7 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-      child: Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+      child: Text(text, style: TextStyle(color: Brand.tone(context, color), fontSize: 12, fontWeight: FontWeight.w600)),
     );
   }
 }
@@ -123,8 +170,8 @@ class InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Flexible(child: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
         const SizedBox(width: 12),
         Flexible(
           child: Text(value,
@@ -147,6 +194,7 @@ class Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: padding,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

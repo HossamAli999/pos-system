@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../core/widgets/motion.dart';
 import '../../core/auth/session.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/widgets/common.dart';
@@ -86,7 +87,7 @@ class _PortalScreenState extends ConsumerState<PortalScreen> {
             ? ErrorView(error: _error!, onRetry: _start)
             : kIsWeb
                 ? _url == null
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const SkeletonList()
                     : EmptyState(
                         icon: Icons.open_in_new,
                         message: context.tr('opens_in_browser'),
@@ -97,7 +98,7 @@ class _PortalScreenState extends ConsumerState<PortalScreen> {
                         ),
                       )
                 : _controller == null
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const SkeletonList()
                     : WebViewWidget(controller: _controller!),
       ),
     );

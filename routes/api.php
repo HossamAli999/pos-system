@@ -61,6 +61,16 @@ Route::prefix('v1')
         Route::get('stock-adjustments', [$v1.'InventoryController', 'adjustments']);
         Route::post('stock-adjustments', [$v1.'InventoryController', 'storeAdjustment']);
 
+        Route::get('reports/profit-loss', [$v1.'ReportController', 'profitLoss']);
+        Route::get('reports/trending-products', [$v1.'ReportController', 'trendingProducts']);
+        Route::get('reports/expenses', [$v1.'ReportController', 'expenses']);
+        Route::get('reports/stock', [$v1.'ReportController', 'stock']);
+
+        Route::get('accounts', [$v1.'AccountController', 'index']);
+        Route::get('accounts/{id}', [$v1.'AccountController', 'show']);
+        Route::post('accounts/transfer', [$v1.'AccountController', 'transfer']);
+        Route::post('accounts/deposit', [$v1.'AccountController', 'deposit']);
+
         Route::get('expenses', [$v1.'ExpenseController', 'index']);
         Route::post('expenses', [$v1.'ExpenseController', 'store']);
 

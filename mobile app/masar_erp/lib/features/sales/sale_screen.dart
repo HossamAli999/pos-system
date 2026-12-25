@@ -96,8 +96,8 @@ class SaleScreen extends ConsumerWidget {
                   const Divider(),
                   InfoRow(context.tr('total'), fmt.money(toDouble(s['final_total'])), bold: true),
                   if (s['status'] == 'final') ...[
-                    InfoRow(context.tr('paid'), fmt.money(toDouble(s['total_paid'])), valueColor: Brand.success),
-                    if (due > 0) InfoRow(context.tr('due'), fmt.money(due), bold: true, valueColor: Brand.danger),
+                    InfoRow(context.tr('paid'), fmt.money(toDouble(s['total_paid'])), valueColor: Brand.tone(context, Brand.success)),
+                    if (due > 0) InfoRow(context.tr('due'), fmt.money(due), bold: true, valueColor: Brand.tone(context, Brand.danger)),
                   ],
                 ]),
               ),

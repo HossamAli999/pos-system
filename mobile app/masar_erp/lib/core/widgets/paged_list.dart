@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'common.dart';
+import 'motion.dart';
 
 /// One page of an API list ({data, meta}).
 class PageResult<T> {
@@ -28,15 +29,19 @@ class PagedList<T> extends StatefulWidget {
     required this.itemBuilder,
     this.filterKey,
     this.empty,
-    this.separated = true,
-    this.padding = const EdgeInsets.only(bottom: 88),
+    this.cards = true,
+    this.grid,
+    this.padding = const EdgeInsets.fromLTRB(12, 4, 12, 88),
   });
 
   final Future<PageResult<T>> Function(int page) fetch;
   final Widget Function(BuildContext, T) itemBuilder;
   final Object? filterKey;
   final Widget? empty;
-  final bool separated;
+  /// Each row on a card of its own (the default); false for plain rows with dividers.
+  final bool cards;
+  /// Lay the items out as a grid; they bring their own card.
+  final SliverGridDelegate? grid;
   final EdgeInsets padding;
 
   @override
@@ -96,9 +101,36 @@ class _PagedListState<T> extends State<PagedList<T>> {
     }
   }
 
+  Widget _grid() => CustomScrollView(slivers: [
+        SliverPadding(
+          padding: widget.padding.copyWith(bottom: 12),
+          sliver: SliverGrid.builder(
+            gridDelegate: widget.grid!,
+            itemCount: _items.length,
+            itemBuilder: (context, i) =>
+                FadeSlideIn(key: ValueKey('$_generation-$i'), index: i < 12 ? i : 0, child: widget.itemBuilder(context, _items[i])),
+          ),
+        ),
+        if (_page < _lastPage)
+          SliverToBoxAdapter(
+            child: Builder(builder: (context) {
+              if (!_loading && _error == null) WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Center(
+                  child: _error != null
+                      ? TextButton(onPressed: _load, child: Text(errorText(context, _error!)))
+                      : const CircularProgressIndicator(),
+                ),
+              );
+            }),
+          ),
+      ]);
+
   @override
   Widget build(BuildContext context) {
-    if (_items.isEmpty && _loading) return const Center(child: CircularProgressIndicator());
+    if (_items.isEmpty && _loading && widget.grid != null) return SkeletonGrid(delegate: widget.grid!, padding: widget.padding);
+    if (_items.isEmpty && _loading) return SkeletonList(padding: widget.padding.copyWith(bottom: 0));
     if (_items.isEmpty && _error != null) return ErrorView(error: _error!, onRetry: () => _load(reset: true));
 
     return RefreshIndicator(
@@ -110,10 +142,10 @@ class _PagedListState<T> extends State<PagedList<T>> {
                 if (n.metrics.pixels > n.metrics.maxScrollExtent - 400) _load();
                 return false;
               },
-              child: ListView.separated(
-                padding: widget.padding,
+              child: widget.grid != null ? _grid() : ListView.separated(
+                padding: widget.cards ? widget.padding : widget.padding.copyWith(left: 0, right: 0),
                 itemCount: _items.length + (_page < _lastPage ? 1 : 0),
-                separatorBuilder: (_, _) => widget.separated ? const Divider(height: 1) : const SizedBox.shrink(),
+                separatorBuilder: (_, _) => widget.cards ? const SizedBox(height: 8) : const Divider(height: 1),
                 itemBuilder: (context, i) {
                   if (i >= _items.length) {
                     if (!_loading && _error == null) WidgetsBinding.instance.addPostFrameCallback((_) => _load());
@@ -126,10 +158,35 @@ class _PagedListState<T> extends State<PagedList<T>> {
                       ),
                     );
                   }
-                  return widget.itemBuilder(context, _items[i]);
+                  final row = widget.itemBuilder(context, _items[i]);
+                  return FadeSlideIn(
+                    key: ValueKey('$_generation-$i'),
+                    index: i < 12 ? i : 0,
+                    child: widget.cards ? RowCard(child: row) : row,
+                  );
                 },
               ),
             ),
+    );
+  }
+}
+
+/// The card a list row sits on.
+class RowCard extends StatelessWidget {
+  const RowCard({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: dark ? const Color(0xFF1C1917) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: dark ? const Color(0xFF2E2A26) : const Color(0xFFEDE6DF)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
     );
   }
 }

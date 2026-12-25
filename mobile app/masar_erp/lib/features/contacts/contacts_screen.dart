@@ -78,7 +78,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
               final name = '${c['name'] ?? c['supplier_business_name'] ?? ''}';
               return ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: Brand.brand50,
+                  backgroundColor: Brand.tint(context),
                   child: Text(name.isEmpty ? '?' : name.characters.first, style: const TextStyle(color: Brand.brand600, fontWeight: FontWeight.w700)),
                 ),
                 title: Text(name),

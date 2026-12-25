@@ -356,7 +356,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     ]),
                   ),
                 if (change > 0.0001) InfoRow(context.tr('change_return'), fmt.money(change), bold: true, valueColor: Brand.brand600),
-                if (change < -0.0001) InfoRow(context.tr('due'), fmt.money(-change), bold: true, valueColor: Brand.danger),
+                if (change < -0.0001) InfoRow(context.tr('due'), fmt.money(-change), bold: true, valueColor: Brand.tone(context, Brand.danger)),
               ]),
             ),
             const SizedBox(height: 8),

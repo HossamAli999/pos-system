@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/session.dart';
 import '../../core/config.dart';
 import '../../core/l10n/strings.dart';
-import '../../core/theme.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/common.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -65,22 +65,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Center(
-                    child: Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(color: Brand.brand500, borderRadius: BorderRadius.circular(20)),
-                      child: const Icon(Icons.route, color: Colors.white, size: 40),
+                  FadeSlideIn(
+                    child: Center(
+                      child: Image.asset(
+                        Theme.of(context).brightness == Brightness.dark ? 'assets/brand/masar-logo-on-dark.png' : 'assets/brand/masar-logo.png',
+                        height: 124,
+                        semanticLabel: context.tr('app_name'),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Text(context.tr('app_name'),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 4),
-                  Text(context.tr('sign_in_title'),
-                      textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 18),
+                  FadeSlideIn(
+                    index: 1,
+                    child: Text(context.tr('sign_in_title'),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  ),
+                  const SizedBox(height: 26),
                   if (!_serverFixed) ...[
                     TextFormField(
                       controller: _server,

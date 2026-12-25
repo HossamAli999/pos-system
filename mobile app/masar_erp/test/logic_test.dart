@@ -89,7 +89,10 @@ void main() {
     });
 
     test('everything else opens the portal page', () {
-      expect(routeForMenuPath('/reports/profit-loss'), '/portal?path=%2Freports%2Fprofit-loss');
+      expect(routeForMenuPath('/reports/profit-loss'), '/reports');
+      expect(routeForMenuPath('/reports/stock-report'), '/reports/stock');
+      expect(routeForMenuPath('/account/account'), '/accounts');
+      expect(routeForMenuPath('/reports/tax-report'), '/portal?path=%2Freports%2Ftax-report');
       expect(nativeRouteFor('/contacts?type=customer&foo=1'), '/contacts/customer');
       expect(nativeRouteFor('/purchases'), '/purchases');
       expect(nativeRouteFor('/stock-adjustments'), '/stock-adjustments');

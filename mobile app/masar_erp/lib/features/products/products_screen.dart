@@ -73,7 +73,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       ? fmt.money(prices.first)
                       : '${fmt.money(prices.first)} – ${fmt.money(prices.last)}';
               return ListTile(
-                leading: const CircleAvatar(backgroundColor: Brand.brand50, child: Icon(Icons.inventory_2_outlined, color: Brand.brand600)),
+                leading: CircleAvatar(backgroundColor: Brand.tint(context), child: Icon(Icons.inventory_2_outlined, color: Theme.of(context).colorScheme.primary)),
                 title: Text('${p['name']}'),
                 subtitle: Text([p['sku'], p['category']].whereType<String>().join('  ·  ')),
                 trailing: Text(price, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -149,7 +149,7 @@ class _ProductSheet extends ConsumerWidget {
                   if (p['enable_stock'] == true)
                     for (final s in (v['stock'] as List? ?? const []).cast<Map>())
                       InfoRow('${s['location_name'] ?? s['location_id']}', '${fmt.qty(toDouble(s['qty_available']))} ${p['unit'] ?? ''}',
-                          valueColor: toDouble(s['qty_available']) <= 0 ? Brand.danger : null)
+                          valueColor: toDouble(s['qty_available']) <= 0 ? Brand.tone(context, Brand.danger) : null)
                   else
                     InfoRow(context.tr('stock'), context.tr('not_tracked')),
                 ]),

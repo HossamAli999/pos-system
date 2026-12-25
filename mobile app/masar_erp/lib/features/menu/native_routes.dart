@@ -30,6 +30,14 @@ String? nativeRouteFor(String path) {
       return '/stock-adjustments';
     case '/expenses':
       return '/expenses';
+    case '/reports/profit-loss':
+    case '/reports/trending-products':
+    case '/reports/expense-report':
+      return '/reports';
+    case '/reports/stock-report':
+      return '/reports/stock';
+    case '/account/account':
+      return '/accounts';
   }
   return null;
 }

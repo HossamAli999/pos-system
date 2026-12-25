@@ -1692,4 +1692,6 @@ return [
     'sale_already_paid' => 'تم سداد هذه بالكامل.',
     'stock_not_tracked' => 'لا يتم تتبع مخزون :name.',
     'edit_variable_on_portal' => 'المنتجات ذات المتغيرات تُعدّل من البوابة.',
+    'from' => 'من',
+    'sell' => 'بيع',
 ];

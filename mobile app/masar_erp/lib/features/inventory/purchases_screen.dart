@@ -112,8 +112,8 @@ class PurchaseScreen extends ConsumerWidget {
               child: Column(children: [
                 if (toDouble(p['shipping_charges']) > 0) InfoRow(context.tr('shipping'), fmt.money(toDouble(p['shipping_charges']))),
                 InfoRow(context.tr('total'), fmt.money(toDouble(p['final_total'])), bold: true),
-                InfoRow(context.tr('paid'), fmt.money(toDouble(p['total_paid'])), valueColor: Brand.success),
-                if (due > 0) InfoRow(context.tr('due'), fmt.money(due), bold: true, valueColor: Brand.danger),
+                InfoRow(context.tr('paid'), fmt.money(toDouble(p['total_paid'])), valueColor: Brand.tone(context, Brand.success)),
+                if (due > 0) InfoRow(context.tr('due'), fmt.money(due), bold: true, valueColor: Brand.tone(context, Brand.danger)),
               ]),
             ),
             if (due > 0 && me.can('purchase.payments'))
